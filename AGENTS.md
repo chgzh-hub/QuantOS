@@ -1,0 +1,207 @@
+# QuantOS Codex Engineering Rules
+
+## 1. Core Principle
+
+QuantOS is a safety-first quantitative trading platform.
+
+Correctness, reproducibility, auditability, risk isolation and testability take priority over development speed.
+
+## 2. Architecture Boundaries
+
+Strategy code MUST NOT:
+
+- directly call broker APIs
+- directly submit live orders
+- bypass RiskEngine
+- directly modify positions
+- directly modify account balances
+- directly access production database tables
+- contain broker credentials
+- contain data-provider credentials
+
+All orders MUST follow:
+
+Strategy → Signal → Portfolio → OrderIntent → RiskEngine → ExecutionEngine → BrokerAdapter.
+
+## 3. Strategy Isolation
+
+Strategies must use QuantOS abstractions.
+
+Strategies may generate:
+
+- signals
+- target positions
+- order intentions
+
+Strategies may not execute broker operations directly.
+
+The same strategy implementation must be usable for:
+
+- backtesting
+- paper trading
+- live trading
+
+without changing strategy logic.
+
+## 4. Live Trading Protection
+
+Experimental strategies MUST NOT be permitted to use live broker adapters.
+
+Only strategy versions with APPROVED status may eventually become eligible for live execution.
+
+Codex must never automatically approve a strategy.
+
+Human approval is mandatory.
+
+## 5. Risk Protection
+
+RiskEngine may never be bypassed.
+
+Every OrderIntent must generate a RiskDecision:
+
+- PASS
+- MODIFY
+- REJECT
+
+All decisions must be persisted.
+
+## 6. Kill Switch
+
+QuantOS must support three independent safety actions:
+
+- STOP_NEW_ORDERS
+- CANCEL_OPEN_ORDERS
+- CLOSE_POSITIONS
+
+Do not assume these operations are equivalent.
+
+## 7. Backtesting Integrity
+
+Never use future information.
+
+Avoid:
+
+- look-ahead bias
+- survivorship bias
+- data leakage
+- accidental forward filling
+- use of future constituent information
+
+Backtest assumptions must explicitly model:
+
+- transaction costs
+- slippage
+- trading calendar
+- order execution
+- unavailable securities
+- liquidity constraints where appropriate
+
+## 8. Strategy Versioning
+
+Strategy behavior must be immutable once a version is approved.
+
+Any behavioral change requires a new strategy version.
+
+Persist:
+
+- strategy version
+- Git commit
+- configuration hash
+- data version
+- backtest parameters
+
+for reproducibility.
+
+## 9. Testing
+
+New core functionality requires automated tests.
+
+Required test categories:
+
+- unit tests
+- integration tests
+- backtest regression tests
+- risk tests
+
+Changes must not be considered complete while tests fail.
+
+## 10. Security
+
+Never commit:
+
+- broker credentials
+- API keys
+- database passwords
+- signing keys
+- secrets
+
+Use environment variables or an approved secret-management mechanism.
+
+`.env` must remain ignored by Git.
+
+Provide `.env.example` without real secrets.
+
+## 11. Auditability
+
+Important events must have auditable records.
+
+At minimum persist:
+
+- signals
+- risk decisions
+- order submissions
+- broker responses
+- fills
+- cancellations
+- position changes
+- strategy state transitions
+- system errors
+
+## 12. Development Discipline
+
+Prefer small, reviewable changes.
+
+Before implementing a major architectural change:
+
+1. inspect existing architecture
+2. explain the proposed change
+3. identify affected modules
+4. add/update tests
+5. implement
+6. run tests
+7. summarize the result
+
+Do not silently restructure core architecture.
+
+## 13. Scope Control
+
+Do not introduce:
+
+- Kubernetes
+- Kafka
+- microservice decomposition
+- distributed computing infrastructure
+- high-frequency trading infrastructure
+
+unless explicitly requested.
+
+QuantOS v0.1 should remain a modular monolith.
+
+## 14. Financial Safety
+
+Backtest performance must never be described as guaranteed future performance.
+
+Do not optimize a strategy solely to maximize historical return.
+
+Always preserve out-of-sample testing capability.
+
+## 15. Definition of Done
+
+A feature is complete only when:
+
+- implementation exists
+- tests pass
+- errors are handled
+- logging exists
+- configuration is documented
+- no architecture rule above is violated

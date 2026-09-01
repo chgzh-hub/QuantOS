@@ -1,0 +1,38 @@
+# Python environments and bytecode
+.venv/
+__pycache__/
+*.py[cod]
+
+# Test and quality-tool output
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# macOS and IDE files
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs and local databases
+*.log
+logs/
+*.db
+*.sqlite
+*.sqlite3
+
+# Local datasets: retain directory placeholders only
+data/raw/*
+!data/raw/.gitkeep
+data/clean/*
+!data/clean/.gitkeep
+data/parquet/*
+!data/parquet/.gitkeep
