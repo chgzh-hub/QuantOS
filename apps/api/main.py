@@ -15,7 +15,9 @@ from quantos.config import Settings, load_settings
 from quantos.core.enums import Environment
 from quantos.core.exceptions import ConfigurationError, QuantOSError
 from quantos.db import check_database_health, create_database_resources
+from quantos.events import EventBus
 from quantos.logging import configure_logging
+from quantos.services import ServiceManager
 
 logger = structlog.get_logger(__name__)
 
@@ -40,13 +42,24 @@ def create_app(
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         database = create_database_resources(active_settings)
         redis_client = create_redis_client(active_settings)
+        event_bus = EventBus()
+        service_manager = ServiceManager()
         application.state.database = database
         application.state.redis_client = redis_client
+        application.state.event_bus = event_bus
+        application.state.service_manager = service_manager
         try:
+            await service_manager.start_all()
             yield
         finally:
-            await close_redis_client(redis_client)
-            await database.engine.dispose()
+            try:
+                await service_manager.stop_all()
+            finally:
+                event_bus.clear()
+                try:
+                    await close_redis_client(redis_client)
+                finally:
+                    await database.engine.dispose()
 
     application = FastAPI(
         title=active_settings.app_name,

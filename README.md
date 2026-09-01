@@ -95,7 +95,15 @@ M0-06 建立了后续模块共用的纯领域数据结构：
 
 这些对象只负责表达和验证领域数据。它们不访问 SQLAlchemy、PostgreSQL、Redis、网络或券商，也不会执行下单、成交、估值或风控计算。详细关系见 [领域模型说明](docs/domain-models.md)。
 
-QuantOS 当前仍然没有策略执行引擎、回测引擎、EventBus、RiskEngine、Broker 接口或实盘交易能力。
+QuantOS 当前仍然没有策略执行引擎、回测引擎、RiskEngine、Broker 接口或实盘交易能力。
+
+## EventBus 与服务生命周期
+
+M0-07 增加了单进程、内存内、asyncio 驱动的 EventBus。handler 按订阅顺序执行，发生异常时立即停止本次发布并向上报告。EventBus 不使用 PostgreSQL、Redis 或网络，也没有公开 HTTP 发布接口。
+
+同时建立了 ApplicationService 和 ServiceManager 生命周期骨架，用于未来按顺序启动、按反向顺序停止应用服务。当前没有 Strategy、Risk 或 Execution 业务 service。详细设计见 [EventBus 文档](docs/event-bus.md)。
+
+EventBus 当前没有持久化、自动重试、dead-letter queue、Redis Pub/Sub、Kafka 或分布式能力。
 
 ## 质量检查
 
@@ -140,7 +148,8 @@ M0-02 ✅
 M0-03 ✅
 M0-04 ✅
 M0-05 ✅
-M0-06 当前阶段
+M0-06 ✅
+M0-07 当前阶段
 ```
 
 本项目不承诺或宣传任何投资收益。
