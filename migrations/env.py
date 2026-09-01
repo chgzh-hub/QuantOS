@@ -9,6 +9,9 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from quantos.config import load_settings
 from quantos.db import Base
+from quantos.persistence.models import register_models
+
+register_models()
 
 config = context.config
 

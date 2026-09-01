@@ -24,6 +24,9 @@ class DatabaseResources:
 
 def create_database_resources(settings: Settings) -> DatabaseResources:
     """Construct database resources without opening a network connection."""
+    from quantos.persistence.models import register_models
+
+    register_models()
     engine = create_async_engine(
         settings.database_url,
         pool_pre_ping=True,

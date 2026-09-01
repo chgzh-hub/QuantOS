@@ -4,8 +4,11 @@ from abc import ABC, abstractmethod
 from datetime import datetime
 from uuid import UUID
 
-from quantos.core.enums import OrderStatus, PositionSide
+from quantos.core.enums import AuditEntityType, OrderStatus, PositionSide
 from quantos.core.models import (
+    AuditRecord,
+    IdempotencyAcquireResult,
+    IdempotencyKey,
     Instrument,
     Order,
     OrderIntent,
@@ -13,6 +16,7 @@ from quantos.core.models import (
     Position,
     RiskDecision,
     Signal,
+    SystemStateRecord,
     Trade,
 )
 
@@ -120,3 +124,58 @@ class PortfolioSnapshotRepository(ABC):
     async def list_by_time_range(
         self, portfolio_id: UUID, start: datetime, end: datetime
     ) -> list[PortfolioSnapshot]: ...
+
+
+class AuditRepository(ABC):
+    @abstractmethod
+    async def append(self, record: AuditRecord) -> AuditRecord: ...
+
+    @abstractmethod
+    async def get_by_id(self, audit_id: UUID) -> AuditRecord | None: ...
+
+    @abstractmethod
+    async def list_by_correlation_id(
+        self, correlation_id: UUID
+    ) -> list[AuditRecord]: ...
+
+    @abstractmethod
+    async def list_by_entity(
+        self, entity_type: AuditEntityType, entity_id: str
+    ) -> list[AuditRecord]: ...
+
+    @abstractmethod
+    async def list_recent(self, limit: int = 100) -> list[AuditRecord]: ...
+
+
+class SystemStateRepository(ABC):
+    @abstractmethod
+    async def append(self, record: SystemStateRecord) -> SystemStateRecord: ...
+
+    @abstractmethod
+    async def latest_for_component(
+        self, component: str
+    ) -> SystemStateRecord | None: ...
+
+    @abstractmethod
+    async def list_for_component(
+        self, component: str
+    ) -> list[SystemStateRecord]: ...
+
+    @abstractmethod
+    async def list_recent(self, limit: int = 100) -> list[SystemStateRecord]: ...
+
+
+class IdempotencyRepository(ABC):
+    @abstractmethod
+    async def acquire(
+        self, scope: str, key: str, expires_at: datetime, correlation_id: UUID
+    ) -> IdempotencyAcquireResult: ...
+
+    @abstractmethod
+    async def exists(self, scope: str, key: str) -> bool: ...
+
+    @abstractmethod
+    async def get(self, scope: str, key: str) -> IdempotencyKey | None: ...
+
+    @abstractmethod
+    async def delete_expired(self, now: datetime) -> int: ...

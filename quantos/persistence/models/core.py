@@ -16,6 +16,7 @@ from sqlalchemy import (
     Uuid,
     func,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from quantos.db.base import Base
@@ -281,3 +282,80 @@ class PortfolioSnapshotORM(Base):
     total_equity: Mapped[Decimal] = mapped_column(PRECISE_NUMERIC, nullable=False)
     unrealized_pnl: Mapped[Decimal] = mapped_column(PRECISE_NUMERIC, nullable=False)
     realized_pnl: Mapped[Decimal] = mapped_column(PRECISE_NUMERIC, nullable=False)
+
+
+class AuditRecordORM(Base):
+    """Append-only persistence representation of an explicit audit fact."""
+
+    __tablename__ = "audit_records"
+    __table_args__ = (
+        CheckConstraint("source <> ''", name="ck_audit_records_source_nonempty"),
+        CheckConstraint(
+            "entity_id <> ''", name="ck_audit_records_entity_id_nonempty"
+        ),
+        Index("ix_audit_records_correlation_id", "correlation_id"),
+        Index(
+            "ix_audit_records_entity_type_entity_id", "entity_type", "entity_id"
+        ),
+        Index("ix_audit_records_timestamp", "timestamp"),
+        Index("ix_audit_records_source", "source"),
+    )
+
+    audit_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    correlation_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    entity_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    entity_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    action: Mapped[str] = mapped_column(String(32), nullable=False)
+    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    source: Mapped[str] = mapped_column(String(128), nullable=False)
+    message: Mapped[str] = mapped_column(String(2048), nullable=False)
+    metadata_: Mapped[dict[str, str | int | bool | None]] = mapped_column(
+        "metadata", JSONB, nullable=False
+    )
+
+
+class SystemStateRecordORM(Base):
+    """Persistence representation of one historical component state."""
+
+    __tablename__ = "system_state_records"
+    __table_args__ = (
+        CheckConstraint(
+            "component <> ''", name="ck_system_state_records_component_nonempty"
+        ),
+        Index("ix_system_state_records_component", "component"),
+        Index("ix_system_state_records_state", "state"),
+        Index("ix_system_state_records_timestamp", "timestamp"),
+        Index("ix_system_state_records_correlation_id", "correlation_id"),
+    )
+
+    state_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    component: Mapped[str] = mapped_column(String(128), nullable=False)
+    state: Mapped[str] = mapped_column(String(32), nullable=False)
+    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    correlation_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    reason: Mapped[str | None] = mapped_column(String(1024))
+
+
+class IdempotencyKeyORM(Base):
+    """Persistent scoped claim used for atomic cross-process idempotency."""
+
+    __tablename__ = "idempotency_keys"
+    __table_args__ = (
+        CheckConstraint("scope <> ''", name="ck_idempotency_keys_scope_nonempty"),
+        CheckConstraint("key <> ''", name="ck_idempotency_keys_key_nonempty"),
+        CheckConstraint(
+            "expires_at > created_at", name="ck_idempotency_keys_expiry_order"
+        ),
+        Index("ix_idempotency_keys_expires_at", "expires_at"),
+        Index("ix_idempotency_keys_correlation_id", "correlation_id"),
+    )
+
+    scope: Mapped[str] = mapped_column(String(128), primary_key=True)
+    key: Mapped[str] = mapped_column(String(255), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    correlation_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)

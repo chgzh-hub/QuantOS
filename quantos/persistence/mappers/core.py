@@ -4,6 +4,8 @@ from uuid import UUID, uuid4
 
 from quantos.core.enums import (
     AssetType,
+    AuditAction,
+    AuditEntityType,
     OrderIntentType,
     OrderStatus,
     OrderType,
@@ -11,8 +13,11 @@ from quantos.core.enums import (
     RiskDecisionType,
     Side,
     SignalType,
+    SystemStateType,
 )
 from quantos.core.models import (
+    AuditRecord,
+    IdempotencyKey,
     Instrument,
     Order,
     OrderIntent,
@@ -20,10 +25,13 @@ from quantos.core.models import (
     Position,
     RiskDecision,
     Signal,
+    SystemStateRecord,
     Trade,
 )
 from quantos.core.time import utc_now
 from quantos.persistence.models import (
+    AuditRecordORM,
+    IdempotencyKeyORM,
     InstrumentORM,
     OrderIntentORM,
     OrderORM,
@@ -31,6 +39,7 @@ from quantos.persistence.models import (
     PositionORM,
     RiskDecisionORM,
     SignalORM,
+    SystemStateRecordORM,
     TradeORM,
 )
 
@@ -264,4 +273,76 @@ def portfolio_snapshot_to_domain(row: PortfolioSnapshotORM) -> PortfolioSnapshot
         unrealized_pnl=row.unrealized_pnl,
         realized_pnl=row.realized_pnl,
         positions=(),
+    )
+
+
+def audit_record_to_orm(entity: AuditRecord) -> AuditRecordORM:
+    return AuditRecordORM(
+        audit_id=entity.audit_id,
+        correlation_id=entity.correlation_id,
+        entity_type=entity.entity_type.value,
+        entity_id=entity.entity_id,
+        action=entity.action.value,
+        timestamp=entity.timestamp,
+        source=entity.source,
+        message=entity.message,
+        metadata_=dict(entity.metadata),
+    )
+
+
+def audit_record_to_domain(row: AuditRecordORM) -> AuditRecord:
+    return AuditRecord(
+        audit_id=row.audit_id,
+        correlation_id=row.correlation_id,
+        entity_type=AuditEntityType(row.entity_type),
+        entity_id=row.entity_id,
+        action=AuditAction(row.action),
+        timestamp=row.timestamp,
+        source=row.source,
+        message=row.message,
+        metadata=dict(row.metadata_),
+    )
+
+
+def system_state_record_to_orm(entity: SystemStateRecord) -> SystemStateRecordORM:
+    return SystemStateRecordORM(
+        state_id=entity.state_id,
+        component=entity.component,
+        state=entity.state.value,
+        timestamp=entity.timestamp,
+        correlation_id=entity.correlation_id,
+        reason=entity.reason,
+    )
+
+
+def system_state_record_to_domain(
+    row: SystemStateRecordORM,
+) -> SystemStateRecord:
+    return SystemStateRecord(
+        state_id=row.state_id,
+        component=row.component,
+        state=SystemStateType(row.state),
+        timestamp=row.timestamp,
+        correlation_id=row.correlation_id,
+        reason=row.reason,
+    )
+
+
+def idempotency_key_to_orm(entity: IdempotencyKey) -> IdempotencyKeyORM:
+    return IdempotencyKeyORM(
+        key=entity.key,
+        scope=entity.scope,
+        created_at=entity.created_at,
+        expires_at=entity.expires_at,
+        correlation_id=entity.correlation_id,
+    )
+
+
+def idempotency_key_to_domain(row: IdempotencyKeyORM) -> IdempotencyKey:
+    return IdempotencyKey(
+        key=row.key,
+        scope=row.scope,
+        created_at=row.created_at,
+        expires_at=row.expires_at,
+        correlation_id=row.correlation_id,
     )

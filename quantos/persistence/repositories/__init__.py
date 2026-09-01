@@ -1,6 +1,8 @@
 """Async repository contracts and PostgreSQL implementations."""
 
 from quantos.persistence.repositories.interfaces import (
+    AuditRepository,
+    IdempotencyRepository,
     InstrumentRepository,
     OrderIntentRepository,
     OrderRepository,
@@ -8,9 +10,12 @@ from quantos.persistence.repositories.interfaces import (
     PositionRepository,
     RiskDecisionRepository,
     SignalRepository,
+    SystemStateRepository,
     TradeRepository,
 )
 from quantos.persistence.repositories.postgres import (
+    SQLAlchemyAuditRepository,
+    SQLAlchemyIdempotencyRepository,
     SQLAlchemyInstrumentRepository,
     SQLAlchemyOrderIntentRepository,
     SQLAlchemyOrderRepository,
@@ -18,16 +23,21 @@ from quantos.persistence.repositories.postgres import (
     SQLAlchemyPositionRepository,
     SQLAlchemyRiskDecisionRepository,
     SQLAlchemySignalRepository,
+    SQLAlchemySystemStateRepository,
     SQLAlchemyTradeRepository,
 )
 
 __all__ = [
+    "AuditRepository",
+    "IdempotencyRepository",
     "InstrumentRepository",
     "OrderIntentRepository",
     "OrderRepository",
     "PortfolioSnapshotRepository",
     "PositionRepository",
     "RiskDecisionRepository",
+    "SQLAlchemyAuditRepository",
+    "SQLAlchemyIdempotencyRepository",
     "SQLAlchemyInstrumentRepository",
     "SQLAlchemyOrderIntentRepository",
     "SQLAlchemyOrderRepository",
@@ -35,7 +45,9 @@ __all__ = [
     "SQLAlchemyPositionRepository",
     "SQLAlchemyRiskDecisionRepository",
     "SQLAlchemySignalRepository",
+    "SQLAlchemySystemStateRepository",
     "SQLAlchemyTradeRepository",
     "SignalRepository",
+    "SystemStateRepository",
     "TradeRepository",
 ]

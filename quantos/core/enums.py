@@ -116,3 +116,39 @@ class Timeframe(StrEnum):
     ONE_MINUTE = "1m"
     ONE_HOUR = "1h"
     ONE_DAY = "1d"
+
+
+class AuditAction(StrEnum):
+    """Small set of actions suitable for an append-only audit trail."""
+
+    CREATE = "create"
+    UPDATE = "update"
+    DELETE = "delete"
+    STATE_CHANGE = "state_change"
+    EXECUTE = "execute"
+    ERROR = "error"
+
+
+class AuditEntityType(StrEnum):
+    """Entity categories that can be referenced without serializing payloads."""
+
+    SIGNAL = "signal"
+    ORDER_INTENT = "order_intent"
+    RISK_DECISION = "risk_decision"
+    ORDER = "order"
+    TRADE = "trade"
+    POSITION = "position"
+    PORTFOLIO = "portfolio"
+    SYSTEM = "system"
+    SERVICE = "service"
+
+
+class SystemStateType(StrEnum):
+    """Historical component state facts, not an active health checker."""
+
+    STARTING = "starting"
+    RUNNING = "running"
+    STOPPING = "stopping"
+    STOPPED = "stopped"
+    DEGRADED = "degraded"
+    FAILED = "failed"

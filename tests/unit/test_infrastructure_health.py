@@ -21,6 +21,8 @@ def test_database_resources_are_lazy_and_register_only_approved_tables() -> None
 
     assert isinstance(resources.engine, AsyncEngine)
     assert set(Base.metadata.tables) == {
+        "audit_records",
+        "idempotency_keys",
         "instruments",
         "order_intents",
         "orders",
@@ -28,6 +30,7 @@ def test_database_resources_are_lazy_and_register_only_approved_tables() -> None
         "positions",
         "risk_decisions",
         "signals",
+        "system_state_records",
         "trades",
     }
 

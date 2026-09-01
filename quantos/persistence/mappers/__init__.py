@@ -1,6 +1,10 @@
 """Public domain-to-ORM mapper functions."""
 
 from quantos.persistence.mappers.core import (
+    audit_record_to_domain,
+    audit_record_to_orm,
+    idempotency_key_to_domain,
+    idempotency_key_to_orm,
     instrument_to_domain,
     instrument_to_orm,
     order_intent_to_domain,
@@ -15,11 +19,17 @@ from quantos.persistence.mappers.core import (
     risk_decision_to_orm,
     signal_to_domain,
     signal_to_orm,
+    system_state_record_to_domain,
+    system_state_record_to_orm,
     trade_to_domain,
     trade_to_orm,
 )
 
 __all__ = [
+    "audit_record_to_domain",
+    "audit_record_to_orm",
+    "idempotency_key_to_domain",
+    "idempotency_key_to_orm",
     "instrument_to_domain",
     "instrument_to_orm",
     "order_intent_to_domain",
@@ -34,6 +44,8 @@ __all__ = [
     "risk_decision_to_orm",
     "signal_to_domain",
     "signal_to_orm",
+    "system_state_record_to_domain",
+    "system_state_record_to_orm",
     "trade_to_domain",
     "trade_to_orm",
 ]

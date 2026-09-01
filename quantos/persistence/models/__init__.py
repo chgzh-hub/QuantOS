@@ -1,6 +1,8 @@
 """SQLAlchemy ORM models for approved core persistence tables."""
 
 from quantos.persistence.models.core import (
+    AuditRecordORM,
+    IdempotencyKeyORM,
     InstrumentORM,
     OrderIntentORM,
     OrderORM,
@@ -8,6 +10,7 @@ from quantos.persistence.models.core import (
     PositionORM,
     RiskDecisionORM,
     SignalORM,
+    SystemStateRecordORM,
     TradeORM,
 )
 
@@ -16,6 +19,8 @@ def register_models() -> None:
     """Explicitly document that importing this module registers Base metadata."""
 
 __all__ = [
+    "AuditRecordORM",
+    "IdempotencyKeyORM",
     "InstrumentORM",
     "OrderIntentORM",
     "OrderORM",
@@ -23,6 +28,7 @@ __all__ = [
     "PositionORM",
     "RiskDecisionORM",
     "SignalORM",
+    "SystemStateRecordORM",
     "TradeORM",
     "register_models",
 ]

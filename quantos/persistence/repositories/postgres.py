@@ -5,12 +5,16 @@ from contextlib import asynccontextmanager
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from quantos.core.enums import OrderStatus, PositionSide
+from quantos.core.enums import AuditEntityType, OrderStatus, PositionSide
 from quantos.core.models import (
+    AuditRecord,
+    IdempotencyAcquireResult,
+    IdempotencyKey,
     Instrument,
     Order,
     OrderIntent,
@@ -18,12 +22,17 @@ from quantos.core.models import (
     Position,
     RiskDecision,
     Signal,
+    SystemStateRecord,
     Trade,
 )
 from quantos.core.time import utc_now
 from quantos.db.session import session_scope
 from quantos.persistence.exceptions import DuplicateEntityError, RepositoryError
 from quantos.persistence.mappers import (
+    audit_record_to_domain,
+    audit_record_to_orm,
+    idempotency_key_to_domain,
+    idempotency_key_to_orm,
     instrument_to_domain,
     instrument_to_orm,
     order_intent_to_domain,
@@ -38,10 +47,14 @@ from quantos.persistence.mappers import (
     risk_decision_to_orm,
     signal_to_domain,
     signal_to_orm,
+    system_state_record_to_domain,
+    system_state_record_to_orm,
     trade_to_domain,
     trade_to_orm,
 )
 from quantos.persistence.models import (
+    AuditRecordORM,
+    IdempotencyKeyORM,
     InstrumentORM,
     OrderIntentORM,
     OrderORM,
@@ -49,9 +62,12 @@ from quantos.persistence.models import (
     PositionORM,
     RiskDecisionORM,
     SignalORM,
+    SystemStateRecordORM,
     TradeORM,
 )
 from quantos.persistence.repositories.interfaces import (
+    AuditRepository,
+    IdempotencyRepository,
     InstrumentRepository,
     OrderIntentRepository,
     OrderRepository,
@@ -59,6 +75,7 @@ from quantos.persistence.repositories.interfaces import (
     PositionRepository,
     RiskDecisionRepository,
     SignalRepository,
+    SystemStateRepository,
     TradeRepository,
 )
 
@@ -336,3 +353,180 @@ class SQLAlchemyPortfolioSnapshotRepository(
         async with self._session() as session:
             rows = (await session.scalars(statement)).all()
             return [portfolio_snapshot_to_domain(row) for row in rows]
+
+
+class SQLAlchemyAuditRepository(_SQLAlchemyRepository, AuditRepository):
+    async def append(self, record: AuditRecord) -> AuditRecord:
+        async with self._session() as session:
+            session.add(audit_record_to_orm(record))
+            await session.flush()
+        return record
+
+    async def get_by_id(self, audit_id: UUID) -> AuditRecord | None:
+        async with self._session() as session:
+            row = await session.get(AuditRecordORM, audit_id)
+            return None if row is None else audit_record_to_domain(row)
+
+    async def list_by_correlation_id(
+        self, correlation_id: UUID
+    ) -> list[AuditRecord]:
+        statement = (
+            select(AuditRecordORM)
+            .where(AuditRecordORM.correlation_id == correlation_id)
+            .order_by(AuditRecordORM.timestamp, AuditRecordORM.audit_id)
+        )
+        async with self._session() as session:
+            rows = (await session.scalars(statement)).all()
+            return [audit_record_to_domain(row) for row in rows]
+
+    async def list_by_entity(
+        self, entity_type: AuditEntityType, entity_id: str
+    ) -> list[AuditRecord]:
+        statement = (
+            select(AuditRecordORM)
+            .where(
+                AuditRecordORM.entity_type == entity_type.value,
+                AuditRecordORM.entity_id == entity_id,
+            )
+            .order_by(AuditRecordORM.timestamp, AuditRecordORM.audit_id)
+        )
+        async with self._session() as session:
+            rows = (await session.scalars(statement)).all()
+            return [audit_record_to_domain(row) for row in rows]
+
+    async def list_recent(self, limit: int = 100) -> list[AuditRecord]:
+        if limit < 1:
+            raise ValueError("limit must be positive")
+        statement = (
+            select(AuditRecordORM)
+            .order_by(AuditRecordORM.timestamp.desc(), AuditRecordORM.audit_id.desc())
+            .limit(limit)
+        )
+        async with self._session() as session:
+            rows = (await session.scalars(statement)).all()
+            return [audit_record_to_domain(row) for row in rows]
+
+
+class SQLAlchemySystemStateRepository(
+    _SQLAlchemyRepository, SystemStateRepository
+):
+    async def append(self, record: SystemStateRecord) -> SystemStateRecord:
+        async with self._session() as session:
+            session.add(system_state_record_to_orm(record))
+            await session.flush()
+        return record
+
+    async def latest_for_component(
+        self, component: str
+    ) -> SystemStateRecord | None:
+        statement = (
+            select(SystemStateRecordORM)
+            .where(SystemStateRecordORM.component == component)
+            .order_by(
+                SystemStateRecordORM.timestamp.desc(),
+                SystemStateRecordORM.state_id.desc(),
+            )
+            .limit(1)
+        )
+        async with self._session() as session:
+            row = (await session.execute(statement)).scalar_one_or_none()
+            return None if row is None else system_state_record_to_domain(row)
+
+    async def list_for_component(
+        self, component: str
+    ) -> list[SystemStateRecord]:
+        statement = (
+            select(SystemStateRecordORM)
+            .where(SystemStateRecordORM.component == component)
+            .order_by(SystemStateRecordORM.timestamp, SystemStateRecordORM.state_id)
+        )
+        async with self._session() as session:
+            rows = (await session.scalars(statement)).all()
+            return [system_state_record_to_domain(row) for row in rows]
+
+    async def list_recent(self, limit: int = 100) -> list[SystemStateRecord]:
+        if limit < 1:
+            raise ValueError("limit must be positive")
+        statement = (
+            select(SystemStateRecordORM)
+            .order_by(
+                SystemStateRecordORM.timestamp.desc(),
+                SystemStateRecordORM.state_id.desc(),
+            )
+            .limit(limit)
+        )
+        async with self._session() as session:
+            rows = (await session.scalars(statement)).all()
+            return [system_state_record_to_domain(row) for row in rows]
+
+
+class SQLAlchemyIdempotencyRepository(
+    _SQLAlchemyRepository, IdempotencyRepository
+):
+    async def acquire(
+        self, scope: str, key: str, expires_at: datetime, correlation_id: UUID
+    ) -> IdempotencyAcquireResult:
+        entity = IdempotencyKey(
+            scope=scope,
+            key=key,
+            expires_at=expires_at,
+            correlation_id=correlation_id,
+        )
+        row = idempotency_key_to_orm(entity)
+        insert_statement = (
+            postgresql_insert(IdempotencyKeyORM)
+            .values(
+                scope=row.scope,
+                key=row.key,
+                created_at=row.created_at,
+                expires_at=row.expires_at,
+                correlation_id=row.correlation_id,
+            )
+            .on_conflict_do_nothing(index_elements=["scope", "key"])
+            .returning(IdempotencyKeyORM.correlation_id)
+        )
+        async with self._session() as session:
+            inserted_correlation_id = (
+                await session.execute(insert_statement)
+            ).scalar_one_or_none()
+            if inserted_correlation_id is not None:
+                return IdempotencyAcquireResult(acquired=True)
+
+            existing_statement = select(IdempotencyKeyORM.correlation_id).where(
+                IdempotencyKeyORM.scope == scope,
+                IdempotencyKeyORM.key == key,
+            )
+            existing_correlation_id = (
+                await session.execute(existing_statement)
+            ).scalar_one_or_none()
+            return IdempotencyAcquireResult(
+                acquired=False,
+                existing_correlation_id=existing_correlation_id,
+            )
+
+    async def exists(self, scope: str, key: str) -> bool:
+        statement = select(IdempotencyKeyORM.key).where(
+            IdempotencyKeyORM.scope == scope,
+            IdempotencyKeyORM.key == key,
+        )
+        async with self._session() as session:
+            return (await session.execute(statement)).scalar_one_or_none() is not None
+
+    async def get(self, scope: str, key: str) -> IdempotencyKey | None:
+        statement = select(IdempotencyKeyORM).where(
+            IdempotencyKeyORM.scope == scope,
+            IdempotencyKeyORM.key == key,
+        )
+        async with self._session() as session:
+            row = (await session.execute(statement)).scalar_one_or_none()
+            return None if row is None else idempotency_key_to_domain(row)
+
+    async def delete_expired(self, now: datetime) -> int:
+        statement = (
+            delete(IdempotencyKeyORM)
+            .where(IdempotencyKeyORM.expires_at <= now)
+            .returning(IdempotencyKeyORM.key)
+        )
+        async with self._session() as session:
+            deleted_keys = (await session.scalars(statement)).all()
+            return len(deleted_keys)

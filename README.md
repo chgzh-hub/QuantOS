@@ -111,6 +111,14 @@ M0-08 增加了与领域模型完全分离的 SQLAlchemy ORM、async Repository 
 
 业务层通过 Repository 接口访问持久化数据，不接触 AsyncSession，也不使用 Active Record。当前没有新增业务 HTTP CRUD API。Bar 与 Tick 尚未进入 PostgreSQL；EventBus 不持久化；Redis 不承担业务缓存。详细设计见 [Persistence 文档](docs/persistence.md)。
 
+## Audit、幂等与系统状态
+
+M0-09 增加了显式、append-only 思路的 AuditRecord、系统组件状态历史，以及以 PostgreSQL 为事实来源的持久化幂等占用。correlation ID 使用 UUID，可在未来 Signal → OrderIntent → RiskDecision → Order → Trade 链路中传递，但不会替代各对象自己的业务主键。
+
+幂等 acquire 使用 `(scope, key)` 联合主键和 PostgreSQL `ON CONFLICT DO NOTHING` 保证跨进程原子性。AuditService 会按敏感 metadata 键进行脱敏，不保存完整领域 payload。禁止把密码、Token、Authorization header、券商凭据或其他 Secret 用作 audit metadata 原值或 idempotency key。
+
+当前没有自动审计全部 Event，没有公开 audit/idempotency/system-state API，没有后台 heartbeat 或清理任务，也没有 Redis 锁、Pub/Sub、Stream、OpenTelemetry 或 response replay。详细设计见 [Audit 与幂等文档](docs/audit-idempotency.md)。
+
 ## 质量检查
 
 运行测试：
@@ -156,7 +164,8 @@ M0-04 ✅
 M0-05 ✅
 M0-06 ✅
 M0-07 ✅
-M0-08 当前阶段
+M0-08 ✅
+M0-09 当前阶段
 ```
 
 本项目不承诺或宣传任何投资收益。
