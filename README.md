@@ -105,6 +105,12 @@ M0-07 增加了单进程、内存内、asyncio 驱动的 EventBus。handler 按�
 
 EventBus 当前没有持久化、自动重试、dead-letter queue、Redis Pub/Sub、Kafka 或分布式能力。
 
+## Persistence
+
+M0-08 增加了与领域模型完全分离的 SQLAlchemy ORM、async Repository 和 PostgreSQL migration，用于持久化 Instrument、Signal、OrderIntent、RiskDecision、Order、Trade、当前 Position 和 PortfolioSnapshot 汇总数据。
+
+业务层通过 Repository 接口访问持久化数据，不接触 AsyncSession，也不使用 Active Record。当前没有新增业务 HTTP CRUD API。Bar 与 Tick 尚未进入 PostgreSQL；EventBus 不持久化；Redis 不承担业务缓存。详细设计见 [Persistence 文档](docs/persistence.md)。
+
 ## 质量检查
 
 运行测试：
@@ -149,7 +155,8 @@ M0-03 ✅
 M0-04 ✅
 M0-05 ✅
 M0-06 ✅
-M0-07 当前阶段
+M0-07 ✅
+M0-08 当前阶段
 ```
 
 本项目不承诺或宣传任何投资收益。

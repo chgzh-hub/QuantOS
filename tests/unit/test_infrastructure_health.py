@@ -15,12 +15,21 @@ from quantos.db import Base, check_database_health, create_database_resources
 from quantos.logging import configure_logging
 
 
-def test_database_resources_are_lazy_and_have_no_business_tables() -> None:
+def test_database_resources_are_lazy_and_register_only_approved_tables() -> None:
     settings = Settings(db_password=SecretStr("quantos-local-only"))
     resources = create_database_resources(settings)
 
     assert isinstance(resources.engine, AsyncEngine)
-    assert Base.metadata.tables == {}
+    assert set(Base.metadata.tables) == {
+        "instruments",
+        "order_intents",
+        "orders",
+        "portfolio_snapshots",
+        "positions",
+        "risk_decisions",
+        "signals",
+        "trades",
+    }
 
     asyncio.run(resources.engine.dispose())
 
