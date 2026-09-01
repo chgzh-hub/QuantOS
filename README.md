@@ -78,6 +78,25 @@ Alembic 从 QuantOS Settings 读取数据库配置，`alembic.ini` 不保存真�
 - `GET /health`：只表示 API 进程存活，不依赖 PostgreSQL 或 Redis。
 - `GET /ready`：真实检查 Settings、PostgreSQL `SELECT 1` 和 Redis `PING`；任一依赖不可用时返回 HTTP 503。
 
+## Core Domain Models
+
+M0-06 建立了后续模块共用的纯领域数据结构：
+
+- Instrument
+- Bar 与 Tick
+- Signal
+- OrderIntent
+- RiskDecision
+- Order
+- Trade
+- Position
+- PortfolioSnapshot
+- Event
+
+这些对象只负责表达和验证领域数据。它们不访问 SQLAlchemy、PostgreSQL、Redis、网络或券商，也不会执行下单、成交、估值或风控计算。详细关系见 [领域模型说明](docs/domain-models.md)。
+
+QuantOS 当前仍然没有策略执行引擎、回测引擎、EventBus、RiskEngine、Broker 接口或实盘交易能力。
+
 ## 质量检查
 
 运行测试：
@@ -120,7 +139,8 @@ M0-01 ✅
 M0-02 ✅
 M0-03 ✅
 M0-04 ✅
-M0-05 当前阶段
+M0-05 ✅
+M0-06 当前阶段
 ```
 
 本项目不承诺或宣传任何投资收益。

@@ -17,3 +17,102 @@ class RunMode(StrEnum):
     BACKTEST = "backtest"
     PAPER = "paper"
     LIVE = "live"
+
+
+class AssetType(StrEnum):
+    """Declared asset classifications; support is not implied."""
+
+    STOCK = "stock"
+    ETF = "etf"
+    FUTURE = "future"
+    OPTION = "option"
+    FOREX = "forex"
+    CRYPTO = "crypto"
+    CASH = "cash"
+
+
+class Side(StrEnum):
+    """Order and trade directions."""
+
+    BUY = "buy"
+    SELL = "sell"
+
+
+class PositionSide(StrEnum):
+    """Position quantity interpretations."""
+
+    LONG = "long"
+    SHORT = "short"
+    NET = "net"
+
+
+class OrderType(StrEnum):
+    """Supported basic order types."""
+
+    MARKET = "market"
+    LIMIT = "limit"
+
+
+class OrderStatus(StrEnum):
+    """Possible order facts without implementing a state machine."""
+
+    CREATED = "created"
+    SUBMITTED = "submitted"
+    ACCEPTED = "accepted"
+    PARTIALLY_FILLED = "partially_filled"
+    FILLED = "filled"
+    CANCELLED = "cancelled"
+    REJECTED = "rejected"
+
+
+class SignalType(StrEnum):
+    """Strategy signal meanings."""
+
+    BUY = "buy"
+    SELL = "sell"
+    TARGET_POSITION = "target_position"
+    TARGET_PERCENT = "target_percent"
+
+
+class OrderIntentType(StrEnum):
+    """Mutually exclusive order-intent meanings."""
+
+    QUANTITY = "quantity"
+    TARGET_POSITION = "target_position"
+    TARGET_PERCENT = "target_percent"
+
+
+class RiskDecisionType(StrEnum):
+    """Auditable outcomes produced by a future RiskEngine."""
+
+    PASS = "pass"
+    MODIFY = "modify"
+    REJECT = "reject"
+
+
+class EventType(StrEnum):
+    """Stable event categories for future inter-module communication."""
+
+    BAR = "bar"
+    TICK = "tick"
+    SIGNAL = "signal"
+    ORDER_INTENT = "order_intent"
+    RISK_DECISION = "risk_decision"
+    ORDER_SUBMITTED = "order_submitted"
+    ORDER_ACCEPTED = "order_accepted"
+    ORDER_REJECTED = "order_rejected"
+    ORDER_CANCELLED = "order_cancelled"
+    PARTIAL_FILL = "partial_fill"
+    FILL = "fill"
+    POSITION_CHANGED = "position_changed"
+    PORTFOLIO_UPDATED = "portfolio_updated"
+    ALERT = "alert"
+    SYSTEM_ERROR = "system_error"
+
+
+class Timeframe(StrEnum):
+    """Initial supported market-data intervals."""
+
+    ONE_MINUTE = "1m"
+    ONE_HOUR = "1h"
+    ONE_DAY = "1d"
