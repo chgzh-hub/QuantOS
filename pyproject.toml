@@ -5,12 +5,16 @@ description = "Safety-first foundation for the QuantOS personal quantitative tra
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "fastapi>=0.141.1",
     "pydantic>=2.0,<3.0",
     "pydantic-settings>=2.0,<3.0",
+    "structlog>=26.1.0",
+    "uvicorn>=0.52.4",
 ]
 
 [dependency-groups]
 dev = [
+    "httpx>=0.28.1",
     "mypy>=1.13,<2.0",
     "pytest>=8.0,<10.0",
     "pytest-cov>=6.0,<8.0",
@@ -27,7 +31,7 @@ select = ["E", "F", "I"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["quantos", "tests"]
+files = ["apps", "quantos", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -23,6 +23,21 @@ uv sync --all-groups
 
 该命令会依据 `pyproject.toml` 和 `uv.lock` 创建或同步项目级 `.venv`。
 
+## 启动开发 API
+
+在仓库根目录运行：
+
+```bash
+uv run uvicorn apps.api.main:app --host 127.0.0.1 --port 8000
+```
+
+当前 API 只用于验证 QuantOS 的基础应用设施：
+
+- `GET /health`：返回服务版本与运行环境等非敏感健康信息
+- `GET /ready`：确认应用已经启动且 Settings 可以正常加载
+
+它不包含数据库、策略、回测、风控、订单、持仓、模拟盘、实盘或券商接入能力，禁止用于真实资金交易。
+
 ## 质量检查
 
 运行测试：
@@ -47,6 +62,9 @@ uv run mypy
 
 - `quantos/`：QuantOS Python 包
 - `quantos/core/`：少量系统级基础定义
+- `quantos/config/`：统一的非敏感应用配置
+- `quantos/logging/`：结构化日志初始化
+- `apps/api/`：最小 FastAPI 应用
 - `tests/`：自动化测试
 - `docs/`：项目文档
 - `scripts/`：开发辅助脚本
@@ -58,7 +76,8 @@ uv run mypy
 ```text
 M0-01 ✅
 M0-02 ✅
-M0-03 当前阶段
+M0-03 ✅
+M0-04 当前阶段
 ```
 
 本项目不承诺或宣传任何投资收益。
