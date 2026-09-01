@@ -1,5 +1,6 @@
 """Explicit conversion between immutable domain objects and ORM rows."""
 
+from typing import cast
 from uuid import UUID, uuid4
 
 from quantos.core.enums import (
@@ -13,6 +14,8 @@ from quantos.core.enums import (
     RiskDecisionType,
     Side,
     SignalType,
+    StrategyApprovalAction,
+    StrategyStatus,
     SystemStateType,
 )
 from quantos.core.models import (
@@ -25,6 +28,10 @@ from quantos.core.models import (
     Position,
     RiskDecision,
     Signal,
+    Strategy,
+    StrategyApprovalRecord,
+    StrategySpecification,
+    StrategyVersion,
     SystemStateRecord,
     Trade,
 )
@@ -39,6 +46,10 @@ from quantos.persistence.models import (
     PositionORM,
     RiskDecisionORM,
     SignalORM,
+    StrategyApprovalRecordORM,
+    StrategyORM,
+    StrategySpecificationORM,
+    StrategyVersionORM,
     SystemStateRecordORM,
     TradeORM,
 )
@@ -344,5 +355,106 @@ def idempotency_key_to_domain(row: IdempotencyKeyORM) -> IdempotencyKey:
         scope=row.scope,
         created_at=row.created_at,
         expires_at=row.expires_at,
+        correlation_id=row.correlation_id,
+    )
+
+
+def strategy_to_orm(entity: Strategy) -> StrategyORM:
+    return StrategyORM(
+        strategy_id=entity.strategy_id,
+        strategy_code=entity.strategy_code,
+        name=entity.name,
+        description=entity.description,
+        created_at=entity.created_at,
+    )
+
+
+def strategy_to_domain(row: StrategyORM) -> Strategy:
+    return Strategy(
+        strategy_id=row.strategy_id,
+        strategy_code=row.strategy_code,
+        name=row.name,
+        description=row.description,
+        created_at=row.created_at,
+    )
+
+
+def strategy_version_to_orm(entity: StrategyVersion) -> StrategyVersionORM:
+    return StrategyVersionORM(
+        strategy_version_id=entity.strategy_version_id,
+        strategy_id=entity.strategy_id,
+        version=entity.version,
+        status=entity.status.value,
+        spec_hash=entity.spec_hash,
+        code_hash=entity.code_hash,
+        git_commit=entity.git_commit,
+        created_at=entity.created_at,
+        approved_at=entity.approved_at,
+        approved_by=entity.approved_by,
+        notes=entity.notes,
+    )
+
+
+def strategy_version_to_domain(row: StrategyVersionORM) -> StrategyVersion:
+    return StrategyVersion(
+        strategy_version_id=row.strategy_version_id,
+        strategy_id=row.strategy_id,
+        version=row.version,
+        status=StrategyStatus(row.status),
+        spec_hash=row.spec_hash,
+        code_hash=row.code_hash,
+        git_commit=row.git_commit,
+        created_at=row.created_at,
+        approved_at=row.approved_at,
+        approved_by=row.approved_by,
+        notes=row.notes,
+    )
+
+
+def strategy_specification_to_orm(
+    entity: StrategySpecification,
+    strategy_version_id: UUID,
+    specification_hash: str,
+) -> StrategySpecificationORM:
+    serialized = cast(dict[str, object], entity.model_dump(mode="json"))
+    return StrategySpecificationORM(
+        specification_id=entity.specification_id,
+        strategy_version_id=strategy_version_id,
+        specification=serialized,
+        specification_hash=specification_hash,
+        created_at=entity.created_at,
+    )
+
+
+def strategy_specification_to_domain(
+    row: StrategySpecificationORM,
+) -> StrategySpecification:
+    return StrategySpecification.model_validate(row.specification)
+
+
+def strategy_approval_record_to_orm(
+    entity: StrategyApprovalRecord,
+) -> StrategyApprovalRecordORM:
+    return StrategyApprovalRecordORM(
+        approval_id=entity.approval_id,
+        strategy_version_id=entity.strategy_version_id,
+        action=entity.action.value,
+        actor=entity.actor,
+        timestamp=entity.timestamp,
+        reason=entity.reason,
+        correlation_id=entity.correlation_id,
+    )
+
+
+def strategy_approval_record_to_domain(
+    row: StrategyApprovalRecordORM,
+) -> StrategyApprovalRecord:
+    return StrategyApprovalRecord(
+        approval_id=row.approval_id,
+        strategy_version_id=row.strategy_version_id,
+        action=StrategyApprovalAction(row.action),
+        actor=row.actor,
+        timestamp=row.timestamp,
+        reason=row.reason,
         correlation_id=row.correlation_id,
     )

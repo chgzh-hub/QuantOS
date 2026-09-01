@@ -30,6 +30,10 @@ def test_database_resources_are_lazy_and_register_only_approved_tables() -> None
         "positions",
         "risk_decisions",
         "signals",
+        "strategies",
+        "strategy_approval_records",
+        "strategy_specifications",
+        "strategy_versions",
         "system_state_records",
         "trades",
     }

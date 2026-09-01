@@ -9,6 +9,20 @@ from quantos.core.models.portfolio import PortfolioSnapshot
 from quantos.core.models.position import Position
 from quantos.core.models.risk import RiskDecision
 from quantos.core.models.signal import Signal
+from quantos.core.models.strategy import (
+    FrequencySpec,
+    LiveEligibilityResult,
+    ParameterSpec,
+    PositionSpec,
+    RiskRequirementSpec,
+    RuleSpec,
+    Strategy,
+    StrategyApprovalRecord,
+    StrategySpecification,
+    StrategyVersion,
+    UniverseSpec,
+    is_live_eligible,
+)
 from quantos.core.models.system_state import SystemStateRecord
 from quantos.core.models.trade import Trade
 
@@ -25,6 +39,18 @@ __all__ = [
     "RiskDecision",
     "Signal",
     "SystemStateRecord",
+    "FrequencySpec",
+    "LiveEligibilityResult",
+    "ParameterSpec",
+    "PositionSpec",
+    "RiskRequirementSpec",
+    "RuleSpec",
+    "Strategy",
+    "StrategyApprovalRecord",
+    "StrategySpecification",
+    "StrategyVersion",
     "Tick",
     "Trade",
+    "UniverseSpec",
+    "is_live_eligible",
 ]

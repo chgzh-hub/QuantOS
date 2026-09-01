@@ -1,0 +1,23 @@
+# Format demonstration only. This is not an investment or trading strategy.
+strategy:
+  code: example_strategy
+  name: Example Strategy
+  version: 0.1.0
+
+hypothesis: >-
+  Demonstration only. This document contains no real trading logic and has no
+  investment significance.
+
+universe:
+  asset_types:
+    - ETF
+  symbols: []
+
+frequency:
+  bar: 1d
+
+parameters: []
+entry_rules: []
+exit_rules: []
+position_rules: []
+risk_requirements: []

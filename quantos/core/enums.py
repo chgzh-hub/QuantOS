@@ -141,6 +141,7 @@ class AuditEntityType(StrEnum):
     PORTFOLIO = "portfolio"
     SYSTEM = "system"
     SERVICE = "service"
+    STRATEGY_VERSION = "strategy_version"
 
 
 class SystemStateType(StrEnum):
@@ -152,3 +153,26 @@ class SystemStateType(StrEnum):
     STOPPED = "stopped"
     DEGRADED = "degraded"
     FAILED = "failed"
+
+
+class StrategyStatus(StrEnum):
+    """Governed strategy-version lifecycle states without execution behavior."""
+
+    DRAFT = "draft"
+    TESTING = "testing"
+    BACKTESTED = "backtested"
+    PAPER = "paper"
+    APPROVED = "approved"
+    PAUSED = "paused"
+    ARCHIVED = "archived"
+
+
+class StrategyApprovalAction(StrEnum):
+    """Explicit human governance actions; no automatic approval action exists."""
+
+    APPROVE = "approve"
+    REJECT = "reject"
+    REVOKE = "revoke"
+    PAUSE = "pause"
+    RESUME = "resume"
+    ARCHIVE = "archive"

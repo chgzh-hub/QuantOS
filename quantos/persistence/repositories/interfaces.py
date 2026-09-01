@@ -16,6 +16,10 @@ from quantos.core.models import (
     Position,
     RiskDecision,
     Signal,
+    Strategy,
+    StrategyApprovalRecord,
+    StrategySpecification,
+    StrategyVersion,
     SystemStateRecord,
     Trade,
 )
@@ -179,3 +183,67 @@ class IdempotencyRepository(ABC):
 
     @abstractmethod
     async def delete_expired(self, now: datetime) -> int: ...
+
+
+class StrategyRepository(ABC):
+    @abstractmethod
+    async def add(self, entity: Strategy) -> Strategy: ...
+
+    @abstractmethod
+    async def get_by_id(self, strategy_id: UUID) -> Strategy | None: ...
+
+    @abstractmethod
+    async def get_by_code(self, strategy_code: str) -> Strategy | None: ...
+
+    @abstractmethod
+    async def list(self) -> list[Strategy]: ...
+
+
+class StrategyVersionRepository(ABC):
+    @abstractmethod
+    async def add(self, entity: StrategyVersion) -> StrategyVersion: ...
+
+    @abstractmethod
+    async def get_by_id(
+        self, strategy_version_id: UUID
+    ) -> StrategyVersion | None: ...
+
+    @abstractmethod
+    async def get_by_strategy_and_version(
+        self, strategy_id: UUID, version: str
+    ) -> StrategyVersion | None: ...
+
+    @abstractmethod
+    async def list_by_strategy(self, strategy_id: UUID) -> list[StrategyVersion]: ...
+
+
+class StrategySpecificationRepository(ABC):
+    @abstractmethod
+    async def add(
+        self,
+        strategy_version_id: UUID,
+        entity: StrategySpecification,
+        specification_hash: str,
+    ) -> StrategySpecification: ...
+
+    @abstractmethod
+    async def get_by_strategy_version(
+        self, strategy_version_id: UUID
+    ) -> StrategySpecification | None: ...
+
+
+class StrategyApprovalRepository(ABC):
+    @abstractmethod
+    async def append(
+        self, entity: StrategyApprovalRecord
+    ) -> StrategyApprovalRecord: ...
+
+    @abstractmethod
+    async def list_by_strategy_version(
+        self, strategy_version_id: UUID
+    ) -> list[StrategyApprovalRecord]: ...
+
+    @abstractmethod
+    async def latest(
+        self, strategy_version_id: UUID
+    ) -> StrategyApprovalRecord | None: ...

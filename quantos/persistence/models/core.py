@@ -359,3 +359,145 @@ class IdempotencyKeyORM(Base):
         DateTime(timezone=True), nullable=False
     )
     correlation_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+
+
+class StrategyORM(Base):
+    """Persistence representation of stable strategy metadata."""
+
+    __tablename__ = "strategies"
+    __table_args__ = (
+        UniqueConstraint("strategy_code", name="uq_strategies_strategy_code"),
+        CheckConstraint(
+            "strategy_code <> ''", name="ck_strategies_strategy_code_nonempty"
+        ),
+        Index("ix_strategies_strategy_code", "strategy_code"),
+        Index("ix_strategies_created_at", "created_at"),
+    )
+
+    strategy_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    strategy_code: Mapped[str] = mapped_column(String(128), nullable=False)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(2048))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class StrategyVersionORM(Base):
+    """Persistence representation of immutable version provenance and status."""
+
+    __tablename__ = "strategy_versions"
+    __table_args__ = (
+        UniqueConstraint(
+            "strategy_id", "version", name="uq_strategy_versions_strategy_version"
+        ),
+        CheckConstraint(
+            "spec_hash IS NULL OR char_length(spec_hash) = 64",
+            name="ck_strategy_versions_spec_hash_length",
+        ),
+        CheckConstraint(
+            "code_hash IS NULL OR char_length(code_hash) = 64",
+            name="ck_strategy_versions_code_hash_length",
+        ),
+        CheckConstraint(
+            "git_commit IS NULL OR char_length(git_commit) = 40",
+            name="ck_strategy_versions_git_commit_length",
+        ),
+        CheckConstraint(
+            "(approved_at IS NULL AND approved_by IS NULL) OR "
+            "(approved_at IS NOT NULL AND approved_by IS NOT NULL)",
+            name="ck_strategy_versions_approval_pair",
+        ),
+        CheckConstraint(
+            "status <> 'approved' OR approved_at IS NOT NULL",
+            name="ck_strategy_versions_approved_has_actor_time",
+        ),
+        Index("ix_strategy_versions_strategy_id", "strategy_id"),
+        Index("ix_strategy_versions_status", "status"),
+        Index("ix_strategy_versions_created_at", "created_at"),
+    )
+
+    strategy_version_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    strategy_id: Mapped[UUID] = mapped_column(
+        ForeignKey("strategies.strategy_id", ondelete="RESTRICT"), nullable=False
+    )
+    version: Mapped[str] = mapped_column(String(32), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    spec_hash: Mapped[str | None] = mapped_column(String(64))
+    code_hash: Mapped[str | None] = mapped_column(String(64))
+    git_commit: Mapped[str | None] = mapped_column(String(40))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    approved_by: Mapped[str | None] = mapped_column(String(255))
+    notes: Mapped[str | None] = mapped_column(String(2048))
+
+
+class StrategySpecificationORM(Base):
+    """Typed specification serialized only at the persistence boundary."""
+
+    __tablename__ = "strategy_specifications"
+    __table_args__ = (
+        UniqueConstraint(
+            "strategy_version_id",
+            name="uq_strategy_specifications_strategy_version_id",
+        ),
+        CheckConstraint(
+            "char_length(specification_hash) = 64",
+            name="ck_strategy_specifications_hash_length",
+        ),
+        Index(
+            "ix_strategy_specifications_strategy_version_id",
+            "strategy_version_id",
+        ),
+        Index("ix_strategy_specifications_created_at", "created_at"),
+    )
+
+    specification_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    strategy_version_id: Mapped[UUID] = mapped_column(
+        ForeignKey(
+            "strategy_versions.strategy_version_id", ondelete="RESTRICT"
+        ),
+        nullable=False,
+    )
+    specification: Mapped[dict[str, object]] = mapped_column(JSONB, nullable=False)
+    specification_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class StrategyApprovalRecordORM(Base):
+    """Append-only persistence representation of a governance action."""
+
+    __tablename__ = "strategy_approval_records"
+    __table_args__ = (
+        CheckConstraint(
+            "actor <> ''", name="ck_strategy_approval_records_actor_nonempty"
+        ),
+        CheckConstraint(
+            "NOT (action IN ('approve', 'resume') AND "
+            "lower(actor) IN ('codex', 'ai', 'system', 'automation'))",
+            name="ck_strategy_approval_records_human_approval",
+        ),
+        Index(
+            "ix_strategy_approval_records_strategy_version_id",
+            "strategy_version_id",
+        ),
+        Index("ix_strategy_approval_records_timestamp", "timestamp"),
+        Index("ix_strategy_approval_records_correlation_id", "correlation_id"),
+    )
+
+    approval_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    strategy_version_id: Mapped[UUID] = mapped_column(
+        ForeignKey(
+            "strategy_versions.strategy_version_id", ondelete="RESTRICT"
+        ),
+        nullable=False,
+    )
+    action: Mapped[str] = mapped_column(String(32), nullable=False)
+    actor: Mapped[str] = mapped_column(String(255), nullable=False)
+    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    reason: Mapped[str] = mapped_column(String(2048), nullable=False)
+    correlation_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)

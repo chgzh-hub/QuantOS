@@ -119,6 +119,12 @@ M0-09 增加了显式、append-only 思路的 AuditRecord、系统组件状态�
 
 当前没有自动审计全部 Event，没有公开 audit/idempotency/system-state API，没有后台 heartbeat 或清理任务，也没有 Redis 锁、Pub/Sub、Stream、OpenTelemetry 或 response replay。详细设计见 [Audit 与幂等文档](docs/audit-idempotency.md)。
 
+## 策略治理安全闸门
+
+M0-10 只增加 Strategy、StrategyVersion、受控 StrategySpecification、稳定 hash、状态机和人工 ApprovalRecord。Codex、AI、system、automation 均不能批准策略；只有 PAPER 状态可由明确的人类 actor 批准。每个审批动作与 AuditRecord 在同一个 PostgreSQL 事务中写入，并共享 correlation ID。
+
+`BACKTESTED`、`PAPER` 和 `APPROVED` 当前都只是治理流程状态：没有 Backtest Engine、Paper Trading、RiskEngine、ExecutionEngine、Broker 或真实交易能力。`APPROVED` 和 `Live Eligible` 也不等于系统已经允许真实交易。格式示例 `strategy_specs/example_strategy.yaml` 不具有投资意义。详细规则见 [Strategy Governance 文档](docs/strategy-governance.md)。
+
 ## 质量检查
 
 运行测试：
@@ -165,7 +171,8 @@ M0-05 ✅
 M0-06 ✅
 M0-07 ✅
 M0-08 ✅
-M0-09 当前阶段
+M0-09 ✅
+M0-10 当前阶段
 ```
 
 本项目不承诺或宣传任何投资收益。

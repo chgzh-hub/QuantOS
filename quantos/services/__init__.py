@@ -9,6 +9,8 @@ from quantos.services.exceptions import (
 )
 from quantos.services.idempotency import IdempotencyService
 from quantos.services.lifecycle import ServiceManager, ServiceManagerState
+from quantos.services.strategy_approval import StrategyApprovalService
+from quantos.services.strategy_version import StrategyVersionService
 from quantos.services.system_state import SystemStateService
 
 __all__ = [
@@ -21,5 +23,7 @@ __all__ = [
     "ServiceShutdownError",
     "ServiceStartupError",
     "SystemStateService",
+    "StrategyApprovalService",
+    "StrategyVersionService",
     "redact_audit_metadata",
 ]

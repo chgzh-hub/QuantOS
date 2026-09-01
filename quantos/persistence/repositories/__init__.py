@@ -10,6 +10,10 @@ from quantos.persistence.repositories.interfaces import (
     PositionRepository,
     RiskDecisionRepository,
     SignalRepository,
+    StrategyApprovalRepository,
+    StrategyRepository,
+    StrategySpecificationRepository,
+    StrategyVersionRepository,
     SystemStateRepository,
     TradeRepository,
 )
@@ -25,6 +29,12 @@ from quantos.persistence.repositories.postgres import (
     SQLAlchemySignalRepository,
     SQLAlchemySystemStateRepository,
     SQLAlchemyTradeRepository,
+)
+from quantos.persistence.repositories.strategy import (
+    SQLAlchemyStrategyApprovalRepository,
+    SQLAlchemyStrategyRepository,
+    SQLAlchemyStrategySpecificationRepository,
+    SQLAlchemyStrategyVersionRepository,
 )
 
 __all__ = [
@@ -49,5 +59,13 @@ __all__ = [
     "SQLAlchemyTradeRepository",
     "SignalRepository",
     "SystemStateRepository",
+    "StrategyApprovalRepository",
+    "StrategyRepository",
+    "StrategySpecificationRepository",
+    "StrategyVersionRepository",
+    "SQLAlchemyStrategyApprovalRepository",
+    "SQLAlchemyStrategyRepository",
+    "SQLAlchemyStrategySpecificationRepository",
+    "SQLAlchemyStrategyVersionRepository",
     "TradeRepository",
 ]
