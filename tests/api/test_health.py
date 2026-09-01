@@ -4,6 +4,8 @@ import asyncio
 
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient, Response
+from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from apps.api.main import create_app
 from quantos.config import Settings
@@ -11,6 +13,22 @@ from quantos.core.enums import Environment
 from quantos.core.exceptions import ConfigurationError, QuantOSError
 
 _SENSITIVE_TERMS = ("password", "token", "secret", "traceback", "/users/")
+
+
+async def healthy_database(_engine: AsyncEngine) -> bool:
+    return True
+
+
+async def unhealthy_database(_engine: AsyncEngine) -> bool:
+    return False
+
+
+async def healthy_redis(_client: Redis) -> bool:
+    return True
+
+
+async def unhealthy_redis(_client: Redis) -> bool:
+    return False
 
 
 def default_settings() -> Settings:
@@ -29,17 +47,23 @@ def get_response(application: FastAPI, path: str) -> Response:
 
     async def request() -> Response:
         transport = ASGITransport(app=application, raise_app_exceptions=False)
-        async with AsyncClient(
-            transport=transport,
-            base_url="http://testserver",
-        ) as client:
-            return await client.get(path)
+        async with application.router.lifespan_context(application):
+            async with AsyncClient(
+                transport=transport,
+                base_url="http://testserver",
+            ) as client:
+                return await client.get(path)
 
     return asyncio.run(request())
 
 
 def test_health_returns_public_service_status() -> None:
-    response = get_response(create_app(default_settings()), "/health")
+    application = create_app(
+        default_settings(),
+        database_health_check=unhealthy_database,
+        redis_health_check=unhealthy_redis,
+    )
+    response = get_response(application, "/health")
 
     assert response.status_code == 200
     assert response.json() == {
@@ -51,14 +75,69 @@ def test_health_returns_public_service_status() -> None:
 
 
 def test_ready_confirms_application_and_settings() -> None:
-    response = get_response(create_app(default_settings()), "/ready")
+    application = create_app(
+        default_settings(),
+        database_health_check=healthy_database,
+        redis_health_check=healthy_redis,
+    )
+    response = get_response(application, "/ready")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ready"}
+    assert response.json() == {
+        "status": "ready",
+        "postgres": "ok",
+        "redis": "ok",
+    }
+
+
+def test_ready_returns_503_when_postgres_is_unavailable() -> None:
+    application = create_app(
+        default_settings(),
+        database_health_check=unhealthy_database,
+        redis_health_check=healthy_redis,
+    )
+
+    response = get_response(application, "/ready")
+
+    assert response.status_code == 503
+    assert response.json() == {
+        "status": "not_ready",
+        "postgres": "unavailable",
+        "redis": "ok",
+    }
+
+
+def test_ready_returns_503_when_redis_is_unavailable() -> None:
+    application = create_app(
+        default_settings(),
+        database_health_check=healthy_database,
+        redis_health_check=unhealthy_redis,
+    )
+
+    response = get_response(application, "/ready")
+
+    assert response.status_code == 503
+    assert response.json() == {
+        "status": "not_ready",
+        "postgres": "ok",
+        "redis": "unavailable",
+    }
 
 
 def test_health_does_not_expose_sensitive_information() -> None:
     response_text = get_response(create_app(default_settings()), "/health").text.lower()
+
+    assert all(term not in response_text for term in _SENSITIVE_TERMS)
+
+
+def test_ready_does_not_expose_sensitive_information() -> None:
+    application = create_app(
+        default_settings(),
+        database_health_check=unhealthy_database,
+        redis_health_check=unhealthy_redis,
+    )
+
+    response_text = get_response(application, "/ready").text.lower()
 
     assert all(term not in response_text for term in _SENSITIVE_TERMS)
 

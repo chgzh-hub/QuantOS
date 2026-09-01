@@ -1,0 +1,3 @@
+This directory contains QuantOS database migrations managed by Alembic.
+
+M0-05 intentionally contains no business tables.

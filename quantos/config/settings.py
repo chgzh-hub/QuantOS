@@ -1,9 +1,10 @@
 """Validated, environment-based application settings."""
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic import ValidationError as PydanticValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic_settings.exceptions import SettingsError
+from sqlalchemy import URL
 
 from quantos import __version__
 from quantos.core.enums import Environment
@@ -31,6 +32,14 @@ class Settings(BaseSettings):
     )
     log_level: str = "INFO"
     debug: bool = False
+    db_host: str = Field(default="localhost", min_length=1)
+    db_port: int = Field(default=5432, ge=1, le=65535)
+    db_name: str = Field(default="quantos", min_length=1)
+    db_user: str = Field(default="quantos", min_length=1)
+    db_password: SecretStr = Field(default_factory=lambda: SecretStr(""))
+    redis_host: str = Field(default="localhost", min_length=1)
+    redis_port: int = Field(default=6379, ge=1, le=65535)
+    redis_db: int = Field(default=0, ge=0, le=15)
 
     @field_validator("log_level")
     @classmethod
@@ -41,6 +50,18 @@ class Settings(BaseSettings):
             allowed = ", ".join(sorted(_LOG_LEVELS))
             raise ValueError(f"log_level must be one of: {allowed}")
         return normalized
+
+    @property
+    def database_url(self) -> URL:
+        """Build a SQLAlchemy URL without exposing it as a plain string."""
+        return URL.create(
+            drivername="postgresql+asyncpg",
+            username=self.db_user,
+            password=self.db_password.get_secret_value(),
+            host=self.db_host,
+            port=self.db_port,
+            database=self.db_name,
+        )
 
 
 def load_settings() -> Settings:

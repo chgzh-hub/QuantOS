@@ -1,0 +1,39 @@
+name: quantos
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${QUANTOS_DB_NAME:-quantos}
+      POSTGRES_USER: ${QUANTOS_DB_USER:-quantos}
+      POSTGRES_PASSWORD: ${QUANTOS_DB_PASSWORD:-quantos-local-only}
+    ports:
+      - "127.0.0.1:${QUANTOS_DB_PORT:-5432}:5432"
+    volumes:
+      - quantos_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${QUANTOS_REDIS_PORT:-6379}:6379"
+    volumes:
+      - quantos_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+volumes:
+  quantos_postgres_data:
+  quantos_redis_data:

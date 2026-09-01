@@ -1,18 +1,34 @@
-"""Minimal FastAPI application for QuantOS infrastructure checks."""
+"""FastAPI application with dependency-aware infrastructure readiness."""
+
+import asyncio
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 
 import structlog
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
+from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncEngine
 
+from quantos.cache import check_redis_health, close_redis_client, create_redis_client
 from quantos.config import Settings, load_settings
 from quantos.core.enums import Environment
 from quantos.core.exceptions import ConfigurationError, QuantOSError
+from quantos.db import check_database_health, create_database_resources
 from quantos.logging import configure_logging
 
 logger = structlog.get_logger(__name__)
 
+DatabaseHealthCheck = Callable[[AsyncEngine], Awaitable[bool]]
+RedisHealthCheck = Callable[[Redis], Awaitable[bool]]
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+
+def create_app(
+    settings: Settings | None = None,
+    *,
+    database_health_check: DatabaseHealthCheck = check_database_health,
+    redis_health_check: RedisHealthCheck = check_redis_health,
+) -> FastAPI:
     """Create a configured FastAPI application."""
     active_settings = settings or load_settings()
     configure_logging(
@@ -20,10 +36,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         json_output=active_settings.environment is Environment.PRODUCTION,
     )
 
+    @asynccontextmanager
+    async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+        database = create_database_resources(active_settings)
+        redis_client = create_redis_client(active_settings)
+        application.state.database = database
+        application.state.redis_client = redis_client
+        try:
+            yield
+        finally:
+            await close_redis_client(redis_client)
+            await database.engine.dispose()
+
     application = FastAPI(
         title=active_settings.app_name,
         version=active_settings.app_version,
         debug=active_settings.debug,
+        lifespan=lifespan,
     )
 
     @application.exception_handler(ConfigurationError)
@@ -66,9 +95,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         }
 
     @application.get("/ready")
-    async def ready() -> dict[str, str]:
-        load_settings()
-        return {"status": "ready"}
+    async def ready(request: Request) -> JSONResponse:
+        database = request.app.state.database
+        redis_client = request.app.state.redis_client
+        postgres_ok, redis_ok = await asyncio.gather(
+            database_health_check(database.engine),
+            redis_health_check(redis_client),
+        )
+        content = {
+            "status": "ready" if postgres_ok and redis_ok else "not_ready",
+            "postgres": "ok" if postgres_ok else "unavailable",
+            "redis": "ok" if redis_ok else "unavailable",
+        }
+        response_status = (
+            status.HTTP_200_OK
+            if postgres_ok and redis_ok
+            else status.HTTP_503_SERVICE_UNAVAILABLE
+        )
+        return JSONResponse(status_code=response_status, content=content)
 
     return application
 

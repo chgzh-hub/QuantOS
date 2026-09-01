@@ -1,0 +1,79 @@
+"""Tests for database and Redis infrastructure primitives."""
+
+import asyncio
+from typing import cast
+from unittest.mock import AsyncMock, MagicMock
+
+from pydantic import SecretStr
+from pytest import CaptureFixture
+from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from quantos.cache import check_redis_health
+from quantos.config import Settings
+from quantos.db import Base, check_database_health, create_database_resources
+from quantos.logging import configure_logging
+
+
+def test_database_resources_are_lazy_and_have_no_business_tables() -> None:
+    settings = Settings(db_password=SecretStr("quantos-local-only"))
+    resources = create_database_resources(settings)
+
+    assert isinstance(resources.engine, AsyncEngine)
+    assert Base.metadata.tables == {}
+
+    asyncio.run(resources.engine.dispose())
+
+
+def test_database_health_success() -> None:
+    connection = AsyncMock()
+    context_manager = MagicMock()
+    context_manager.__aenter__ = AsyncMock(return_value=connection)
+    context_manager.__aexit__ = AsyncMock(return_value=None)
+    engine_mock = MagicMock()
+    engine_mock.connect.return_value = context_manager
+
+    result = asyncio.run(check_database_health(cast(AsyncEngine, engine_mock)))
+
+    assert result is True
+    connection.execute.assert_awaited_once()
+
+
+def test_database_health_failure_does_not_log_password(
+    capsys: CaptureFixture[str],
+) -> None:
+    configure_logging("INFO")
+    engine_mock = MagicMock()
+    engine_mock.connect.side_effect = RuntimeError("quantos-local-only")
+
+    result = asyncio.run(check_database_health(cast(AsyncEngine, engine_mock)))
+    captured = capsys.readouterr()
+
+    assert result is False
+    assert "postgres_health_check_failed" in captured.err
+    assert "quantos-local-only" not in captured.err
+
+
+def test_redis_health_success() -> None:
+    client_mock = MagicMock()
+    client_mock.ping = AsyncMock(return_value=True)
+
+    result = asyncio.run(check_redis_health(cast(Redis, client_mock)))
+
+    assert result is True
+    client_mock.ping.assert_awaited_once()
+
+
+def test_redis_health_failure_does_not_log_sensitive_configuration(
+    capsys: CaptureFixture[str],
+) -> None:
+    configure_logging("INFO")
+    client_mock = MagicMock()
+    client_mock.ping = AsyncMock(side_effect=RuntimeError("quantos-local-only"))
+
+    result = asyncio.run(check_redis_health(cast(Redis, client_mock)))
+    captured = capsys.readouterr()
+
+    assert result is False
+    assert "redis_health_check_failed" in captured.err
+    assert "quantos-local-only" not in captured.err

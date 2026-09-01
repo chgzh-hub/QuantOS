@@ -38,6 +38,46 @@ uv run uvicorn apps.api.main:app --host 127.0.0.1 --port 8000
 
 它不包含数据库、策略、回测、风控、订单、持仓、模拟盘、实盘或券商接入能力，禁止用于真实资金交易。
 
+## 本地基础设施
+
+PostgreSQL 与 Redis 通过 Docker Compose 运行，并且端口只绑定到本机回环地址。启动服务：
+
+```bash
+docker compose up -d postgres redis
+```
+
+查看容器与健康状态：
+
+```bash
+docker compose ps
+```
+
+停止服务但保留 named volumes 中的本地数据：
+
+```bash
+docker compose down
+```
+
+`.env.example` 中的数据库密码只是明显的本地开发示例，绝对不能用于生产环境。不要把真实密码写入仓库；如需本地覆盖，请复制为被 Git 忽略的 `.env` 并只保存在自己的电脑上。
+
+Redis 当前只用于连接和 PING 健康检查，没有缓存业务、分布式锁、任务队列或 Pub/Sub。
+
+## 数据库迁移
+
+在 PostgreSQL 健康后运行：
+
+```bash
+uv run alembic upgrade head
+uv run alembic current
+```
+
+Alembic 从 QuantOS Settings 读取数据库配置，`alembic.ini` 不保存真实连接密码。M0-05 的初始迁移为空，不创建任何交易业务表。
+
+## 健康与就绪
+
+- `GET /health`：只表示 API 进程存活，不依赖 PostgreSQL 或 Redis。
+- `GET /ready`：真实检查 Settings、PostgreSQL `SELECT 1` 和 Redis `PING`；任一依赖不可用时返回 HTTP 503。
+
 ## 质量检查
 
 运行测试：
@@ -64,6 +104,8 @@ uv run mypy
 - `quantos/core/`：少量系统级基础定义
 - `quantos/config/`：统一的非敏感应用配置
 - `quantos/logging/`：结构化日志初始化
+- `quantos/db/`：异步 SQLAlchemy 基础设施与 PostgreSQL 健康检查
+- `quantos/cache/`：异步 Redis 客户端与健康检查
 - `apps/api/`：最小 FastAPI 应用
 - `tests/`：自动化测试
 - `docs/`：项目文档
@@ -77,7 +119,8 @@ uv run mypy
 M0-01 ✅
 M0-02 ✅
 M0-03 ✅
-M0-04 当前阶段
+M0-04 ✅
+M0-05 当前阶段
 ```
 
 本项目不承诺或宣传任何投资收益。
