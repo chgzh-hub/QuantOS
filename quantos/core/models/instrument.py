@@ -25,6 +25,12 @@ class Instrument(DomainModel):
     listing_date: date | None = None
     delisting_date: date | None = None
 
+    @field_validator("exchange")
+    @classmethod
+    def normalize_exchange(cls, value: str) -> str:
+        """Use an explicit uppercase exchange without inferring from symbol."""
+        return value.strip().upper()
+
     @field_validator("currency")
     @classmethod
     def validate_currency(cls, value: str) -> str:

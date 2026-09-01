@@ -176,3 +176,40 @@ class StrategyApprovalAction(StrEnum):
     PAUSE = "pause"
     RESUME = "resume"
     ARCHIVE = "archive"
+
+
+class DataSourceType(StrEnum):
+    """Provider source categories without naming specific vendors."""
+
+    MEMORY = "memory"
+    FILE = "file"
+    EXTERNAL = "external"
+
+
+class AdjustmentType(StrEnum):
+    """Declared historical-price adjustment semantics only."""
+
+    NONE = "none"
+    FORWARD = "forward"
+    BACKWARD = "backward"
+
+
+class DataQualitySeverity(StrEnum):
+    """Severity assigned to a detected market-data quality issue."""
+
+    INFO = "info"
+    WARNING = "warning"
+    ERROR = "error"
+
+
+class DataQualityIssueType(StrEnum):
+    """Small stable taxonomy for market-data quality findings."""
+
+    MISSING_DATA = "missing_data"
+    DUPLICATE_DATA = "duplicate_data"
+    INVALID_TIMESTAMP = "invalid_timestamp"
+    INVALID_PRICE = "invalid_price"
+    INVALID_VOLUME = "invalid_volume"
+    NON_MONOTONIC_TIME = "non_monotonic_time"
+    OUT_OF_RANGE = "out_of_range"
+    UNKNOWN_INSTRUMENT = "unknown_instrument"

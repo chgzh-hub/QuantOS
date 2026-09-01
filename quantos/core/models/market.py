@@ -2,7 +2,7 @@
 
 from typing import Self
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 
 from quantos.core.enums import Timeframe
 from quantos.core.models.base import DomainModel
@@ -26,6 +26,12 @@ class Bar(DomainModel):
     close: PositiveDecimal
     volume: NonNegativeDecimal
     timeframe: Timeframe
+
+    @field_validator("exchange")
+    @classmethod
+    def normalize_exchange(cls, value: str) -> str:
+        """Use an explicit uppercase exchange without inferring from symbol."""
+        return value.strip().upper()
 
     @model_validator(mode="after")
     def validate_ohlc(self) -> Self:
@@ -51,3 +57,9 @@ class Tick(DomainModel):
     ask_price: PositiveDecimal | None = None
     bid_size: NonNegativeDecimal | None = None
     ask_size: NonNegativeDecimal | None = None
+
+    @field_validator("exchange")
+    @classmethod
+    def normalize_exchange(cls, value: str) -> str:
+        """Use an explicit uppercase exchange without inferring from symbol."""
+        return value.strip().upper()

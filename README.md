@@ -125,6 +125,12 @@ M0-10 只增加 Strategy、StrategyVersion、受控 StrategySpecification、稳�
 
 `BACKTESTED`、`PAPER` 和 `APPROVED` 当前都只是治理流程状态：没有 Backtest Engine、Paper Trading、RiskEngine、ExecutionEngine、Broker 或真实交易能力。`APPROVED` 和 `Live Eligible` 也不等于系统已经允许真实交易。格式示例 `strategy_specs/example_strategy.yaml` 不具有投资意义。详细规则见 [Strategy Governance 文档](docs/strategy-governance.md)。
 
+## 市场数据契约
+
+M0-11 增加 provider-neutral 的 async DataProvider、不可变请求/结果、显式 TradingSession、MemoryDataProvider，以及 Bar/Instrument 数据质量报告。Strategy 未来只能依赖 QuantOS DataProvider；外部供应商数据必须经过 Adapter 和标准化，供应商 SDK 字典不能直接进入 Strategy。
+
+MemoryDataProvider 仅使用调用方明确传入的内存数据，不联网、不访问 PostgreSQL 或 Redis，不自动 forward fill、不填补缺失 Bar，也不根据 Monday-Friday 猜测交易日。HistoricalBarsRequest 统一使用 `start <= timestamp < end`。本阶段没有真实数据源、行情表、Redis 行情缓存、pandas/polars/numpy/pyarrow/DuckDB、行情 API 或实时 BAR/TICK 发布。详细规则见 [Market Data Contracts 文档](docs/data-contracts.md)。
+
 ## 质量检查
 
 运行测试：
@@ -153,6 +159,7 @@ uv run mypy
 - `quantos/logging/`：结构化日志初始化
 - `quantos/db/`：异步 SQLAlchemy 基础设施与 PostgreSQL 健康检查
 - `quantos/cache/`：异步 Redis 客户端与健康检查
+- `quantos/data/`：provider-neutral 数据契约、内存 Provider 与质量验证代码
 - `apps/api/`：最小 FastAPI 应用
 - `tests/`：自动化测试
 - `docs/`：项目文档
@@ -172,7 +179,8 @@ M0-06 ✅
 M0-07 ✅
 M0-08 ✅
 M0-09 ✅
-M0-10 当前阶段
+M0-10 ✅
+M0-11 当前阶段
 ```
 
 本项目不承诺或宣传任何投资收益。

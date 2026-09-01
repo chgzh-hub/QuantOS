@@ -205,3 +205,13 @@ A feature is complete only when:
 - logging exists
 - configuration is documented
 - no architecture rule above is violated
+
+## 16. Market Data Boundaries
+
+Strategy code must never call vendor market-data SDKs directly.
+
+External market data must be normalized through QuantOS DataProvider and Adapter boundaries.
+
+Missing market data must not be silently forward-filled.
+
+Trading calendars must not be guessed from weekdays.
