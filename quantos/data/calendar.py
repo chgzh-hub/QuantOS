@@ -2,17 +2,20 @@
 
 from datetime import date
 from typing import Self
+from uuid import UUID, uuid4
 
-from pydantic import field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 
 from quantos.core.models.base import DomainModel
-from quantos.core.types import UtcDateTime
+from quantos.core.types import NonEmptyStr, UtcDateTime
 from quantos.data.contracts import DataSourceInfo, _TimedResult, normalize_exchange
 
 
 class TradingSession(DomainModel):
     """One explicit simple trading session for a declared trading date."""
 
+    session_id: UUID = Field(default_factory=uuid4)
+    session_name: NonEmptyStr = "regular"
     exchange: str
     trading_date: date
     open_time: UtcDateTime

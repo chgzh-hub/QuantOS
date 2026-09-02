@@ -1,6 +1,6 @@
 """PostgreSQL repositories using short-lived SQLAlchemy async sessions."""
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from datetime import datetime
 from uuid import UUID
@@ -105,6 +105,13 @@ class SQLAlchemyInstrumentRepository(_SQLAlchemyRepository, InstrumentRepository
             session.add(instrument_to_orm(entity))
             await session.flush()
         return entity
+
+    async def add_many(self, entities: Sequence[Instrument]) -> tuple[Instrument, ...]:
+        frozen = tuple(entities)
+        async with self._session() as session:
+            session.add_all(instrument_to_orm(entity) for entity in frozen)
+            await session.flush()
+        return frozen
 
     async def get_by_id(self, entity_id: UUID) -> Instrument | None:
         async with self._session() as session:

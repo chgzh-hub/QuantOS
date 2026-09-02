@@ -244,6 +244,7 @@ class InstrumentQualityValidator:
         issues: list[DataQualityIssue] = []
         invalid_indices: set[int] = set()
         first_index_by_identity: dict[tuple[str, str], int] = {}
+        first_by_id: dict[UUID, tuple[int, tuple[str, str]]] = {}
 
         for index, instrument in enumerate(instruments):
             identity = (instrument.symbol, instrument.exchange)
@@ -260,6 +261,55 @@ class InstrumentQualityValidator:
                 )
             else:
                 first_index_by_identity[identity] = index
+
+            id_entry = first_by_id.get(instrument.instrument_id)
+            if id_entry is not None:
+                previous_index, previous_identity = id_entry
+                invalid_indices.update({previous_index, index})
+                message = (
+                    "Instrument ID is mapped to multiple identities."
+                    if previous_identity != identity
+                    else "Duplicate instrument ID."
+                )
+                issues.append(
+                    DataQualityIssue(
+                        issue_type=DataQualityIssueType.DUPLICATE_DATA,
+                        severity=DataQualitySeverity.ERROR,
+                        symbol=instrument.symbol or None,
+                        message=message,
+                        field_name="instrument_id",
+                    )
+                )
+            else:
+                first_by_id[instrument.instrument_id] = (index, identity)
+
+            if not instrument.symbol.strip() or not instrument.exchange.strip():
+                invalid_indices.add(index)
+                issues.append(
+                    DataQualityIssue(
+                        issue_type=DataQualityIssueType.UNKNOWN_INSTRUMENT,
+                        severity=DataQualitySeverity.ERROR,
+                        symbol=instrument.symbol or None,
+                        message="Instrument symbol and exchange must not be empty.",
+                        field_name="identity",
+                    )
+                )
+
+            if (
+                instrument.listing_date is not None
+                and instrument.delisting_date is not None
+                and instrument.delisting_date < instrument.listing_date
+            ):
+                invalid_indices.add(index)
+                issues.append(
+                    DataQualityIssue(
+                        issue_type=DataQualityIssueType.OUT_OF_RANGE,
+                        severity=DataQualitySeverity.ERROR,
+                        symbol=instrument.symbol or None,
+                        message="Instrument lifecycle dates are invalid.",
+                        field_name="delisting_date",
+                    )
+                )
 
             for field_name, value, issue_type in (
                 (

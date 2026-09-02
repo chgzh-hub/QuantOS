@@ -71,7 +71,7 @@ TradingCalendarRequest 的日期范围是闭区间：
 start_date <= trading_date <= end_date
 ```
 
-日历只能来自明确数据。工作日不一定是交易日，停牌、节假日和特殊休市不能通过 weekday 猜测。本阶段不实现午休、多段 session、半日市或夜盘跨日规则。
+日历只能来自明确数据。工作日不一定是交易日，停牌、节假日和特殊休市不能通过 weekday 猜测。M0-14 已允许同一 trading date 存储多个明确、互不重叠的命名 session，但仍不推断午休、半日市、夜盘跨日或真实交易所规则。
 
 ## Data Quality
 

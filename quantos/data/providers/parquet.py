@@ -1,4 +1,4 @@
-"""DataProvider backed only by the local standardized Parquet Bar store."""
+"""Unified local DataHub provider backed by explicit injected stores."""
 
 from quantos.core.enums import AdjustmentType, DataSourceType
 from quantos.core.models import Instrument
@@ -14,6 +14,8 @@ from quantos.data.contracts import (
 )
 from quantos.data.exceptions import UnsupportedDataCapabilityError
 from quantos.data.provider import DataProvider
+from quantos.data.reference import InstrumentReferenceService
+from quantos.data.reference.store import LocalTradingCalendarStore
 from quantos.data.storage.store import LocalBarStore
 
 
@@ -23,18 +25,25 @@ class ParquetDataProvider(DataProvider):
     _CAPABILITIES = DataProviderCapabilities(
         supports_bars=True,
         supports_ticks=False,
-        supports_calendar=False,
-        supports_instruments=False,
+        supports_calendar=True,
+        supports_instruments=True,
     )
     _SOURCE = DataSourceInfo(
         provider_name="parquet",
         source_type=DataSourceType.FILE,
-        version="1.0.0",
-        description="Local standardized QuantOS Parquet Bar store.",
+        version="1.1.0",
+        description="Local QuantOS Bar, Calendar, and Instrument reference access.",
     )
 
-    def __init__(self, store: LocalBarStore) -> None:
-        self._store = store
+    def __init__(
+        self,
+        bar_store: LocalBarStore,
+        calendar_store: LocalTradingCalendarStore,
+        instrument_reference: InstrumentReferenceService,
+    ) -> None:
+        self._bar_store = bar_store
+        self._calendar_store = calendar_store
+        self._instrument_reference = instrument_reference
 
     @property
     def provider_name(self) -> str:
@@ -50,7 +59,7 @@ class ParquetDataProvider(DataProvider):
                 "ParquetDataProvider stores only unadjusted Bars."
             )
         requested_at = utc_now()
-        bars = await self._store.read_bars(request)
+        bars = await self._bar_store.read_bars(request)
         return BarsResult(
             bars=bars,
             source=self._SOURCE,
@@ -66,11 +75,17 @@ class ParquetDataProvider(DataProvider):
     async def get_trading_calendar(
         self, request: TradingCalendarRequest
     ) -> TradingCalendarResult:
-        raise UnsupportedDataCapabilityError(
-            "ParquetDataProvider has no persisted trading calendar."
+        requested_at = utc_now()
+        sessions = await self._calendar_store.get_calendar(
+            request.exchange, request.start, request.end
+        )
+        return TradingCalendarResult(
+            exchange=request.exchange,
+            sessions=sessions,
+            source=self._SOURCE,
+            requested_at=requested_at,
+            received_at=utc_now(),
         )
 
     async def get_instrument(self, symbol: str, exchange: str) -> Instrument | None:
-        raise UnsupportedDataCapabilityError(
-            "ParquetDataProvider has no persisted Instrument source."
-        )
+        return await self._instrument_reference.get_instrument(symbol, exchange)

@@ -238,3 +238,15 @@ Ingestion must pass normalization and quality gates before commit.
 Failed ingestion must not leave partially committed standardized data.
 
 Raw provider responses must not be logged wholesale.
+
+## 19. Reference Data Safety
+
+PostgreSQL `instruments` is the authoritative Instrument Master. Do not create
+another writable Instrument source without an explicit synchronization design.
+
+Trading calendars must contain explicit timezone-aware sessions and an
+independent trading date. Never infer trading dates from weekdays or UTC dates.
+
+Reference writes must pass strict quality validation and commit the manifest
+last. Duplicate identities, UUID rebinding, conflicting facts, and overlapping
+sessions must fail closed without silently changing stored facts.

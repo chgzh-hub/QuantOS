@@ -211,5 +211,6 @@ class DataQualityIssueType(StrEnum):
     INVALID_PRICE = "invalid_price"
     INVALID_VOLUME = "invalid_volume"
     NON_MONOTONIC_TIME = "non_monotonic_time"
+    OVERLAPPING_SESSION = "overlapping_session"
     OUT_OF_RANGE = "out_of_range"
     UNKNOWN_INSTRUMENT = "unknown_instrument"

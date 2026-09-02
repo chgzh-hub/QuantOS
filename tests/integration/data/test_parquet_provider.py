@@ -10,19 +10,30 @@ from quantos.core.enums import AdjustmentType, Timeframe
 from quantos.data import (
     HistoricalBarsRequest,
     LatestTickRequest,
-    TradingCalendarRequest,
     UnsupportedDataCapabilityError,
 )
 from quantos.data.providers import ParquetDataProvider
+from quantos.data.reference import (
+    InstrumentReferenceService,
+    LocalTradingCalendarStore,
+)
 from quantos.data.storage import LocalBarStore
 from tests.unit.data.bars_provider_contract import assert_bars_provider_contract
-from tests.unit.data.factories import BASE_TIME, make_bar
+from tests.unit.data.calendar_provider_contract import (
+    assert_calendar_provider_contract,
+)
+from tests.unit.data.factories import BASE_TIME, make_bar, make_instrument, make_session
+from tests.unit.data.instrument_provider_contract import (
+    assert_instrument_provider_contract,
+)
+from tests.unit.data.reference_helpers import MemoryInstrumentRepository
 
 
 def provider_with_bars(tmp_path: Path) -> ParquetDataProvider:
-    store = LocalBarStore(tmp_path)
+    bar_store = LocalBarStore(tmp_path)
+    calendar_store = LocalTradingCalendarStore(tmp_path)
     asyncio.run(
-        store.write_bars(
+        bar_store.write_bars(
             (
                 make_bar(symbol="BBB", timestamp=BASE_TIME),
                 make_bar(symbol="AAA", timestamp=BASE_TIME),
@@ -32,7 +43,20 @@ def provider_with_bars(tmp_path: Path) -> ParquetDataProvider:
             source="synthetic-test-data",
         )
     )
-    return ParquetDataProvider(store)
+    asyncio.run(
+        calendar_store.write_sessions(
+            (
+                make_session(date(2026, 1, 7)),
+                make_session(date(2026, 1, 5)),
+                make_session(date(2026, 1, 9)),
+            ),
+            source="synthetic-test-calendar",
+        )
+    )
+    repository = MemoryInstrumentRepository((make_instrument(), make_instrument("BBB")))
+    return ParquetDataProvider(
+        bar_store, calendar_store, InstrumentReferenceService(repository)
+    )
 
 
 def bars_request(
@@ -58,8 +82,8 @@ def test_provider_capabilities_are_truthful(tmp_path: Path) -> None:
     capabilities = provider_with_bars(tmp_path).capabilities
     assert capabilities.supports_bars is True
     assert capabilities.supports_ticks is False
-    assert capabilities.supports_calendar is False
-    assert capabilities.supports_instruments is False
+    assert capabilities.supports_calendar is True
+    assert capabilities.supports_instruments is True
 
 
 def test_tick_capability_is_explicitly_unsupported(tmp_path: Path) -> None:
@@ -68,18 +92,12 @@ def test_tick_capability_is_explicitly_unsupported(tmp_path: Path) -> None:
         asyncio.run(provider.get_latest_ticks(LatestTickRequest(symbols=("AAA",))))
 
 
-def test_calendar_capability_is_explicitly_unsupported(tmp_path: Path) -> None:
-    provider = provider_with_bars(tmp_path)
-    request = TradingCalendarRequest(
-        exchange="XTEST", start=date(2026, 1, 1), end=date(2026, 1, 2)
-    )
-    with pytest.raises(UnsupportedDataCapabilityError):
-        asyncio.run(provider.get_trading_calendar(request))
+def test_calendar_obeys_reusable_provider_contract(tmp_path: Path) -> None:
+    assert_calendar_provider_contract(provider_with_bars(tmp_path))
 
 
-def test_instrument_capability_is_explicitly_unsupported(tmp_path: Path) -> None:
-    with pytest.raises(UnsupportedDataCapabilityError):
-        asyncio.run(provider_with_bars(tmp_path).get_instrument("AAA", "XTEST"))
+def test_instrument_obeys_reusable_provider_contract(tmp_path: Path) -> None:
+    assert_instrument_provider_contract(provider_with_bars(tmp_path))
 
 
 @pytest.mark.parametrize(

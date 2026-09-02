@@ -133,7 +133,7 @@ MemoryDataProvider 仅使用调用方明确传入的内存数据，不联网、�
 
 ## 本地历史行情 DataHub
 
-M0-12 增加版本化 Parquet 标准 Bar、按交易所/周期/年月分区的 LocalBarStore、原子 manifest、SHA-256 完整性检查、lineage，以及内部参数化 DuckDB 查询。ParquetDataProvider 只支持未复权历史 Bar；Tick、交易日历和 Instrument 文件查询会明确报告不支持。
+M0-12 增加版本化 Parquet 标准 Bar、按交易所/周期/年月分区的 LocalBarStore、原子 manifest、SHA-256 完整性检查、lineage，以及内部参数化 DuckDB 查询。未复权历史 Bar 继续由 LocalBarStore 提供；Tick 仍明确不支持。
 
 写入前必须通过 BarQualityValidator。同一 Bar identity 的完全相同数据为幂等 no-op，不同 OHLCV 会拒绝且绝不覆盖。Strategy 不能直接访问 Parquet 路径或执行 DuckDB SQL。第一版仅支持单 writer，不连接真实供应商、不创建历史 Bar 数据库表、不使用 Redis 锁/缓存，也不公开 DataHub HTTP API。详见 [Local DataHub 文档](docs/local-datahub.md)。
 
@@ -148,6 +148,16 @@ M0-13 增加 Raw Bar → Adapter → Normalizer → Quality Gate → Staging →
 当前没有真实供应商、网络请求、Tick ingestion、scheduler、自动重试、streaming 或多 writer 支持，也没有新增 PostgreSQL/Redis 业务逻辑、HTTP API、Audit 或 EventBus 广播。详见 [Data Ingestion 文档](docs/data-ingestion.md)。
 
 Strategy 未来仍只能通过 DataProvider 读取已经成功导入的标准数据，不能读取 Raw 记录、供应商响应、Parquet 路径或 DuckDB。
+
+## Reference Data 基础
+
+M0-14 明确 PostgreSQL 现有 `instruments` 表是唯一 authoritative Instrument Master，并通过 `InstrumentReferenceService` 封装 Repository；没有创建第二份 Instrument Parquet、数据库表或 migration。Trading Calendar 使用独立版本化 Parquet Store，按 exchange/year 保存明确 session，并提供闭区间查询、`is_trading_day`、前一/后一交易日查询。
+
+交易日历不根据 weekday 自动补齐，不从 UTC timestamp 猜 trading date，不内置真实交易所 timezone registry。写入前执行严格质量门；重复、UUID 重绑定、同名冲突、时间倒置和 session overlap 会拒绝。分区文件通过 staging、旧文件 backup、manifest-last 和失败回滚安全替换。
+
+`ParquetDataProvider` 现在统一注入 LocalBarStore、Calendar Store 和 InstrumentReferenceService，对调用者提供 Bars、Calendar 和 Instrument Domain 对象，同时隐藏 Parquet/DuckDB/PostgreSQL 实现。Reference Adapter 仅有离线 synthetic 内存版本，不连接真实供应商。详见 [Reference Data 文档](docs/reference-data.md)。
+
+当前仍没有 Corporate Actions、真实 Reference 下载、Calendar API、Redis Reference 缓存、策略、回测、风控、模拟盘、实盘或券商接入。
 
 ## 质量检查
 
@@ -200,7 +210,8 @@ M0-09 ✅
 M0-10 ✅
 M0-11 ✅
 M0-12 ✅
-M0-13 当前阶段
+M0-13 ✅
+M0-14 当前阶段
 ```
 
 本项目不承诺或宣传任何投资收益。

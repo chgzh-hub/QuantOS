@@ -12,12 +12,18 @@ from quantos.data import (
     UnsupportedDataCapabilityError,
 )
 from quantos.data.providers import MemoryDataProvider
+from tests.unit.data.calendar_provider_contract import (
+    assert_calendar_provider_contract,
+)
 from tests.unit.data.factories import (
     BASE_TIME,
     make_bar,
     make_instrument,
     make_session,
     make_tick,
+)
+from tests.unit.data.instrument_provider_contract import (
+    assert_instrument_provider_contract,
 )
 from tests.unit.data.provider_contract import (
     FUTURE_TIME,
@@ -55,6 +61,18 @@ class TestMemoryDataProviderContract(DataProviderContractTests):
                 make_session(date(2026, 1, 6), exchange="OTHER"),
             ),
         )
+
+
+def test_memory_calendar_obeys_split_reusable_contract() -> None:
+    assert_calendar_provider_contract(
+        TestMemoryDataProviderContract().create_provider()
+    )
+
+
+def test_memory_instrument_obeys_split_reusable_contract() -> None:
+    assert_instrument_provider_contract(
+        TestMemoryDataProviderContract().create_provider()
+    )
 
 
 def test_memory_provider_capabilities_and_source_are_explicit() -> None:

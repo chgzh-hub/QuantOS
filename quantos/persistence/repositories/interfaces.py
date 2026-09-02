@@ -1,6 +1,7 @@
 """Async repository contracts that do not expose SQLAlchemy sessions."""
 
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
@@ -28,6 +29,11 @@ from quantos.core.models import (
 class InstrumentRepository(ABC):
     @abstractmethod
     async def add(self, entity: Instrument) -> Instrument: ...
+
+    @abstractmethod
+    async def add_many(
+        self, entities: Sequence[Instrument]
+    ) -> tuple[Instrument, ...]: ...
 
     @abstractmethod
     async def get_by_id(self, entity_id: UUID) -> Instrument | None: ...
