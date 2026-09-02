@@ -4,12 +4,13 @@ import asyncio
 import hashlib
 import os
 import re
+import shutil
 import tempfile
 from collections import defaultdict
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pyarrow as pa  # type: ignore[import-untyped]
 import pyarrow.parquet as pq  # type: ignore[import-untyped]
@@ -24,6 +25,8 @@ from quantos.data.exceptions import (
     DataConflictError,
     DataStorageError,
     DataValidationError,
+    DuplicateIngestionError,
+    StagingCommitError,
 )
 from quantos.data.quality import BarQualityValidator
 from quantos.data.storage.duckdb_query import DuckDBBarQuery
@@ -31,6 +34,7 @@ from quantos.data.storage.models import (
     BarFileMetadata,
     BarWriteResult,
     DataLineage,
+    IngestionReceipt,
     ManifestDocument,
     StoreValidationResult,
 )
@@ -64,9 +68,15 @@ class LocalBarStore:
         return self._root
 
     async def write_bars(
-        self, bars: Sequence[Bar], *, source: str = "local"
+        self,
+        bars: Sequence[Bar],
+        *,
+        source: str = "local",
+        ingestion_id: UUID | None = None,
     ) -> BarWriteResult:
-        return await asyncio.to_thread(self._write_bars, tuple(bars), source)
+        return await asyncio.to_thread(
+            self._write_bars, tuple(bars), source, ingestion_id
+        )
 
     async def read_bars(self, request: HistoricalBarsRequest) -> tuple[Bar, ...]:
         return await asyncio.to_thread(self._read_bars, request)
@@ -77,12 +87,32 @@ class LocalBarStore:
     async def validate_store(self) -> StoreValidationResult:
         return await asyncio.to_thread(self._validate_store)
 
-    def _write_bars(self, bars: tuple[Bar, ...], source: str) -> BarWriteResult:
+    async def has_ingestion(self, ingestion_id: UUID) -> bool:
+        return await asyncio.to_thread(self._has_ingestion, ingestion_id)
+
+    async def complete_empty_ingestion(
+        self, ingestion_id: UUID, *, source: str
+    ) -> None:
+        await asyncio.to_thread(self._complete_empty_ingestion, ingestion_id, source)
+
+    async def cleanup_stale_staging(self, *, older_than: datetime) -> tuple[UUID, ...]:
+        return await asyncio.to_thread(self._cleanup_stale_staging, older_than)
+
+    def _write_bars(
+        self,
+        bars: tuple[Bar, ...],
+        source: str,
+        requested_ingestion_id: UUID | None,
+    ) -> BarWriteResult:
         if not bars:
             raise DataValidationError("At least one Bar is required for writing.")
         source = source.strip()
         if not source:
             raise DataValidationError("Data source must not be empty.")
+        manifest = self._load_manifest()
+        ingestion_id = requested_ingestion_id or uuid4()
+        self._ensure_ingestion_available(manifest, ingestion_id)
+
         exchanges = {bar.exchange for bar in bars}
         timeframes = {bar.timeframe for bar in bars}
         if len(exchanges) != 1 or len(timeframes) != 1:
@@ -101,7 +131,6 @@ class LocalBarStore:
             sorted(bars, key=lambda bar: (bar.symbol, bar.timestamp, bar.exchange))
         )
 
-        manifest = self._load_manifest()
         target_partitions = {
             (bar.timestamp.year, bar.timestamp.month) for bar in ordered
         }
@@ -126,7 +155,6 @@ class LocalBarStore:
                     "A stored Bar has the same identity but different OHLCV values."
                 )
 
-        ingestion_id = uuid4()
         created_at = utc_now()
         lineage = DataLineage(
             source=source,
@@ -134,7 +162,20 @@ class LocalBarStore:
             created_at=created_at,
             schema_version=BAR_SCHEMA_VERSION,
         )
+        receipt = IngestionReceipt(
+            ingestion_id=ingestion_id,
+            source=source,
+            completed_at=created_at,
+            records_written=len(new_bars),
+            records_skipped=skipped,
+        )
         if not new_bars:
+            self._write_manifest_atomic(
+                ManifestDocument(
+                    files=manifest.files,
+                    completed_ingestions=manifest.completed_ingestions + (receipt,),
+                )
+            )
             return BarWriteResult(
                 files_written=0,
                 records_written=0,
@@ -143,29 +184,40 @@ class LocalBarStore:
                 lineage=lineage,
             )
 
-        grouped: dict[tuple[int, int], list[Bar]] = defaultdict(list)
-        for bar in new_bars:
-            grouped[(bar.timestamp.year, bar.timestamp.month)].append(bar)
-
+        staging_root = self._staging_path(ingestion_id)
         added: list[BarFileMetadata] = []
-        for part_index, ((year, month), group) in enumerate(
-            sorted(grouped.items()), start=1
-        ):
-            added.append(
-                self._write_partition(
-                    group=group,
-                    exchange=exchange,
-                    timeframe=timeframe,
-                    year=year,
-                    month=month,
-                    part_index=part_index,
-                    source=source,
-                    lineage=lineage,
+        try:
+            staging_root.mkdir(parents=True, exist_ok=False)
+            grouped: dict[tuple[int, int], list[Bar]] = defaultdict(list)
+            for bar in new_bars:
+                grouped[(bar.timestamp.year, bar.timestamp.month)].append(bar)
+
+            for part_index, ((year, month), group) in enumerate(
+                sorted(grouped.items()), start=1
+            ):
+                added.append(
+                    self._write_partition(
+                        group=group,
+                        exchange=exchange,
+                        timeframe=timeframe,
+                        year=year,
+                        month=month,
+                        part_index=part_index,
+                        source=source,
+                        lineage=lineage,
+                        output_root=staging_root,
+                    )
                 )
-            )
-        self._write_manifest_atomic(
-            ManifestDocument(files=manifest.files + tuple(added))
-        )
+            self._validate_staged_files(tuple(added), staging_root)
+            self._commit_staged(manifest, tuple(added), receipt, staging_root)
+        except StagingCommitError:
+            raise
+        except (DataStorageError, OSError, pa.ArrowException) as error:
+            raise StagingCommitError(
+                "Staged ingestion could not be committed."
+            ) from error
+        finally:
+            self._cleanup_staging_path(staging_root)
         return BarWriteResult(
             files_written=len(added),
             records_written=len(new_bars),
@@ -186,6 +238,7 @@ class LocalBarStore:
         part_index: int,
         source: str,
         lineage: DataLineage,
+        output_root: Path,
     ) -> BarFileMetadata:
         file_id = uuid4()
         relative_path = Path(
@@ -196,7 +249,7 @@ class LocalBarStore:
             f"month={month:02d}",
             f"ingest-{lineage.ingestion_id}-part-{part_index:03d}-{file_id}.parquet",
         )
-        target = self._safe_absolute_path(relative_path)
+        target = self._safe_path_under(output_root, relative_path)
         target.parent.mkdir(parents=True, exist_ok=True)
         table = self._codec.bars_to_table(group)
         metadata = dict(table.schema.metadata or {})
@@ -231,6 +284,185 @@ class LocalBarStore:
             ingestion_id=lineage.ingestion_id,
         )
 
+    def _staging_path(self, ingestion_id: UUID) -> Path:
+        staging_container = self._root / ".staging"
+        if staging_container.is_symlink():
+            raise StagingCommitError("Staging root must not be a symbolic link.")
+        staging_base = staging_container.resolve()
+        if staging_base.parent != self._root:
+            raise StagingCommitError("Staging root escapes the DataHub root.")
+        candidate = (staging_base / str(ingestion_id)).resolve()
+        if candidate.parent != staging_base:
+            raise StagingCommitError("Invalid ingestion staging path.")
+        return candidate
+
+    @staticmethod
+    def _safe_path_under(root: Path, relative_path: Path) -> Path:
+        if relative_path.is_absolute():
+            raise StagingCommitError("Staging paths must be relative.")
+        resolved_root = root.resolve()
+        candidate = (resolved_root / relative_path).resolve()
+        if not candidate.is_relative_to(resolved_root):
+            raise StagingCommitError("Staging path escapes its root.")
+        return candidate
+
+    def _validate_staged_files(
+        self, entries: tuple[BarFileMetadata, ...], staging_root: Path
+    ) -> None:
+        all_bars: list[Bar] = []
+        for entry in entries:
+            path = self._safe_path_under(staging_root, Path(entry.relative_path))
+            if compute_file_sha256(path) != entry.content_hash:
+                raise StagingCommitError(
+                    f"Staged content hash mismatch: {entry.relative_path}."
+                )
+            table = pq.ParquetFile(path).read()
+            self._validate_file_metadata(entry, table.schema.metadata or {})
+            bars = self._codec.table_to_bars(table)
+            if len(bars) != entry.record_count:
+                raise StagingCommitError(
+                    f"Staged record count mismatch: {entry.relative_path}."
+                )
+            self._validate_partition(entry, bars)
+            all_bars.extend(bars)
+        ordered = sorted(
+            all_bars,
+            key=lambda bar: (bar.symbol, bar.timestamp, bar.exchange),
+        )
+        if not self._quality.validate_bars(ordered).is_valid:
+            raise StagingCommitError("Staged Bar quality validation failed.")
+
+    def _commit_staged(
+        self,
+        manifest: ManifestDocument,
+        entries: tuple[BarFileMetadata, ...],
+        receipt: IngestionReceipt,
+        staging_root: Path,
+    ) -> None:
+        moved: list[tuple[Path, Path]] = []
+        try:
+            for entry in entries:
+                staged = self._safe_path_under(staging_root, Path(entry.relative_path))
+                target = self._safe_absolute_path(Path(entry.relative_path))
+                if target.exists():
+                    raise StagingCommitError("Staged target already exists.")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                os.replace(staged, target)
+                moved.append((target, staged))
+            updated = ManifestDocument(
+                files=manifest.files + entries,
+                completed_ingestions=manifest.completed_ingestions + (receipt,),
+            )
+            self._write_manifest_atomic(updated)
+        except Exception as error:
+            rollback_error = self._rollback_moved_files(moved)
+            if rollback_error is not None:
+                raise StagingCommitError(
+                    "Staged commit failed and rollback was incomplete."
+                ) from rollback_error
+            if isinstance(error, StagingCommitError):
+                raise
+            raise StagingCommitError("Staged commit failed safely.") from error
+
+    @staticmethod
+    def _rollback_moved_files(
+        moved: list[tuple[Path, Path]],
+    ) -> OSError | None:
+        for target, staged in reversed(moved):
+            try:
+                if target.exists():
+                    staged.parent.mkdir(parents=True, exist_ok=True)
+                    os.replace(target, staged)
+            except OSError as error:
+                return error
+        return None
+
+    def _has_ingestion(self, ingestion_id: UUID) -> bool:
+        return any(
+            receipt.ingestion_id == ingestion_id
+            for receipt in self._load_manifest().completed_ingestions
+        )
+
+    @staticmethod
+    def _ensure_ingestion_available(
+        manifest: ManifestDocument, ingestion_id: UUID
+    ) -> None:
+        if any(
+            receipt.ingestion_id == ingestion_id
+            for receipt in manifest.completed_ingestions
+        ):
+            raise DuplicateIngestionError(
+                "The ingestion ID has already completed successfully."
+            )
+
+    def _complete_empty_ingestion(self, ingestion_id: UUID, source: str) -> None:
+        normalized_source = source.strip()
+        if not normalized_source:
+            raise DataValidationError("Data source must not be empty.")
+        manifest = self._load_manifest()
+        self._ensure_ingestion_available(manifest, ingestion_id)
+        receipt = IngestionReceipt(
+            ingestion_id=ingestion_id,
+            source=normalized_source,
+            records_written=0,
+            records_skipped=0,
+        )
+        self._write_manifest_atomic(
+            ManifestDocument(
+                files=manifest.files,
+                completed_ingestions=manifest.completed_ingestions + (receipt,),
+            )
+        )
+
+    def _cleanup_staging_path(self, path: Path) -> None:
+        staging_container = self._root / ".staging"
+        if staging_container.is_symlink():
+            return
+        staging_base = staging_container.resolve()
+        candidate = path
+        try:
+            UUID(candidate.name)
+        except ValueError:
+            return
+        if candidate.parent.resolve() != staging_base or candidate.is_symlink():
+            return
+        try:
+            if candidate.is_dir():
+                shutil.rmtree(candidate)
+            staging_base.rmdir()
+        except OSError:
+            # Cleanup is best-effort and never weakens commit correctness.
+            return
+
+    def _cleanup_stale_staging(self, older_than: datetime) -> tuple[UUID, ...]:
+        if older_than.tzinfo is None or older_than.utcoffset() is None:
+            raise DataValidationError("Staging cleanup cutoff must be timezone-aware.")
+        cutoff = older_than.astimezone(timezone.utc)
+        staging_container = self._root / ".staging"
+        if staging_container.is_symlink():
+            return ()
+        staging_base = staging_container.resolve()
+        if not staging_base.is_dir():
+            return ()
+
+        removed: list[UUID] = []
+        for candidate in staging_base.iterdir():
+            if not candidate.is_dir() or candidate.is_symlink():
+                continue
+            try:
+                ingestion_id = UUID(candidate.name)
+            except ValueError:
+                continue
+            modified_at = datetime.fromtimestamp(
+                candidate.stat().st_mtime, tz=timezone.utc
+            )
+            if modified_at >= cutoff:
+                continue
+            self._cleanup_staging_path(candidate)
+            if not candidate.exists():
+                removed.append(ingestion_id)
+        return tuple(removed)
+
     def _read_bars(self, request: HistoricalBarsRequest) -> tuple[Bar, ...]:
         entries = tuple(
             entry
@@ -240,9 +472,7 @@ class LocalBarStore:
             and entry.end_timestamp >= request.start
             and entry.start_timestamp < request.end
         )
-        paths = tuple(
-            self._verified_path(entry, check_hash=True) for entry in entries
-        )
+        paths = tuple(self._verified_path(entry, check_hash=True) for entry in entries)
         bars = self._query.query(
             paths,
             symbols=request.symbols,
@@ -369,7 +599,6 @@ class LocalBarStore:
             raise CorruptDataFileError(
                 f"Parquet file metadata mismatch: {entry.relative_path}."
             )
-
 
     @staticmethod
     def _validate_partition(entry: BarFileMetadata, bars: Sequence[Bar]) -> None:

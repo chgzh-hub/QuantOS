@@ -228,3 +228,13 @@ Strategy code must not access Parquet paths or DuckDB directly.
 
 The first local DataHub is single-writer and must not claim multi-process write
 safety without an explicit future design.
+
+## 18. Market Data Ingestion Safety
+
+Raw vendor data must never be written directly to standardized storage.
+
+Ingestion must pass normalization and quality gates before commit.
+
+Failed ingestion must not leave partially committed standardized data.
+
+Raw provider responses must not be logged wholesale.

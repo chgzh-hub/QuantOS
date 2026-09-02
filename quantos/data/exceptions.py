@@ -37,3 +37,11 @@ class CorruptDataFileError(DataStorageError):
 
 class UnsupportedSchemaVersionError(DataStorageError):
     """Raised when stored data uses an unknown schema version."""
+
+
+class DuplicateIngestionError(DataStorageError):
+    """Raised when a completed ingestion ID is reused."""
+
+
+class StagingCommitError(DataStorageError):
+    """Raised when a staged ingestion cannot commit atomically."""

@@ -5,6 +5,7 @@ from quantos.data.storage.models import (
     BarFileMetadata,
     BarWriteResult,
     DataLineage,
+    IngestionReceipt,
     StoreValidationResult,
 )
 from quantos.data.storage.parquet import BAR_SCHEMA_VERSION, BarParquetCodec
@@ -17,6 +18,7 @@ __all__ = [
     "BarWriteResult",
     "DataLineage",
     "DuckDBBarQuery",
+    "IngestionReceipt",
     "LocalBarStore",
     "StoreValidationResult",
     "compute_file_sha256",

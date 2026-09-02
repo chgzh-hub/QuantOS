@@ -62,8 +62,19 @@ class StoreValidationResult(DomainModel):
     issues: tuple[str, ...] = ()
 
 
+class IngestionReceipt(DomainModel):
+    """Manifest-level completion marker distinct from Bar idempotency."""
+
+    ingestion_id: UUID
+    source: NonEmptyStr
+    completed_at: UtcDateTime = Field(default_factory=utc_now)
+    records_written: int = Field(ge=0)
+    records_skipped: int = Field(ge=0)
+
+
 class ManifestDocument(DomainModel):
     """Versioned JSON document written atomically by the single writer."""
 
     manifest_version: int = 1
     files: tuple[BarFileMetadata, ...] = ()
+    completed_ingestions: tuple[IngestionReceipt, ...] = ()

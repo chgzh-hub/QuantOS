@@ -139,6 +139,16 @@ M0-12 增加版本化 Parquet 标准 Bar、按交易所/周期/年月分区的 L
 
 当前依然没有 Strategy、Backtest Engine、RiskEngine、Broker、模拟盘或实盘交易能力。
 
+## 标准行情导入管线
+
+M0-13 增加 Raw Bar → Adapter → Normalizer → Quality Gate → Staging → LocalBarStore → Manifest/Lineage 的显式导入边界。`MemoryBarAdapter` 只接收合成或本地测试数据，不联网；`STRICT` 默认整批失败，`ALLOW_PARTIAL` 会明确报告每条被拒记录。一次导入的 UUID 会贯穿结果、lineage 和 manifest，且不能重复完成。
+
+跨分区数据先写入 DataHub 根目录内的 `.staging/<ingestion_id>`，完整验证后才移动正式文件并原子更新 manifest。manifest 更新失败会回滚已经移动的正式文件。数据内容幂等与 ingestion ID 幂等是两套独立规则：相同数据使用新 ID 可以成功并记为 skipped，相同 ID 不能成功两次。
+
+当前没有真实供应商、网络请求、Tick ingestion、scheduler、自动重试、streaming 或多 writer 支持，也没有新增 PostgreSQL/Redis 业务逻辑、HTTP API、Audit 或 EventBus 广播。详见 [Data Ingestion 文档](docs/data-ingestion.md)。
+
+Strategy 未来仍只能通过 DataProvider 读取已经成功导入的标准数据，不能读取 Raw 记录、供应商响应、Parquet 路径或 DuckDB。
+
 ## 质量检查
 
 运行测试：
@@ -189,7 +199,8 @@ M0-08 ✅
 M0-09 ✅
 M0-10 ✅
 M0-11 ✅
-M0-12 当前阶段
+M0-12 ✅
+M0-13 当前阶段
 ```
 
 本项目不承诺或宣传任何投资收益。
