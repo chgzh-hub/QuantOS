@@ -21,3 +21,19 @@ class DataValidationError(DataError):
 
 class UnsupportedDataCapabilityError(DataProviderError):
     """Raised when a provider does not implement a requested capability."""
+
+
+class DataStorageError(DataError):
+    """Raised when local standardized data cannot be stored safely."""
+
+
+class DataConflictError(DataStorageError):
+    """Raised when an existing Bar identity has different market facts."""
+
+
+class CorruptDataFileError(DataStorageError):
+    """Raised when a stored file or its manifest entry is inconsistent."""
+
+
+class UnsupportedSchemaVersionError(DataStorageError):
+    """Raised when stored data uses an unknown schema version."""

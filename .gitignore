@@ -26,6 +26,7 @@ htmlcov/
 *.log
 logs/
 *.db
+*.duckdb
 *.sqlite
 *.sqlite3
 

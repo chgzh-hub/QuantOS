@@ -14,14 +14,18 @@ from quantos.data.contracts import (
     TicksResult,
 )
 from quantos.data.exceptions import (
+    CorruptDataFileError,
+    DataConflictError,
     DataError,
     DataNotAvailableError,
     DataProviderError,
+    DataStorageError,
     DataValidationError,
     UnsupportedDataCapabilityError,
+    UnsupportedSchemaVersionError,
 )
 from quantos.data.provider import DataProvider
-from quantos.data.providers import MemoryDataProvider
+from quantos.data.providers import MemoryDataProvider, ParquetDataProvider
 from quantos.data.quality import (
     BarQualityValidator,
     DataQualityIssue,
@@ -32,12 +36,15 @@ from quantos.data.quality import (
 __all__ = [
     "BarsResult",
     "BarQualityValidator",
+    "CorruptDataFileError",
+    "DataConflictError",
     "DataError",
     "DataNotAvailableError",
     "DataProvider",
     "DataProviderCapabilities",
     "DataProviderError",
     "DataQualityIssue",
+    "DataStorageError",
     "DataQualityReport",
     "DataSourceInfo",
     "DataValidationError",
@@ -46,8 +53,10 @@ __all__ = [
     "LatestTickRequest",
     "MemoryDataProvider",
     "TicksResult",
+    "ParquetDataProvider",
     "TradingCalendarRequest",
     "TradingCalendarResult",
     "TradingSession",
     "UnsupportedDataCapabilityError",
+    "UnsupportedSchemaVersionError",
 ]

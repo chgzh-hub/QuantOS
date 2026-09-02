@@ -215,3 +215,16 @@ External market data must be normalized through QuantOS DataProvider and Adapter
 Missing market data must not be silently forward-filled.
 
 Trading calendars must not be guessed from weekdays.
+
+## 17. Historical Data Safety
+
+Historical market data must not be silently overwritten.
+
+Conflicting Bars with the same identity must fail safe.
+
+Standardized Parquet data must pass quality validation before persistence.
+
+Strategy code must not access Parquet paths or DuckDB directly.
+
+The first local DataHub is single-writer and must not claim multi-process write
+safety without an explicit future design.

@@ -131,6 +131,14 @@ M0-11 增加 provider-neutral 的 async DataProvider、不可变请求/结果、
 
 MemoryDataProvider 仅使用调用方明确传入的内存数据，不联网、不访问 PostgreSQL 或 Redis，不自动 forward fill、不填补缺失 Bar，也不根据 Monday-Friday 猜测交易日。HistoricalBarsRequest 统一使用 `start <= timestamp < end`。本阶段没有真实数据源、行情表、Redis 行情缓存、pandas/polars/numpy/pyarrow/DuckDB、行情 API 或实时 BAR/TICK 发布。详细规则见 [Market Data Contracts 文档](docs/data-contracts.md)。
 
+## 本地历史行情 DataHub
+
+M0-12 增加版本化 Parquet 标准 Bar、按交易所/周期/年月分区的 LocalBarStore、原子 manifest、SHA-256 完整性检查、lineage，以及内部参数化 DuckDB 查询。ParquetDataProvider 只支持未复权历史 Bar；Tick、交易日历和 Instrument 文件查询会明确报告不支持。
+
+写入前必须通过 BarQualityValidator。同一 Bar identity 的完全相同数据为幂等 no-op，不同 OHLCV 会拒绝且绝不覆盖。Strategy 不能直接访问 Parquet 路径或执行 DuckDB SQL。第一版仅支持单 writer，不连接真实供应商、不创建历史 Bar 数据库表、不使用 Redis 锁/缓存，也不公开 DataHub HTTP API。详见 [Local DataHub 文档](docs/local-datahub.md)。
+
+当前依然没有 Strategy、Backtest Engine、RiskEngine、Broker、模拟盘或实盘交易能力。
+
 ## 质量检查
 
 运行测试：
@@ -180,7 +188,8 @@ M0-07 ✅
 M0-08 ✅
 M0-09 ✅
 M0-10 ✅
-M0-11 当前阶段
+M0-11 ✅
+M0-12 当前阶段
 ```
 
 本项目不承诺或宣传任何投资收益。
