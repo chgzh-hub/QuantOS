@@ -19,6 +19,10 @@ class DataValidationError(DataError):
     """Raised when data cannot be normalized into a valid contract."""
 
 
+class AdjustmentPrecisionError(DataValidationError):
+    """Raised when adjustment math cannot preserve an exact Decimal result."""
+
+
 class UnsupportedDataCapabilityError(DataProviderError):
     """Raised when a provider does not implement a requested capability."""
 

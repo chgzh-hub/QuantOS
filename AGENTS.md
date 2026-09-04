@@ -250,3 +250,27 @@ independent trading date. Never infer trading dates from weekdays or UTC dates.
 Reference writes must pass strict quality validation and commit the manifest
 last. Duplicate identities, UUID rebinding, conflicting facts, and overlapping
 sessions must fail closed without silently changing stored facts.
+
+## 20. Corporate Action and Adjustment Safety
+
+PostgreSQL `instruments` remains the authoritative Instrument identity. Corporate
+Action and Adjustment Factor ingestion must verify UUID plus symbol/exchange
+through `InstrumentReferenceService` before writing Reference Parquet.
+
+Stored Adjustment Factors are direction-specific cumulative facts. All adjusted
+prices must use exactly `adjusted_price = raw_price * factor`.
+
+Never derive BACKWARD from FORWARD (or the reverse) by taking a reciprocal.
+Never default a missing factor to one. For an adjusted request, a missing
+calendar session or factor must fail closed.
+
+Resolve a Bar's trading date only from an explicit Trading Session satisfying
+`open_time <= timestamp < close_time`; never use `bar.timestamp.date()` as a
+trading-date substitute. A future-effective factor must never affect an earlier
+Bar.
+
+Adjustment must create new immutable Bars, adjust OHLC only, preserve volume,
+retain Decimal precision without tick-size rounding, and never write adjusted
+Bars into the standard raw `LocalBarStore`. Strategy and Backtest code must use
+the declared `DataProvider` adjustment contract rather than reading Reference
+stores directly.

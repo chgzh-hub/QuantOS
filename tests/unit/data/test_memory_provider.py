@@ -83,6 +83,7 @@ def test_memory_provider_capabilities_and_source_are_explicit() -> None:
     assert provider.capabilities.supports_ticks is True
     assert provider.capabilities.supports_calendar is True
     assert provider.capabilities.supports_instruments is True
+    assert provider.capabilities.supported_adjustments == (AdjustmentType.NONE,)
     assert provider._SOURCE.source_type is DataSourceType.MEMORY
 
 

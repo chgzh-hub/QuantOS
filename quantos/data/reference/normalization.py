@@ -6,13 +6,15 @@ from uuid import UUID
 
 from pydantic import ValidationError
 
-from quantos.core.enums import AssetType
-from quantos.core.models import Instrument
+from quantos.core.enums import AdjustmentType, AssetType, CorporateActionType
+from quantos.core.models import AdjustmentFactor, CorporateAction, Instrument
 from quantos.core.time import is_timezone_aware
 from quantos.data.calendar import TradingSession
 from quantos.data.exceptions import DataValidationError
 from quantos.data.reference.raw import (
+    RawAdjustmentFactorRecord,
     RawAssetType,
+    RawCorporateActionRecord,
     RawDate,
     RawDateTime,
     RawDecimal,
@@ -44,6 +46,26 @@ class ReferenceNormalizer:
                 "Raw Trading Session batch could not be normalized strictly."
             ) from error
 
+    def normalize_corporate_actions(
+        self, records: tuple[RawCorporateActionRecord, ...]
+    ) -> tuple[CorporateAction, ...]:
+        try:
+            return tuple(self._corporate_action(record) for record in records)
+        except (ValidationError, ValueError, InvalidOperation) as error:
+            raise DataValidationError(
+                "Raw Corporate Action batch could not be normalized strictly."
+            ) from error
+
+    def normalize_adjustment_factors(
+        self, records: tuple[RawAdjustmentFactorRecord, ...]
+    ) -> tuple[AdjustmentFactor, ...]:
+        try:
+            return tuple(self._adjustment_factor(record) for record in records)
+        except (ValidationError, ValueError, InvalidOperation) as error:
+            raise DataValidationError(
+                "Raw Adjustment Factor batch could not be normalized strictly."
+            ) from error
+
     def _instrument(self, record: RawInstrumentRecord) -> Instrument:
         values: dict[str, object] = {
             "symbol": record.raw_symbol.strip(),
@@ -72,6 +94,62 @@ class ReferenceNormalizer:
             values["session_id"] = UUID(str(record.raw_session_id))
         return TradingSession.model_validate(values)
 
+    def _corporate_action(self, record: RawCorporateActionRecord) -> CorporateAction:
+        values: dict[str, object] = {
+            "instrument_id": UUID(str(record.raw_instrument_id)),
+            "symbol": record.raw_symbol.strip(),
+            "exchange": record.raw_exchange.strip().upper(),
+            "action_type": self._corporate_action_type(record.raw_action_type),
+            "ex_date": self._date(record.raw_ex_date),
+            "record_date": self._date(record.raw_record_date),
+            "payment_date": self._date(record.raw_payment_date),
+            "announced_at": self._optional_datetime(record.raw_announced_at),
+            "effective_at": self._optional_datetime(record.raw_effective_at),
+            "cash_amount": self._optional_decimal(record.raw_cash_amount),
+            "ratio_numerator": self._optional_decimal(record.raw_ratio_numerator),
+            "ratio_denominator": self._optional_decimal(record.raw_ratio_denominator),
+            "currency": record.raw_currency,
+            "source": record.raw_source.strip(),
+        }
+        if record.raw_action_id is not None:
+            values["action_id"] = UUID(str(record.raw_action_id))
+        if record.raw_created_at is not None:
+            values["created_at"] = self._datetime(record.raw_created_at)
+        return CorporateAction.model_validate(values)
+
+    def _adjustment_factor(self, record: RawAdjustmentFactorRecord) -> AdjustmentFactor:
+        values: dict[str, object] = {
+            "instrument_id": UUID(str(record.raw_instrument_id)),
+            "symbol": record.raw_symbol.strip(),
+            "exchange": record.raw_exchange.strip().upper(),
+            "effective_date": self._date(record.raw_effective_date),
+            "adjustment_type": self._adjustment_type(record.raw_adjustment_type),
+            "factor": self._decimal(record.raw_factor),
+            "source_action_ids": tuple(
+                UUID(str(item)) for item in record.raw_source_action_ids
+            ),
+            "source": record.raw_source.strip(),
+        }
+        if record.raw_factor_id is not None:
+            values["factor_id"] = UUID(str(record.raw_factor_id))
+        if record.raw_created_at is not None:
+            values["created_at"] = self._datetime(record.raw_created_at)
+        return AdjustmentFactor.model_validate(values)
+
+    @staticmethod
+    def _corporate_action_type(
+        value: CorporateActionType | str,
+    ) -> CorporateActionType:
+        if isinstance(value, CorporateActionType):
+            return value
+        return CorporateActionType(value.strip().lower())
+
+    @staticmethod
+    def _adjustment_type(value: AdjustmentType | str) -> AdjustmentType:
+        if isinstance(value, AdjustmentType):
+            return value
+        return AdjustmentType(value.strip().lower())
+
     @staticmethod
     def _asset_type(value: RawAssetType) -> AssetType:
         if isinstance(value, AssetType):
@@ -86,6 +164,10 @@ class ReferenceNormalizer:
         if not parsed.is_finite():
             raise InvalidOperation
         return parsed
+
+    @classmethod
+    def _optional_decimal(cls, value: RawDecimal | None) -> Decimal | None:
+        return None if value is None else cls._decimal(value)
 
     @staticmethod
     def _date(value: RawDate | None) -> date | None:
@@ -103,3 +185,7 @@ class ReferenceNormalizer:
         if not is_timezone_aware(parsed):
             raise ValueError("Reference datetimes must include a timezone")
         return parsed
+
+    @classmethod
+    def _optional_datetime(cls, value: RawDateTime | None) -> datetime | None:
+        return None if value is None else cls._datetime(value)

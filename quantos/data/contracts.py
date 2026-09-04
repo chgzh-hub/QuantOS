@@ -34,6 +34,7 @@ class DataProviderCapabilities(DomainModel):
     supports_ticks: bool
     supports_calendar: bool
     supports_instruments: bool
+    supported_adjustments: tuple[AdjustmentType, ...] = (AdjustmentType.NONE,)
 
 
 class HistoricalBarsRequest(DomainModel):
@@ -88,6 +89,22 @@ class BarsResult(_TimedResult):
     bars: tuple[Bar, ...]
     source: DataSourceInfo
     warnings: tuple[str, ...] = ()
+    adjustment: AdjustmentType = AdjustmentType.NONE
+    adjustment_source: NonEmptyStr | None = None
+
+    @model_validator(mode="after")
+    def validate_adjustment_provenance(self) -> Self:
+        if (
+            self.adjustment is AdjustmentType.NONE
+            and self.adjustment_source is not None
+        ):
+            raise ValueError("NONE results must not claim an adjustment source")
+        if (
+            self.adjustment is not AdjustmentType.NONE
+            and self.adjustment_source is None
+        ):
+            raise ValueError("adjusted results require an adjustment source")
+        return self
 
 
 class TicksResult(_TimedResult):

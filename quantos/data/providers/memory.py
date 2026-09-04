@@ -31,6 +31,7 @@ class MemoryDataProvider(DataProvider):
         supports_ticks=True,
         supports_calendar=True,
         supports_instruments=True,
+        supported_adjustments=(AdjustmentType.NONE,),
     )
     _SOURCE = DataSourceInfo(
         provider_name="memory",
@@ -86,6 +87,7 @@ class MemoryDataProvider(DataProvider):
             source=self._SOURCE,
             requested_at=requested_at,
             received_at=utc_now(),
+            adjustment=AdjustmentType.NONE,
         )
 
     async def get_latest_ticks(self, request: LatestTickRequest) -> TicksResult:

@@ -84,6 +84,7 @@ def test_provider_capabilities_are_truthful(tmp_path: Path) -> None:
     assert capabilities.supports_ticks is False
     assert capabilities.supports_calendar is True
     assert capabilities.supports_instruments is True
+    assert capabilities.supported_adjustments == (AdjustmentType.NONE,)
 
 
 def test_tick_capability_is_explicitly_unsupported(tmp_path: Path) -> None:

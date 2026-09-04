@@ -157,7 +157,17 @@ M0-14 明确 PostgreSQL 现有 `instruments` 表是唯一 authoritative Instrume
 
 `ParquetDataProvider` 现在统一注入 LocalBarStore、Calendar Store 和 InstrumentReferenceService，对调用者提供 Bars、Calendar 和 Instrument Domain 对象，同时隐藏 Parquet/DuckDB/PostgreSQL 实现。Reference Adapter 仅有离线 synthetic 内存版本，不连接真实供应商。详见 [Reference Data 文档](docs/reference-data.md)。
 
-当前仍没有 Corporate Actions、真实 Reference 下载、Calendar API、Redis Reference 缓存、策略、回测、风控、模拟盘、实盘或券商接入。
+M0-14 本身没有真实 Reference 下载、Calendar API、Redis Reference 缓存、策略、回测、风控、模拟盘、实盘或券商接入。
+
+## Corporate Action 与历史价格复权
+
+M0-15 增加不可变 CorporateAction 与累计 AdjustmentFactor、独立版本化 Parquet Reference Store，以及只负责数据转换的 BarAdjustmentService。统一公式为 `adjusted_price = raw_price * factor`；FORWARD 与 BACKWARD 因子分别存储，Provider 不取倒数猜测另一种口径。
+
+Bar 的交易日必须通过明确 TradingSession 解析，不能使用 UTC date 猜测。只选择 `effective_date <= trading_date` 的最新累计因子；缺 Calendar 或缺因子都会失败，不默认 factor=1。复权只乘 OHLC，volume 保持原值；使用 Decimal 保留精度，不按 tick_size 自动舍入。
+
+`ParquetDataProvider` 始终支持 NONE，只有显式注入 Adjustment Factor Store 时才声明 FORWARD/BACKWARD。复权创建新 Bar 并通过质量门，不会修改或覆写 LocalBarStore 中的 raw Bar。PostgreSQL Instrument 仍是权威身份来源；没有新增数据库表或 migration。详见 [Corporate Action 与复权文档](docs/corporate-actions-adjustments.md)。
+
+当前没有真实 Corporate Action/Factor 供应商、自动真实因子计算、复权 Bar 持久化、策略、回测、风控、订单、模拟盘、实盘或券商接入。
 
 ## 质量检查
 
@@ -211,7 +221,8 @@ M0-10 ✅
 M0-11 ✅
 M0-12 ✅
 M0-13 ✅
-M0-14 当前阶段
+M0-14 ✅
+M0-15 当前阶段
 ```
 
 本项目不承诺或宣传任何投资收益。

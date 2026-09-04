@@ -1,10 +1,12 @@
 """Immutable contracts for the local Trading Calendar dataset."""
 
 from enum import StrEnum
+from typing import Self
 from uuid import UUID, uuid4
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
+from quantos.core.enums import AdjustmentType
 from quantos.core.models.base import DomainModel
 from quantos.core.time import utc_now
 from quantos.core.types import NonEmptyStr, UtcDateTime
@@ -16,6 +18,8 @@ class ReferenceSchema(StrEnum):
     """Reference dataset namespaces with independent schema versions."""
 
     TRADING_SESSIONS = "trading_sessions"
+    CORPORATE_ACTIONS = "corporate_actions"
+    ADJUSTMENT_FACTORS = "adjustment_factors"
 
 
 class ReferenceFileMetadata(DomainModel):
@@ -33,6 +37,19 @@ class ReferenceFileMetadata(DomainModel):
     lineage_id: UUID
     exchange: NonEmptyStr
     partition_year: int = Field(ge=1, le=9999)
+    adjustment_type: AdjustmentType | None = None
+
+    @model_validator(mode="after")
+    def validate_adjustment_namespace(self) -> Self:
+        if self.schema_name is ReferenceSchema.ADJUSTMENT_FACTORS:
+            if self.adjustment_type not in {
+                AdjustmentType.FORWARD,
+                AdjustmentType.BACKWARD,
+            }:
+                raise ValueError("Adjustment Factor metadata requires a direction.")
+        elif self.adjustment_type is not None:
+            raise ValueError("Only Adjustment Factor metadata may declare a direction.")
+        return self
 
 
 class ReferenceManifest(DomainModel):
@@ -60,3 +77,14 @@ class InstrumentIngestionResult(DomainModel):
     received_records: int = Field(ge=0)
     records_written: int = Field(ge=0)
     quality_report: DataQualityReport
+
+
+class ReferenceWriteResult(DomainModel):
+    """Explicit strict result shared by Action and Factor datasets."""
+
+    files_written: int = Field(ge=0)
+    records_written: int = Field(ge=0)
+    records_skipped: int = Field(ge=0)
+    quality_report: DataQualityReport
+    lineage: DataLineage
+    file_metadata: tuple[ReferenceFileMetadata, ...] = ()

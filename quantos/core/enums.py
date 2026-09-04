@@ -194,6 +194,16 @@ class AdjustmentType(StrEnum):
     BACKWARD = "backward"
 
 
+class CorporateActionType(StrEnum):
+    """Small explicit set of company-action facts supported by M0-15."""
+
+    CASH_DIVIDEND = "cash_dividend"
+    STOCK_DIVIDEND = "stock_dividend"
+    SPLIT = "split"
+    REVERSE_SPLIT = "reverse_split"
+    RIGHTS_ISSUE = "rights_issue"
+
+
 class DataQualitySeverity(StrEnum):
     """Severity assigned to a detected market-data quality issue."""
 

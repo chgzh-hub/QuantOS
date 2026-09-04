@@ -7,7 +7,7 @@ import shutil
 import tempfile
 from collections import defaultdict
 from collections.abc import Sequence
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -15,7 +15,7 @@ import pyarrow as pa  # type: ignore[import-untyped]
 import pyarrow.parquet as pq  # type: ignore[import-untyped]
 from pydantic import ValidationError
 
-from quantos.core.time import utc_now
+from quantos.core.time import is_timezone_aware, utc_now
 from quantos.data.calendar import TradingSession
 from quantos.data.contracts import normalize_exchange
 from quantos.data.exceptions import (
@@ -89,6 +89,14 @@ class LocalTradingCalendarStore:
     ) -> tuple[TradingSession, ...]:
         return await asyncio.to_thread(self._get_calendar, exchange, start, end)
 
+    async def find_sessions_containing(
+        self, exchange: str, timestamp: datetime
+    ) -> tuple[TradingSession, ...]:
+        """Return explicit sessions whose left-closed interval contains timestamp."""
+        return await asyncio.to_thread(
+            self._find_sessions_containing, exchange, timestamp
+        )
+
     async def is_trading_day(self, exchange: str, trading_date: date) -> bool:
         return bool(await self.get_sessions(exchange, trading_date))
 
@@ -105,7 +113,13 @@ class LocalTradingCalendarStore:
         )
 
     async def list_files(self) -> tuple[ReferenceFileMetadata, ...]:
-        return await asyncio.to_thread(lambda: self._load_manifest().files)
+        return await asyncio.to_thread(
+            lambda: tuple(
+                item
+                for item in self._load_manifest().files
+                if item.schema_name is ReferenceSchema.TRADING_SESSIONS
+            )
+        )
 
     async def validate_store(self) -> StoreValidationResult:
         return await asyncio.to_thread(self._validate_store)
@@ -385,7 +399,8 @@ class LocalTradingCalendarStore:
             retained = tuple(
                 item
                 for item in manifest.files
-                if (item.exchange, item.partition_year) not in target_partitions
+                if item.schema_name is not ReferenceSchema.TRADING_SESSIONS
+                or (item.exchange, item.partition_year) not in target_partitions
             )
             updated_files = tuple(
                 sorted(
@@ -440,7 +455,9 @@ class LocalTradingCalendarStore:
         entries = tuple(
             entry
             for entry in self._load_manifest().files
-            if entry.exchange == normalized_exchange and entry.partition_year in years
+            if entry.schema_name is ReferenceSchema.TRADING_SESSIONS
+            and entry.exchange == normalized_exchange
+            and entry.partition_year in years
         )
         sessions = [
             session
@@ -457,6 +474,24 @@ class LocalTradingCalendarStore:
             )
         return self._ordered(sessions)
 
+    def _find_sessions_containing(
+        self, exchange: str, timestamp: datetime
+    ) -> tuple[TradingSession, ...]:
+        if not is_timezone_aware(timestamp):
+            raise DataValidationError(
+                "Session lookup timestamp must be timezone-aware."
+            )
+        normalized_exchange = normalize_exchange(exchange)
+        matches = tuple(
+            session
+            for entry in self._load_manifest().files
+            if entry.schema_name is ReferenceSchema.TRADING_SESSIONS
+            and entry.exchange == normalized_exchange
+            for session in self._read_entry(entry, check_hash=True)
+            if session.open_time <= timestamp < session.close_time
+        )
+        return self._ordered(matches)
+
     def _adjacent_trading_day(
         self, exchange: str, trading_date: date, forward: bool
     ) -> date | None:
@@ -465,7 +500,8 @@ class LocalTradingCalendarStore:
             {
                 session.trading_date
                 for entry in self._load_manifest().files
-                if entry.exchange == normalized_exchange
+                if entry.schema_name is ReferenceSchema.TRADING_SESSIONS
+                and entry.exchange == normalized_exchange
                 for session in self._read_entry(entry, check_hash=True)
             }
         )
@@ -500,7 +536,12 @@ class LocalTradingCalendarStore:
         issues: list[str] = []
         records_checked = 0
         all_sessions: list[TradingSession] = []
-        for entry in manifest.files:
+        calendar_entries = tuple(
+            entry
+            for entry in manifest.files
+            if entry.schema_name is ReferenceSchema.TRADING_SESSIONS
+        )
+        for entry in calendar_entries:
             try:
                 sessions = self._read_entry(entry, check_hash=True)
                 records_checked += len(sessions)
@@ -518,7 +559,7 @@ class LocalTradingCalendarStore:
             )
         return StoreValidationResult(
             is_valid=not issues,
-            files_checked=len(manifest.files),
+            files_checked=len(calendar_entries),
             records_checked=records_checked,
             issues=tuple(issues),
         )
@@ -623,7 +664,8 @@ class LocalTradingCalendarStore:
             (
                 entry
                 for entry in entries
-                if (entry.exchange, entry.partition_year) == partition
+                if entry.schema_name is ReferenceSchema.TRADING_SESSIONS
+                and (entry.exchange, entry.partition_year) == partition
             ),
             None,
         )
@@ -636,18 +678,20 @@ class LocalTradingCalendarStore:
         file_ids: set[UUID] = set()
         paths: set[str] = set()
         for entry in entries:
+            if entry.file_id in file_ids or entry.relative_path in paths:
+                raise ReferenceDataCorruptionError(
+                    "Reference manifest contains duplicate file identity."
+                )
+            file_ids.add(entry.file_id)
+            paths.add(entry.relative_path)
+            if entry.schema_name is not ReferenceSchema.TRADING_SESSIONS:
+                continue
             partition = (entry.exchange, entry.partition_year)
-            if (
-                partition in partitions
-                or entry.file_id in file_ids
-                or entry.relative_path in paths
-            ):
+            if partition in partitions:
                 raise ReferenceDataCorruptionError(
                     "Reference manifest contains duplicate partitions or file identity."
                 )
             partitions.add(partition)
-            file_ids.add(entry.file_id)
-            paths.add(entry.relative_path)
 
     @staticmethod
     def _ensure_ingestion_available(

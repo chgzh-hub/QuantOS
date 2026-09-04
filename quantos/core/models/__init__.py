@@ -1,6 +1,7 @@
 """Database-independent QuantOS core domain models."""
 
 from quantos.core.models.audit import AuditRecord
+from quantos.core.models.corporate_action import AdjustmentFactor, CorporateAction
 from quantos.core.models.idempotency import IdempotencyAcquireResult, IdempotencyKey
 from quantos.core.models.instrument import Instrument
 from quantos.core.models.market import Bar, Tick
@@ -27,8 +28,10 @@ from quantos.core.models.system_state import SystemStateRecord
 from quantos.core.models.trade import Trade
 
 __all__ = [
+    "AdjustmentFactor",
     "AuditRecord",
     "Bar",
+    "CorporateAction",
     "IdempotencyAcquireResult",
     "IdempotencyKey",
     "Instrument",
