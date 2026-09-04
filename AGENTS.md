@@ -286,3 +286,19 @@ Historical files referenced by any Dataset Snapshot must not be overwritten or
 deleted. Instrument facts used by research must be frozen with the Snapshot;
 PostgreSQL remains the current authoritative Instrument Master, and the frozen
 JSON is a historical research input only.
+
+## 22. Backtest Runtime Safety
+
+Backtests must use `SnapshotDataProvider` only. Current mutable DataHub providers
+must never be substituted or used as a fallback.
+
+Backtest market time must come from `BacktestClock`, never wall-clock time.
+Strategy code must not access future market data or receive a DataProvider,
+filesystem path, database session, or cache client through its runtime context.
+
+Backtest code must not bypass RiskEngine to create Orders or Trades. The M0-17
+runtime ends at in-memory Signal and OrderIntent collection.
+
+Every result must be reproducible from an explicit StrategyVersion, immutable
+DatasetSnapshot, and canonical BacktestConfig. Archived, draft, or otherwise
+incomplete strategy versions must not start new backtests.

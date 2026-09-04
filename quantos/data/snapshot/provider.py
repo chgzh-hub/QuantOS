@@ -57,6 +57,15 @@ class SnapshotDataProvider(DataProvider):
         self._factor_codec = AdjustmentFactorParquetCodec()
 
     @property
+    def snapshot_id(self) -> UUID:
+        """Return the immutable snapshot identity this provider is pinned to."""
+        return self._snapshot_id
+
+    def require_valid_snapshot(self) -> DatasetSnapshot:
+        """Revalidate pinned content before a controlled research run starts."""
+        return self._validated_snapshot()
+
+    @property
     def provider_name(self) -> str:
         return "dataset_snapshot"
 

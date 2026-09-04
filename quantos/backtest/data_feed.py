@@ -1,0 +1,137 @@
+"""Snapshot-only deterministic Bar preparation for backtest execution."""
+
+from dataclasses import dataclass
+from datetime import datetime
+
+from quantos.backtest.exceptions import (
+    BacktestConfigurationError,
+    BacktestDataNotAvailableError,
+    BacktestScopeError,
+    BacktestSnapshotError,
+)
+from quantos.backtest.models import BacktestConfig, BacktestDatasetProvenance
+from quantos.core.models import Bar, Instrument
+from quantos.data.contracts import HistoricalBarsRequest
+from quantos.data.provider import DataProvider
+from quantos.data.snapshot import DatasetSnapshot, SnapshotDataProvider
+from quantos.data.snapshot.exceptions import DatasetSnapshotError
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedBacktestData:
+    bars: tuple[Bar, ...]
+    instruments: tuple[Instrument, ...]
+    provenance: BacktestDatasetProvenance
+
+
+class BacktestDataFeed:
+    """Load one validated immutable snapshot into a deterministic execution view."""
+
+    def __init__(self, data_provider: DataProvider) -> None:
+        if not isinstance(data_provider, SnapshotDataProvider):
+            raise BacktestSnapshotError(
+                "Backtests require a SnapshotDataProvider, not a current provider."
+            )
+        self._provider = data_provider
+
+    async def prepare(
+        self, *, snapshot: DatasetSnapshot, config: BacktestConfig
+    ) -> PreparedBacktestData:
+        try:
+            validated = self._provider.require_valid_snapshot()
+        except DatasetSnapshotError as error:
+            raise BacktestSnapshotError(
+                "Dataset Snapshot failed validation before strategy startup."
+            ) from error
+        if self._provider.snapshot_id != snapshot.snapshot_id:
+            raise BacktestSnapshotError("Data provider is bound to another snapshot.")
+        if validated.snapshot_hash != snapshot.snapshot_hash:
+            raise BacktestSnapshotError("Dataset Snapshot provenance changed.")
+        validate_config_scope(config, snapshot)
+
+        instruments: list[Instrument] = []
+        grouped: dict[str, list[str]] = {}
+        for key in snapshot.scope.instruments:
+            grouped.setdefault(key.exchange, []).append(key.symbol)
+            instrument = await self._provider.get_instrument(key.symbol, key.exchange)
+            if instrument is None:
+                raise BacktestSnapshotError(
+                    "A frozen Instrument required by the snapshot is missing."
+                )
+            instruments.append(instrument)
+
+        bars: list[Bar] = []
+        for exchange in sorted(grouped):
+            result = await self._provider.get_bars(
+                HistoricalBarsRequest(
+                    symbols=tuple(sorted(grouped[exchange])),
+                    exchange=exchange,
+                    start=config.start,
+                    end=config.end,
+                    timeframe=config.timeframe,
+                    adjustment=config.adjustment,
+                )
+            )
+            bars.extend(result.bars)
+        ordered = tuple(
+            sorted(bars, key=lambda item: (item.timestamp, item.exchange, item.symbol))
+        )
+        self._validate_bars(ordered, snapshot, config)
+        if not ordered:
+            raise BacktestDataNotAvailableError(
+                "No Bars exist in the requested backtest subrange."
+            )
+        provenance = BacktestDatasetProvenance(
+            snapshot_id=snapshot.snapshot_id,
+            snapshot_hash=snapshot.snapshot_hash,
+            created_at=snapshot.created_at,
+            instrument_fingerprint=snapshot.instrument_fingerprint.fingerprint,
+        )
+        return PreparedBacktestData(
+            bars=ordered,
+            instruments=tuple(
+                sorted(instruments, key=lambda item: (item.exchange, item.symbol))
+            ),
+            provenance=provenance,
+        )
+
+    @staticmethod
+    def _validate_bars(
+        bars: tuple[Bar, ...], snapshot: DatasetSnapshot, config: BacktestConfig
+    ) -> None:
+        allowed = {(item.symbol, item.exchange) for item in snapshot.scope.instruments}
+        seen: set[tuple[str, str, object, object]] = set()
+        previous: datetime | None = None
+        for bar in bars:
+            if (bar.symbol, bar.exchange) not in allowed:
+                raise BacktestScopeError("A Bar is outside Dataset Snapshot scope.")
+            if not config.start <= bar.timestamp < config.end:
+                raise BacktestScopeError("A Bar is outside the configured time range.")
+            if bar.timeframe is not config.timeframe:
+                raise BacktestScopeError(
+                    "A Bar timeframe differs from the configuration."
+                )
+            identity = (bar.symbol, bar.exchange, bar.timeframe, bar.timestamp)
+            if identity in seen:
+                raise BacktestSnapshotError(
+                    "Duplicate Bar identity detected in data feed."
+                )
+            seen.add(identity)
+            if previous is not None and bar.timestamp < previous:
+                raise BacktestSnapshotError("Backtest Bar sequence is non-monotonic.")
+            previous = bar.timestamp
+
+
+def validate_config_scope(config: BacktestConfig, snapshot: DatasetSnapshot) -> None:
+    if config.timeframe is not snapshot.scope.timeframe:
+        raise BacktestConfigurationError(
+            "Backtest timeframe must match Dataset Snapshot scope."
+        )
+    if config.adjustment is not snapshot.scope.adjustment:
+        raise BacktestConfigurationError(
+            "Backtest adjustment must match Dataset Snapshot scope."
+        )
+    if config.start < snapshot.scope.start or config.end > snapshot.scope.end:
+        raise BacktestConfigurationError(
+            "Backtest time range must be contained by Dataset Snapshot scope."
+        )

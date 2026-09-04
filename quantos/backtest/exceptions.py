@@ -1,0 +1,39 @@
+"""Fail-closed errors for deterministic backtest foundations."""
+
+from quantos.core.exceptions import QuantOSError
+
+
+class BacktestError(QuantOSError):
+    """Base error for the backtest boundary."""
+
+
+class BacktestConfigurationError(BacktestError):
+    """A backtest configuration or input identity is invalid."""
+
+
+class BacktestSnapshotError(BacktestError):
+    """The bound Dataset Snapshot is unavailable or invalid."""
+
+
+class BacktestStrategyError(BacktestError):
+    """The governed strategy version cannot start a backtest."""
+
+
+class BacktestTimeError(BacktestError):
+    """Backtest market time is invalid or moved backwards."""
+
+
+class BacktestLookaheadError(BacktestError):
+    """A strategy attempted to emit a future or otherwise invalid fact."""
+
+
+class BacktestScopeError(BacktestError):
+    """A requested instrument or data range escapes the frozen scope."""
+
+
+class BacktestExecutionError(BacktestError):
+    """The deterministic execution loop could not complete."""
+
+
+class BacktestDataNotAvailableError(BacktestExecutionError):
+    """No usable Bar exists for the requested backtest range."""

@@ -167,6 +167,22 @@ class StrategyStatus(StrEnum):
     ARCHIVED = "archived"
 
 
+class BacktestRunStatus(StrEnum):
+    """Lifecycle facts for one synchronous or future queued backtest run."""
+
+    PENDING = "pending"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+
+
+class BacktestExecutionMode(StrEnum):
+    """Supported event-time semantics for deterministic backtests."""
+
+    BAR_CLOSE = "bar_close"
+
+
 class StrategyApprovalAction(StrEnum):
     """Explicit human governance actions; no automatic approval action exists."""
 

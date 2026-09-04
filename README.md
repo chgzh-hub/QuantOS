@@ -181,6 +181,16 @@ PostgreSQL `instruments` 仍是当前 authoritative Instrument Master；`snapsho
 
 本阶段仍然没有 Backtest Engine、策略运行、Portfolio Accounting、RiskEngine、Broker、模拟盘、实盘、真实数据下载、Snapshot HTTP API、Redis Snapshot 逻辑或 EventBus 自动发布。
 
+## 确定性 Backtest Foundation
+
+M0-17 增加 Snapshot-only、同步、`BAR_CLOSE` 驱动的最小回测运行骨架。`BacktestService` 从权威 StrategyVersion 和 DatasetSnapshot 构造不可伪造的 provenance；StrategyVersion + DatasetSnapshot + BacktestConfig 生成稳定 `input_hash`，每次执行仍有独立 UUID `run_id`。
+
+市场时间只由 `BacktestClock` 从当前 Bar 推进。Strategy Context 只暴露当前冻结 Bar、Instrument、配置和不含路径的 Dataset provenance，不暴露 DataProvider、Future Bars、文件系统、DuckDB、数据库、Redis 或 Broker。多证券按 `(timestamp, exchange, symbol)` 确定性排序；相同输入与输出得到相同 result hash。
+
+当前只在内存中收集 Signal 与 OrderIntent，不写业务表。`OrderIntent emitted` 不等于 `order sent`：它不进入 RiskEngine、不转换为 Order，也不会成交。当前没有撮合、Trade、Portfolio、PnL、手续费、滑点、绩效指标、参数优化、后台队列或 Backtest HTTP API。
+
+详细契约见 [Backtest Foundation 文档](docs/backtest-foundation.md)。
+
 ## 质量检查
 
 运行测试：
@@ -210,6 +220,7 @@ uv run mypy
 - `quantos/db/`：异步 SQLAlchemy 基础设施与 PostgreSQL 健康检查
 - `quantos/cache/`：异步 Redis 客户端与健康检查
 - `quantos/data/`：provider-neutral 数据契约、内存 Provider 与质量验证代码
+- `quantos/backtest/`：Snapshot-only 确定性回测运行契约与时间驱动骨架
 - `apps/api/`：最小 FastAPI 应用
 - `tests/`：自动化测试
 - `docs/`：项目文档
@@ -235,7 +246,8 @@ M0-12 ✅
 M0-13 ✅
 M0-14 ✅
 M0-15 ✅
-M0-16 当前阶段
+M0-16 ✅
+M0-17 当前阶段
 ```
 
 本项目不承诺或宣传任何投资收益。
