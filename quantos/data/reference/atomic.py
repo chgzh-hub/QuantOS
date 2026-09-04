@@ -21,6 +21,7 @@ from quantos.data.reference.exceptions import (
     ReferenceDataStorageError,
 )
 from quantos.data.reference.models import (
+    REFERENCE_MANIFEST_SCHEMA_VERSION,
     ReferenceFileMetadata,
     ReferenceManifest,
 )
@@ -51,7 +52,7 @@ class ReferenceAtomicInfrastructure:
             raise ReferenceDataCorruptionError(
                 "Reference manifest JSON is invalid."
             ) from error
-        if manifest.manifest_version != 1:
+        if manifest.manifest_version != REFERENCE_MANIFEST_SCHEMA_VERSION:
             raise UnsupportedSchemaVersionError(
                 f"Unsupported Reference manifest version: {manifest.manifest_version}."
             )
@@ -113,27 +114,25 @@ class ReferenceAtomicInfrastructure:
         receipt: IngestionReceipt,
         staging_root: Path,
     ) -> None:
-        replaced_paths = {entry.relative_path for entry in entries}
+        replaced_partitions = {self._logical_partition(entry) for entry in entries}
         moved: list[tuple[Path, Path, Path | None]] = []
         try:
             for entry in entries:
                 relative = Path(entry.relative_path)
                 staged = self.safe_path_under(staging_root, relative)
                 target = self.safe_absolute_path(relative)
+                if target.exists():
+                    raise ReferenceDataStorageError(
+                        "Immutable Reference file path already exists."
+                    )
                 target.parent.mkdir(parents=True, exist_ok=True)
                 backup: Path | None = None
-                if target.exists():
-                    backup = self.safe_path_under(
-                        staging_root, Path(".backup") / relative
-                    )
-                    backup.parent.mkdir(parents=True, exist_ok=True)
-                    os.replace(target, backup)
                 moved.append((target, staged, backup))
                 os.replace(staged, target)
             retained = tuple(
                 entry
                 for entry in manifest.files
-                if entry.relative_path not in replaced_paths
+                if self._logical_partition(entry) not in replaced_partitions
             )
             updated = tuple(
                 sorted(
@@ -159,6 +158,15 @@ class ReferenceAtomicInfrastructure:
             raise ReferenceDataStorageError(
                 "Reference commit failed and was rolled back safely."
             ) from error
+
+    @staticmethod
+    def _logical_partition(entry: ReferenceFileMetadata) -> tuple[object, ...]:
+        return (
+            entry.schema_name,
+            entry.exchange,
+            entry.partition_year,
+            entry.adjustment_type,
+        )
 
     @staticmethod
     def _rollback_replacements(

@@ -335,6 +335,7 @@ class LocalCorporateActionStore:
         file_id = uuid4()
         exchange = actions[0].exchange
         year = actions[0].ex_date.year
+        relative_path = relative_path.with_name(f"actions-{file_id}.parquet")
         target = self._files.atomic.safe_path_under(output_root, relative_path)
         target.parent.mkdir(parents=True, exist_ok=True)
         table = self._codec.actions_to_table(actions)
@@ -384,12 +385,14 @@ class LocalCorporateActionStore:
     def _read_path(
         self, manifest: ReferenceManifest, relative_path: str
     ) -> tuple[CorporateAction, ...]:
+        logical_path = Path(relative_path)
         entry = next(
             (
                 item
                 for item in manifest.files
                 if item.schema_name is ReferenceSchema.CORPORATE_ACTIONS
-                and item.relative_path == relative_path
+                and self._partition_path(item.exchange, item.partition_year)
+                == logical_path
             ),
             None,
         )
@@ -416,11 +419,18 @@ class LocalCorporateActionStore:
             ) from error
         if len(actions) != entry.record_count:
             raise ReferenceDataCorruptionError("Corporate Action count mismatch.")
-        expected = self._partition_path(entry.exchange, entry.partition_year)
-        if Path(entry.relative_path) != expected or any(
-            action.exchange != entry.exchange
-            or action.ex_date.year != entry.partition_year
-            for action in actions
+        path = Path(entry.relative_path)
+        expected_parent = self._partition_path(
+            entry.exchange, entry.partition_year
+        ).parent
+        if (
+            path.parent != expected_parent
+            or re.fullmatch(r"actions-[0-9a-f-]{36}\.parquet", path.name) is None
+            or any(
+                action.exchange != entry.exchange
+                or action.ex_date.year != entry.partition_year
+                for action in actions
+            )
         ):
             raise ReferenceDataCorruptionError("Corporate Action partition mismatch.")
         return actions
@@ -746,6 +756,7 @@ class LocalAdjustmentFactorStore:
         exchange = factors[0].exchange
         adjustment_type = factors[0].adjustment_type
         year = factors[0].effective_date.year
+        relative_path = relative_path.with_name(f"factors-{file_id}.parquet")
         target = self._files.atomic.safe_path_under(output_root, relative_path)
         target.parent.mkdir(parents=True, exist_ok=True)
         table = self._codec.factors_to_table(factors)
@@ -797,12 +808,19 @@ class LocalAdjustmentFactorStore:
     def _read_path(
         self, manifest: ReferenceManifest, relative_path: str
     ) -> tuple[AdjustmentFactor, ...]:
+        logical_path = Path(relative_path)
         entry = next(
             (
                 item
                 for item in manifest.files
                 if item.schema_name is ReferenceSchema.ADJUSTMENT_FACTORS
-                and item.relative_path == relative_path
+                and item.adjustment_type is not None
+                and self._partition_path(
+                    item.exchange,
+                    item.adjustment_type,
+                    item.partition_year,
+                )
+                == logical_path
             ),
             None,
         )
@@ -833,14 +851,19 @@ class LocalAdjustmentFactorStore:
             raise ReferenceDataCorruptionError(
                 "Adjustment Factor metadata is missing adjustment_type."
             )
-        expected = self._partition_path(
+        expected_parent = self._partition_path(
             entry.exchange, entry.adjustment_type, entry.partition_year
-        )
-        if Path(entry.relative_path) != expected or any(
-            factor.exchange != entry.exchange
-            or factor.adjustment_type is not entry.adjustment_type
-            or factor.effective_date.year != entry.partition_year
-            for factor in factors
+        ).parent
+        path = Path(entry.relative_path)
+        if (
+            path.parent != expected_parent
+            or re.fullmatch(r"factors-[0-9a-f-]{36}\.parquet", path.name) is None
+            or any(
+                factor.exchange != entry.exchange
+                or factor.adjustment_type is not entry.adjustment_type
+                or factor.effective_date.year != entry.partition_year
+                for factor in factors
+            )
         ):
             raise ReferenceDataCorruptionError("Adjustment Factor partition mismatch.")
         return factors

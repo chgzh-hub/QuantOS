@@ -32,6 +32,7 @@ from quantos.data.reference.instruments import (
 )
 from quantos.data.reference.integrity import validate_bars_against_reference
 from quantos.data.reference.models import (
+    REFERENCE_MANIFEST_SCHEMA_VERSION,
     CalendarWriteResult,
     InstrumentIngestionResult,
     ReferenceFileMetadata,
@@ -53,6 +54,7 @@ __all__ = [
     "ADJUSTMENT_FACTOR_SCHEMA_VERSION",
     "CORPORATE_ACTION_SCHEMA_VERSION",
     "TRADING_SESSION_SCHEMA_VERSION",
+    "REFERENCE_MANIFEST_SCHEMA_VERSION",
     "AdjustmentFactorParquetCodec",
     "AdjustmentFactorQualityValidator",
     "CalendarWriteResult",

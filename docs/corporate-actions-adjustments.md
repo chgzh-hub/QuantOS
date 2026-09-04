@@ -53,9 +53,9 @@ Corporate Action 与 Adjustment Factor 使用独立 Reference manifest 命名空
 ```text
 data/parquet/reference/
 ├── manifest.json
-├── calendars/exchange=<EXCHANGE>/year=<YYYY>/sessions.parquet
-├── corporate_actions/exchange=<EXCHANGE>/year=<YYYY>/actions.parquet
-└── adjustment_factors/exchange=<EXCHANGE>/adjustment=<FORWARD|BACKWARD>/year=<YYYY>/factors.parquet
+├── calendars/exchange=<EXCHANGE>/year=<YYYY>/sessions-<file-id>.parquet
+├── corporate_actions/exchange=<EXCHANGE>/year=<YYYY>/actions-<file-id>.parquet
+└── adjustment_factors/exchange=<EXCHANGE>/adjustment=<FORWARD|BACKWARD>/year=<YYYY>/factors-<file-id>.parquet
 ```
 
 两种 schema version 当前均为 `1`。UUID 存稳定字符串，日期使用 Arrow `date32`，时间使用 UTC timestamp，金额、比例和 factor 使用 `decimal128(38,18)`。未知版本 fail closed。

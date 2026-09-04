@@ -274,3 +274,15 @@ retain Decimal precision without tick-size rounding, and never write adjusted
 Bars into the standard raw `LocalBarStore`. Strategy and Backtest code must use
 the declared `DataProvider` adjustment contract rather than reading Reference
 stores directly.
+
+## 21. Dataset Snapshot Safety
+
+Backtests must use an explicit immutable Dataset Snapshot and must never
+silently read the latest mutable DataHub state. Snapshots must pin stable
+content hashes and reference immutable Bar, Calendar, Corporate Action, and
+Adjustment Factor files without falling back to current manifests.
+
+Historical files referenced by any Dataset Snapshot must not be overwritten or
+deleted. Instrument facts used by research must be frozen with the Snapshot;
+PostgreSQL remains the current authoritative Instrument Master, and the frozen
+JSON is a historical research input only.

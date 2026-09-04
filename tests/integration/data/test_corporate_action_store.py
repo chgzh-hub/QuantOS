@@ -87,9 +87,9 @@ def test_action_store_writes_real_parquet_queries_and_skips_identical(
     entry = first.file_metadata[0]
 
     assert (store.root / entry.relative_path).read_bytes()[:4] == b"PAR1"
-    assert entry.relative_path == (
-        "corporate_actions/exchange=TESTEX/year=2026/actions.parquet"
-    )
+    assert entry.relative_path.startswith(
+        "corporate_actions/exchange=TESTEX/year=2026/actions-"
+    ) and entry.relative_path.endswith(".parquet")
     assert selected == (original,)
     assert second.records_written == 0
     assert second.records_skipped == 1

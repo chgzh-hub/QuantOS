@@ -35,6 +35,7 @@ from quantos.data.reference.exceptions import (
     ReferenceDataStorageError,
 )
 from quantos.data.reference.models import (
+    REFERENCE_MANIFEST_SCHEMA_VERSION,
     CalendarWriteResult,
     ReferenceFileMetadata,
     ReferenceManifest,
@@ -320,7 +321,9 @@ class LocalTradingCalendarStore:
         output_root: Path,
     ) -> ReferenceFileMetadata:
         file_id = uuid4()
-        relative_path = self._partition_path(exchange, year)
+        relative_path = self._partition_path(exchange, year).with_name(
+            f"sessions-{file_id}.parquet"
+        )
         target = self._safe_path_under(output_root, relative_path)
         target.parent.mkdir(parents=True, exist_ok=True)
         table = self._codec.sessions_to_table(sessions)
@@ -635,8 +638,14 @@ class LocalTradingCalendarStore:
         entry: ReferenceFileMetadata,
         sessions: Sequence[TradingSession],
     ) -> None:
-        expected_path = cls._partition_path(entry.exchange, entry.partition_year).parts
-        path_mismatch = Path(entry.relative_path).parts != expected_path
+        path = Path(entry.relative_path)
+        expected_parent = cls._partition_path(
+            entry.exchange, entry.partition_year
+        ).parent
+        path_mismatch = (
+            path.parent != expected_parent
+            or re.fullmatch(r"sessions-[0-9a-f-]{36}\.parquet", path.name) is None
+        )
         content_mismatch = any(
             session.exchange != entry.exchange
             or session.trading_date.year != entry.partition_year
@@ -721,7 +730,7 @@ class LocalTradingCalendarStore:
             raise ReferenceDataCorruptionError(
                 "Reference manifest JSON is invalid."
             ) from error
-        if manifest.manifest_version != 1:
+        if manifest.manifest_version != REFERENCE_MANIFEST_SCHEMA_VERSION:
             raise UnsupportedSchemaVersionError(
                 f"Unsupported Reference manifest version: {manifest.manifest_version}."
             )

@@ -169,6 +169,18 @@ Bar 的交易日必须通过明确 TradingSession 解析，不能使用 UTC date
 
 当前没有真实 Corporate Action/Factor 供应商、自动真实因子计算、复权 Bar 持久化、策略、回测、风控、订单、模拟盘、实盘或券商接入。
 
+## Dataset Snapshot 与可复现研究基础
+
+M0-16 增加 `DatasetSnapshot`、稳定内容 hash、原子 Snapshot Store、`DatasetSnapshotBuilder` 和 `SnapshotDataProvider`。未来研究运行必须显式绑定 Snapshot；Snapshot Provider 只读取被锁定的 Bar、Calendar、Adjustment Factor 和冻结 Instrument，不会读取 current manifest 寻找替代数据。
+
+PostgreSQL `instruments` 仍是当前 authoritative Instrument Master；`snapshots/<UUID>/instruments.json` 只是不可变历史研究副本，不构成第二个权威来源。Reference manifest 已升级为 v2，Calendar、Corporate Action 和 Factor 的新版本使用新物理文件，旧文件不会被原地覆盖或自动删除。
+
+当前 `ParquetDataProvider` 面向 active DataHub，适合数据准备；未来 Backtest 必须使用 `SnapshotDataProvider`。Snapshot 缺失、hash 漂移、schema/count 不符、越界请求或 symlink 逃逸都会 fail closed，绝不 fallback 到最新数据。
+
+详细设计见 [Dataset Snapshot 文档](docs/dataset-snapshots.md)。
+
+本阶段仍然没有 Backtest Engine、策略运行、Portfolio Accounting、RiskEngine、Broker、模拟盘、实盘、真实数据下载、Snapshot HTTP API、Redis Snapshot 逻辑或 EventBus 自动发布。
+
 ## 质量检查
 
 运行测试：
@@ -222,7 +234,8 @@ M0-11 ✅
 M0-12 ✅
 M0-13 ✅
 M0-14 ✅
-M0-15 当前阶段
+M0-15 ✅
+M0-16 当前阶段
 ```
 
 本项目不承诺或宣传任何投资收益。

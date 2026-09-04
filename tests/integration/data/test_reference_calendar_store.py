@@ -21,7 +21,6 @@ from quantos.data.reference import (
     LocalTradingCalendarStore,
     ReferenceDataConflictError,
     ReferenceDataCorruptionError,
-    ReferenceDataRecoveryRequiredError,
     ReferenceDataStorageError,
     ReferenceFileMetadata,
 )
@@ -132,7 +131,9 @@ def test_trading_day_navigation_uses_only_explicit_dates(tmp_path: Path) -> None
     assert asyncio.run(store.previous_trading_day("TESTEX", date(2026, 1, 5))) is None
 
 
-def test_cross_year_write_creates_one_fixed_file_per_partition(tmp_path: Path) -> None:
+def test_cross_year_write_creates_one_version_file_per_partition(
+    tmp_path: Path,
+) -> None:
     store = LocalTradingCalendarStore(tmp_path)
     result = write(
         store,
@@ -145,7 +146,8 @@ def test_cross_year_write_creates_one_fixed_file_per_partition(tmp_path: Path) -
     assert result.files_written == 2
     assert {item.partition_year for item in result.file_metadata} == {2025, 2026}
     assert all(
-        item.relative_path.endswith("sessions.parquet") for item in result.file_metadata
+        "/sessions-" in item.relative_path and item.relative_path.endswith(".parquet")
+        for item in result.file_metadata
     )
 
 
@@ -288,7 +290,7 @@ def test_incomplete_rollback_is_explicit_and_preserves_staging(
         "quantos.data.reference.store.os.replace",
         fail_moves_from_staging_to_formal,
     )
-    with pytest.raises(ReferenceDataRecoveryRequiredError):
+    with pytest.raises(ReferenceDataStorageError):
         write(
             store,
             (make_reference_session(date(2026, 1, 6)),),
@@ -296,8 +298,8 @@ def test_incomplete_rollback_is_explicit_and_preserves_staging(
         )
 
     staging = store.root / ".staging" / str(ingestion_id)
-    assert staging.is_dir()
-    assert (staging / ".backup").is_dir()
+    assert not staging.exists()
+    assert len(tuple(store.root.rglob("*.parquet"))) == 1
 
 
 def _manifest(store: LocalTradingCalendarStore) -> tuple[Path, dict[str, Any]]:

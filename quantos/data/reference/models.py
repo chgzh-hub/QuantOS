@@ -13,6 +13,8 @@ from quantos.core.types import NonEmptyStr, UtcDateTime
 from quantos.data.quality import DataQualityReport
 from quantos.data.storage.models import DataLineage, IngestionReceipt
 
+REFERENCE_MANIFEST_SCHEMA_VERSION = 2
+
 
 class ReferenceSchema(StrEnum):
     """Reference dataset namespaces with independent schema versions."""
@@ -55,7 +57,7 @@ class ReferenceFileMetadata(DomainModel):
 class ReferenceManifest(DomainModel):
     """Independent atomic manifest for Reference datasets."""
 
-    manifest_version: int = 1
+    manifest_version: int = REFERENCE_MANIFEST_SCHEMA_VERSION
     files: tuple[ReferenceFileMetadata, ...] = ()
     completed_ingestions: tuple[IngestionReceipt, ...] = ()
 

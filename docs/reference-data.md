@@ -28,7 +28,7 @@ data/parquet/reference/
 └── calendars/
     └── exchange=<EXCHANGE>/
         └── year=<YYYY>/
-            └── sessions.parquet
+            └── sessions-<file-id>.parquet
 ```
 
 每个 exchange/year 只有一个固定分区文件。增加 session 时会读取完整旧分区、合并、质量验证，在 `.staging/<ingestion_id>` 写出并验证新文件，再安全替换正式分区，最后原子更新独立 manifest。这样不会无限追加重复小文件。
