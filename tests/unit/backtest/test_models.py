@@ -30,7 +30,7 @@ def test_config_is_frozen_precise_and_bar_close_only() -> None:
 
     assert config.initial_cash == Decimal("100000")
     assert config.base_currency == "CNY"
-    assert config.execution_mode is BacktestExecutionMode.BAR_CLOSE
+    assert config.execution_mode is BacktestExecutionMode.NEXT_BAR_CLOSE
     with pytest.raises(ValidationError):
         setattr(config, "seed", 4)
 

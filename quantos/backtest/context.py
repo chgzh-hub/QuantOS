@@ -1,21 +1,28 @@
-"""Controlled strategy runtime context with no provider or persistence access."""
+"""Controlled strategy context exposing current facts and a frozen portfolio view."""
 
 from datetime import datetime
+from decimal import Decimal
 
 from quantos.backtest.clock import BacktestClock
 from quantos.backtest.collector import BacktestOutputCollector
 from quantos.backtest.exceptions import (
+    BacktestExecutionError,
     BacktestLookaheadError,
     BacktestScopeError,
     BacktestStrategyError,
     BacktestTimeError,
 )
-from quantos.backtest.models import BacktestConfig, BacktestDatasetProvenance
+from quantos.backtest.models import (
+    BacktestConfig,
+    BacktestDatasetProvenance,
+    BacktestPortfolioSnapshot,
+    BacktestPositionSnapshot,
+)
 from quantos.core.models import Bar, Instrument, OrderIntent, Signal, StrategyVersion
 
 
 class BacktestContext:
-    """Expose only the current frozen fact and controlled output methods."""
+    """Expose no provider, mutable accounting, risk gate, or execution simulator."""
 
     def __init__(
         self,
@@ -26,6 +33,7 @@ class BacktestContext:
         strategy_version: StrategyVersion,
         allowed_instruments: tuple[Instrument, ...],
         collector: BacktestOutputCollector,
+        portfolio_snapshot: BacktestPortfolioSnapshot,
     ) -> None:
         self._clock = clock
         self._config = config
@@ -38,6 +46,8 @@ class BacktestContext:
         self._collector = collector
         self._current_bar: Bar | None = None
         self._instrument: Instrument | None = None
+        self._portfolio_snapshot = portfolio_snapshot
+        self._phase = "starting"
 
     @property
     def current_time(self) -> datetime | None:
@@ -59,7 +69,21 @@ class BacktestContext:
     def dataset_provenance(self) -> BacktestDatasetProvenance:
         return self._dataset_provenance
 
+    @property
+    def portfolio_snapshot(self) -> BacktestPortfolioSnapshot:
+        return self._portfolio_snapshot
+
+    @property
+    def cash(self) -> Decimal:
+        return self._portfolio_snapshot.cash
+
+    def get_position(
+        self, symbol: str, exchange: str | None = None
+    ) -> BacktestPositionSnapshot | None:
+        return self._portfolio_snapshot.get_position(symbol, exchange)
+
     def emit_signal(self, signal: Signal) -> None:
+        self._require_emission_phase()
         current = self._require_current_time()
         if signal.timestamp != current:
             raise BacktestLookaheadError(
@@ -76,6 +100,7 @@ class BacktestContext:
         self._collector.add_signal(signal)
 
     def emit_order_intent(self, intent: OrderIntent) -> None:
+        self._require_emission_phase()
         current = self._require_current_time()
         if intent.created_at != current:
             raise BacktestLookaheadError(
@@ -88,13 +113,36 @@ class BacktestContext:
         self._require_symbol(intent.symbol)
         self._collector.add_order_intent(intent)
 
-    def _begin_bar(self, bar: Bar, instrument: Instrument) -> None:
+    def _begin_bar(
+        self,
+        bar: Bar,
+        instrument: Instrument,
+        portfolio_snapshot: BacktestPortfolioSnapshot,
+    ) -> None:
         if self._clock.current_time != bar.timestamp:
             raise BacktestTimeError("Current Bar does not match BacktestClock time.")
         if (bar.symbol, bar.exchange) != (instrument.symbol, instrument.exchange):
             raise BacktestScopeError("Current Bar and Instrument identity differ.")
+        if portfolio_snapshot.timestamp != bar.timestamp:
+            raise BacktestTimeError(
+                "Portfolio view does not match current market time."
+            )
         self._current_bar = bar
         self._instrument = instrument
+        self._portfolio_snapshot = portfolio_snapshot
+        self._phase = "bar"
+
+    def _finish(self, portfolio_snapshot: BacktestPortfolioSnapshot) -> None:
+        self._portfolio_snapshot = portfolio_snapshot
+        self._current_bar = None
+        self._instrument = None
+        self._phase = "finishing"
+
+    def _require_emission_phase(self) -> None:
+        if self._phase != "bar":
+            raise BacktestExecutionError(
+                "Signals and OrderIntents may be emitted only during on_bar."
+            )
 
     def _require_current_time(self) -> datetime:
         current = self._clock.current_time

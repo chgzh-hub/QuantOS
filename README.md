@@ -1,9 +1,9 @@
 # QuantOS
 
-QuantOS 是一个处于早期开发阶段的个人量化交易系统工程。本仓库当前仅包含项目骨架、基础配置和质量检查工具，不包含策略、回测、风控、模拟盘、实盘或券商接入能力。
+QuantOS 是一个处于早期开发阶段的个人量化交易系统工程。本仓库包含基础设施、数据治理和确定性研究模拟骨架，但不具备模拟盘、实盘或券商接入能力。
 
 > [!WARNING]
-> QuantOS 当前不具备真实交易能力，禁止用于真实资金交易。即使未来加入回测功能，历史回测结果也不能保证未来收益。
+> QuantOS 当前不具备真实交易能力，禁止用于真实资金交易。任何历史模拟结果都不能保证未来收益。
 
 ## 环境要求
 
@@ -36,7 +36,7 @@ uv run uvicorn apps.api.main:app --host 127.0.0.1 --port 8000
 - `GET /health`：返回服务版本与运行环境等非敏感健康信息
 - `GET /ready`：确认应用已经启动且 Settings 可以正常加载
 
-它不包含数据库、策略、回测、风控、订单、持仓、模拟盘、实盘或券商接入能力，禁止用于真实资金交易。
+该 HTTP API 不公开回测、风控、订单或持仓操作，也不包含模拟盘、实盘或券商接入能力，禁止用于真实资金交易。
 
 ## 本地基础设施
 
@@ -183,13 +183,25 @@ PostgreSQL `instruments` 仍是当前 authoritative Instrument Master；`snapsho
 
 ## 确定性 Backtest Foundation
 
-M0-17 增加 Snapshot-only、同步、`BAR_CLOSE` 驱动的最小回测运行骨架。`BacktestService` 从权威 StrategyVersion 和 DatasetSnapshot 构造不可伪造的 provenance；StrategyVersion + DatasetSnapshot + BacktestConfig 生成稳定 `input_hash`，每次执行仍有独立 UUID `run_id`。
+M0-17 增加 Snapshot-only、同步的最小回测运行骨架。`BacktestService` 从权威 StrategyVersion 和 DatasetSnapshot 构造不可伪造的 provenance；StrategyVersion + DatasetSnapshot + BacktestConfig 生成稳定 `input_hash`，每次执行仍有独立 UUID `run_id`。
 
 市场时间只由 `BacktestClock` 从当前 Bar 推进。Strategy Context 只暴露当前冻结 Bar、Instrument、配置和不含路径的 Dataset provenance，不暴露 DataProvider、Future Bars、文件系统、DuckDB、数据库、Redis 或 Broker。多证券按 `(timestamp, exchange, symbol)` 确定性排序；相同输入与输出得到相同 result hash。
 
-当前只在内存中收集 Signal 与 OrderIntent，不写业务表。`OrderIntent emitted` 不等于 `order sent`：它不进入 RiskEngine、不转换为 Order，也不会成交。当前没有撮合、Trade、Portfolio、PnL、手续费、滑点、绩效指标、参数优化、后台队列或 Backtest HTTP API。
+M0-17 只在内存中收集 Signal 与 OrderIntent；M0-18 在该边界后增加最小模拟闭环。
 
 详细契约见 [Backtest Foundation 文档](docs/backtest-foundation.md)。
+
+## Portfolio Accounting 与 Execution Simulation
+
+M0-18 使用明确的 `NEXT_BAR_CLOSE` 语义：策略观察 Bar T 后产生的
+OrderIntent，最早只能在同一 `(symbol, exchange, timeframe)` 的下一根实际
+可用 Bar close 成交，绝不在 Bar T 成交。Intent 必须先经过最小
+`BacktestRiskGate`；只有 `QUANTITY` + `MARKET` 可以进入模拟 pending Order。
+
+模拟为 long-only、cash-only、单基础币种、无杠杆、无做空、无手续费、无滑点、
+无 partial fill。现金、平均成本、已实现/未实现盈亏与 equity 全部使用 Decimal；
+Order、Trade、PortfolioSnapshot 仅存在于运行内存，不写业务表。详见
+[Backtest Execution and Accounting 文档](docs/backtest-execution-accounting.md)。
 
 ## 质量检查
 
@@ -220,7 +232,7 @@ uv run mypy
 - `quantos/db/`：异步 SQLAlchemy 基础设施与 PostgreSQL 健康检查
 - `quantos/cache/`：异步 Redis 客户端与健康检查
 - `quantos/data/`：provider-neutral 数据契约、内存 Provider 与质量验证代码
-- `quantos/backtest/`：Snapshot-only 确定性回测运行契约与时间驱动骨架
+- `quantos/backtest/`：Snapshot-only 确定性回测、模拟成交与 Decimal 核算骨架
 - `apps/api/`：最小 FastAPI 应用
 - `tests/`：自动化测试
 - `docs/`：项目文档
@@ -247,7 +259,8 @@ M0-13 ✅
 M0-14 ✅
 M0-15 ✅
 M0-16 ✅
-M0-17 当前阶段
+M0-17 ✅
+M0-18 当前阶段
 ```
 
 本项目不承诺或宣传任何投资收益。

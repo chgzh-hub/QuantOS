@@ -296,9 +296,23 @@ Backtest market time must come from `BacktestClock`, never wall-clock time.
 Strategy code must not access future market data or receive a DataProvider,
 filesystem path, database session, or cache client through its runtime context.
 
-Backtest code must not bypass RiskEngine to create Orders or Trades. The M0-17
-runtime ends at in-memory Signal and OrderIntent collection.
+Backtest OrderIntents must pass `BacktestRiskGate` before simulated execution.
+Strategies must never create Orders or Trades directly and must not receive the
+mutable accounting, risk, or execution components through their Context.
 
 Every result must be reproducible from an explicit StrategyVersion, immutable
 DatasetSnapshot, and canonical BacktestConfig. Archived, draft, or otherwise
 incomplete strategy versions must not start new backtests.
+
+## 23. Backtest Execution and Accounting Safety
+
+An intent created after observing Bar T must not fill on Bar T. Simulated fills
+may use only the first subsequently observed eligible Bar for the same symbol,
+exchange, and timeframe.
+
+Portfolio state may change only through simulated Trades. Backtest financial
+state and calculations must use Decimal and must never use float.
+
+M0-18 backtests are long-only, cash-only, unlevered, single-base-currency,
+fee-free simulations with no short selling, partial fill, or slippage. They
+must never be represented as production execution or connected to a Broker.

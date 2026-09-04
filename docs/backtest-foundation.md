@@ -51,9 +51,11 @@ timestamps to UTC, and rejects backward or naive time.
 Run `started_at` and `finished_at` are wall-clock audit timestamps. They are not
 visible as market time and never participate in deterministic result identity.
 
-M0-17 supports only `BAR_CLOSE`: a completed Bar becomes visible before
-`on_bar` runs. Bar-open decisions, tick replay, intrabar behavior, next-open
-execution, and fill simulation are intentionally absent.
+A completed Bar becomes visible before `on_bar` runs. M0-18 defines execution
+as `NEXT_BAR_CLOSE`: an intent created after observing Bar T cannot fill until
+the first strictly later eligible Bar for the same symbol, exchange, and
+timeframe. Bar-open decisions, tick replay, intrabar behavior, and next-open
+execution remain intentionally absent.
 
 ## Data Access
 

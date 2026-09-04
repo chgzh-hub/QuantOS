@@ -1,4 +1,4 @@
-"""Deterministic Bar-driven backtest lifecycle without execution simulation."""
+"""Deterministic Bar-driven simulation with risk, execution, and accounting."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -13,18 +13,24 @@ from quantos.backtest.exceptions import (
     BacktestConfigurationError,
     BacktestStrategyError,
 )
+from quantos.backtest.execution import ExecutionSimulator
 from quantos.backtest.hashing import (
     compute_backtest_input_hash,
     compute_backtest_result_hash,
 )
 from quantos.backtest.models import (
+    BacktestOrderRecord,
+    BacktestPortfolioSnapshot,
     BacktestRunInput,
     BacktestRunResult,
     BacktestTraceEntry,
+    BacktestTradeRecord,
 )
+from quantos.backtest.portfolio import PortfolioAccounting
+from quantos.backtest.risk import BacktestRiskGate
 from quantos.backtest.strategy import BacktestStrategy
-from quantos.core.enums import BacktestRunStatus, StrategyStatus
-from quantos.core.models import OrderIntent, Signal, StrategyVersion
+from quantos.core.enums import BacktestRunStatus, OrderStatus, StrategyStatus
+from quantos.core.models import OrderIntent, RiskDecision, Signal, StrategyVersion
 from quantos.core.time import utc_now
 from quantos.data.provider import DataProvider
 from quantos.data.snapshot import DatasetSnapshot
@@ -43,16 +49,20 @@ _RUNNABLE_STATUSES = frozenset(
 
 @dataclass(frozen=True, slots=True)
 class BacktestExecution:
-    """Internal bounded execution detail used for deterministic verification."""
+    """Bounded in-memory simulation detail for deterministic verification."""
 
     result: BacktestRunResult
     trace: tuple[BacktestTraceEntry, ...]
     signals: tuple[Signal, ...]
     order_intents: tuple[OrderIntent, ...]
+    risk_decisions: tuple[RiskDecision, ...]
+    orders: tuple[BacktestOrderRecord, ...]
+    trades: tuple[BacktestTradeRecord, ...]
+    final_portfolio: BacktestPortfolioSnapshot
 
 
 class BacktestEngine:
-    """Run a governed strategy over a single validated frozen dataset."""
+    """Run a governed strategy over one frozen Dataset Snapshot."""
 
     def __init__(self, data_provider: DataProvider) -> None:
         self._feed = BacktestDataFeed(data_provider)
@@ -88,6 +98,14 @@ class BacktestEngine:
         clock = BacktestClock()
         clock.start()
         collector = BacktestOutputCollector()
+        portfolio = PortfolioAccounting(
+            run_input.config.initial_cash, run_input.config.base_currency
+        )
+        simulator = ExecutionSimulator()
+        risk_gate = BacktestRiskGate(
+            strategy_version=strategy_version,
+            instruments=prepared.instruments,
+        )
         context = BacktestContext(
             clock=clock,
             config=run_input.config,
@@ -95,6 +113,7 @@ class BacktestEngine:
             strategy_version=strategy_version,
             allowed_instruments=prepared.instruments,
             collector=collector,
+            portfolio_snapshot=portfolio.snapshot(),
         )
         instruments = {
             (item.symbol, item.exchange): item for item in prepared.instruments
@@ -109,29 +128,91 @@ class BacktestEngine:
                 started_at,
                 processed_bars,
                 collector,
+                simulator,
+                portfolio.snapshot(),
                 callback="on_start",
                 error=error,
             )
 
         for bar in prepared.bars:
-            checkpoint = collector.checkpoint()
+            failure_stage = "execution"
             try:
                 clock.advance_to(bar.timestamp)
-                context._begin_bar(bar, instruments[(bar.symbol, bar.exchange)])
                 collector.record_bar(bar)
-                await strategy.on_bar(context, bar)
+                for pending in simulator.eligible_orders(bar):
+                    outcome = simulator.execute(pending, bar, portfolio.snapshot())
+                    if outcome.trade is None:
+                        collector.record_event(
+                            "order_rejected", bar.symbol, bar.timestamp
+                        )
+                        continue
+                    portfolio.apply_trade(
+                        outcome.trade.trade, exchange=outcome.trade.exchange
+                    )
+                    collector.record_event("order_filled", bar.symbol, bar.timestamp)
+                    collector.record_event("trade", bar.symbol, bar.timestamp)
+
+                current_portfolio = portfolio.mark(bar)
+                collector.record_event("portfolio_mark", bar.symbol, bar.timestamp)
+                context._begin_bar(
+                    bar,
+                    instruments[(bar.symbol, bar.exchange)],
+                    current_portfolio,
+                )
+                checkpoint = collector.checkpoint()
+                first_new_intent = len(collector.order_intents)
+                failure_stage = "on_bar"
+                try:
+                    await strategy.on_bar(context, bar)
+                except Exception:
+                    collector.rollback(checkpoint)
+                    raise
+                failure_stage = "execution"
+
+                for intent in collector.order_intents[first_new_intent:]:
+                    evaluation = risk_gate.evaluate(
+                        intent,
+                        timestamp=bar.timestamp,
+                        portfolio=current_portfolio,
+                    )
+                    collector.add_risk_decision(
+                        evaluation.decision, symbol=intent.symbol
+                    )
+                    if not evaluation.passed:
+                        continue
+                    if evaluation.instrument is None:
+                        raise RuntimeError(
+                            "A PASS risk decision did not resolve an Instrument."
+                        )
+                    simulator.submit(
+                        intent,
+                        evaluation.decision,
+                        evaluation.instrument,
+                        run_input.config.timeframe,
+                    )
+                    collector.record_event(
+                        "order_created", intent.symbol, intent.created_at
+                    )
+                processed_bars += 1
             except Exception as error:
-                collector.rollback(checkpoint)
                 return self._failed(
                     run_input,
                     started_at,
                     processed_bars,
                     collector,
-                    callback="on_bar",
+                    simulator,
+                    portfolio.snapshot(),
+                    callback=failure_stage,
                     error=error,
                 )
-            processed_bars += 1
 
+        final_timestamp = prepared.bars[-1].timestamp
+        for cancelled in simulator.cancel_all(final_timestamp):
+            collector.record_event(
+                "order_cancelled", cancelled.order.symbol, final_timestamp
+            )
+        final_portfolio = portfolio.snapshot()
+        context._finish(final_portfolio)
         checkpoint = collector.checkpoint()
         try:
             await strategy.on_finish(context)
@@ -142,6 +223,8 @@ class BacktestEngine:
                 started_at,
                 processed_bars,
                 collector,
+                simulator,
+                final_portfolio,
                 callback="on_finish",
                 error=error,
             )
@@ -150,63 +233,134 @@ class BacktestEngine:
             input_hash=run_input.input_hash,
             signals=collector.signals,
             order_intents=collector.order_intents,
+            risk_decisions=collector.risk_decisions,
+            orders=simulator.orders,
+            trades=simulator.trades,
+            final_portfolio=final_portfolio,
             processed_bars=processed_bars,
         )
-        result = BacktestRunResult(
-            run_id=run_input.run_id,
-            input_hash=run_input.input_hash,
-            strategy_version_id=run_input.strategy_version_id,
-            dataset_snapshot_id=run_input.dataset_snapshot_id,
-            status=BacktestRunStatus.SUCCEEDED,
+        result = self._result(
+            run_input=run_input,
             started_at=started_at,
-            finished_at=utc_now(),
             processed_bars=processed_bars,
-            emitted_signals=len(collector.signals),
-            emitted_order_intents=len(collector.order_intents),
+            collector=collector,
+            simulator=simulator,
+            portfolio=final_portfolio,
+            status=BacktestRunStatus.SUCCEEDED,
             result_hash=result_hash,
         )
-        return BacktestExecution(
-            result=result,
-            trace=collector.trace,
-            signals=collector.signals,
-            order_intents=collector.order_intents,
-        )
+        return self._execution(result, collector, simulator, final_portfolio)
 
-    @staticmethod
+    @classmethod
     def _failed(
+        cls,
         run_input: BacktestRunInput,
         started_at: datetime,
         processed_bars: int,
         collector: BacktestOutputCollector,
+        simulator: ExecutionSimulator,
+        portfolio: BacktestPortfolioSnapshot,
         *,
         callback: str,
         error: Exception,
     ) -> BacktestExecution:
         _LOGGER.error(
-            "backtest_strategy_callback_failed",
+            "backtest_execution_failed",
             run_id=str(run_input.run_id),
             callback=callback,
             exception_type=type(error).__name__,
         )
-        result = BacktestRunResult(
+        result = cls._result(
+            run_input=run_input,
+            started_at=started_at,
+            processed_bars=processed_bars,
+            collector=collector,
+            simulator=simulator,
+            portfolio=portfolio,
+            status=BacktestRunStatus.FAILED,
+            error_code=(
+                "strategy_execution_failed"
+                if callback in {"on_start", "on_bar", "on_finish"}
+                else "backtest_execution_failed"
+            ),
+            error_message=(
+                "A strategy callback failed safely."
+                if callback in {"on_start", "on_bar", "on_finish"}
+                else "Backtest execution failed safely."
+            ),
+        )
+        return cls._execution(result, collector, simulator, portfolio)
+
+    @staticmethod
+    def _result(
+        *,
+        run_input: BacktestRunInput,
+        started_at: datetime,
+        processed_bars: int,
+        collector: BacktestOutputCollector,
+        simulator: ExecutionSimulator,
+        portfolio: BacktestPortfolioSnapshot,
+        status: BacktestRunStatus,
+        result_hash: str | None = None,
+        error_code: str | None = None,
+        error_message: str | None = None,
+    ) -> BacktestRunResult:
+        orders = simulator.orders
+        return BacktestRunResult(
             run_id=run_input.run_id,
             input_hash=run_input.input_hash,
             strategy_version_id=run_input.strategy_version_id,
             dataset_snapshot_id=run_input.dataset_snapshot_id,
-            status=BacktestRunStatus.FAILED,
+            status=status,
             started_at=started_at,
             finished_at=utc_now(),
             processed_bars=processed_bars,
             emitted_signals=len(collector.signals),
             emitted_order_intents=len(collector.order_intents),
-            error_code="strategy_execution_failed",
-            error_message="A strategy callback failed safely.",
+            risk_passed_intents=sum(
+                item.decision.value == "pass" for item in collector.risk_decisions
+            ),
+            risk_rejected_intents=sum(
+                item.decision.value == "reject" for item in collector.risk_decisions
+            ),
+            orders_created=len(orders),
+            orders_filled=sum(
+                item.order.status is OrderStatus.FILLED for item in orders
+            ),
+            orders_rejected=sum(
+                item.order.status is OrderStatus.REJECTED for item in orders
+            ),
+            orders_cancelled=sum(
+                item.order.status is OrderStatus.CANCELLED for item in orders
+            ),
+            trades_count=len(simulator.trades),
+            ending_cash=portfolio.cash,
+            market_value=portfolio.market_value,
+            ending_equity=portfolio.equity,
+            realized_pnl=portfolio.realized_pnl,
+            unrealized_pnl=portfolio.unrealized_pnl,
+            open_positions_count=len(portfolio.positions),
+            error_code=error_code,
+            error_message=error_message,
+            result_hash=result_hash,
         )
+
+    @staticmethod
+    def _execution(
+        result: BacktestRunResult,
+        collector: BacktestOutputCollector,
+        simulator: ExecutionSimulator,
+        portfolio: BacktestPortfolioSnapshot,
+    ) -> BacktestExecution:
         return BacktestExecution(
             result=result,
             trace=collector.trace,
             signals=collector.signals,
             order_intents=collector.order_intents,
+            risk_decisions=collector.risk_decisions,
+            orders=simulator.orders,
+            trades=simulator.trades,
+            final_portfolio=portfolio,
         )
 
 

@@ -1,12 +1,17 @@
-"""Canonical SHA-256 identities for backtest inputs and result summaries."""
+"""Canonical SHA-256 identities for backtest inputs and behavioral results."""
 
 import hashlib
 from collections.abc import Sequence
 from decimal import Decimal
 from uuid import UUID
 
-from quantos.backtest.models import BacktestConfig
-from quantos.core.models import OrderIntent, Signal
+from quantos.backtest.models import (
+    BacktestConfig,
+    BacktestOrderRecord,
+    BacktestPortfolioSnapshot,
+    BacktestTradeRecord,
+)
+from quantos.core.models import OrderIntent, RiskDecision, Signal
 from quantos.data.snapshot.hashing import canonical_json_bytes
 
 
@@ -83,20 +88,94 @@ def _intent_summary(intent: OrderIntent) -> dict[str, object]:
     }
 
 
+def _risk_summary(decision: RiskDecision) -> dict[str, object]:
+    return {
+        "decision": decision.decision.value,
+        "reason": decision.reason,
+        "timestamp": decision.timestamp.isoformat(),
+    }
+
+
+def _order_summary(record: BacktestOrderRecord) -> dict[str, object]:
+    order = record.order
+    return {
+        "created_at": order.created_at.isoformat(),
+        "exchange": record.exchange,
+        "filled_quantity": str(order.filled_quantity),
+        "order_type": order.order_type.value,
+        "quantity": str(order.quantity),
+        "sequence": record.sequence,
+        "side": order.side.value,
+        "status": order.status.value,
+        "symbol": order.symbol,
+        "timeframe": record.timeframe.value,
+        "updated_at": order.updated_at.isoformat(),
+    }
+
+
+def _trade_summary(record: BacktestTradeRecord) -> dict[str, object]:
+    trade = record.trade
+    return {
+        "commission": str(trade.commission),
+        "exchange": record.exchange,
+        "price": str(trade.price),
+        "quantity": str(trade.quantity),
+        "sequence": record.sequence,
+        "side": trade.side.value,
+        "strategy_id": trade.strategy_id,
+        "symbol": trade.symbol,
+        "timeframe": record.timeframe.value,
+        "timestamp": trade.timestamp.isoformat(),
+    }
+
+
+def _portfolio_summary(snapshot: BacktestPortfolioSnapshot) -> dict[str, object]:
+    return {
+        "base_currency": snapshot.base_currency,
+        "cash": str(snapshot.cash),
+        "equity": str(snapshot.equity),
+        "initial_cash": str(snapshot.initial_cash),
+        "market_value": str(snapshot.market_value),
+        "positions": [
+            {
+                "average_price": str(item.average_price),
+                "exchange": item.exchange,
+                "market_price": str(item.market_price),
+                "quantity": str(item.quantity),
+                "realized_pnl": str(item.realized_pnl),
+                "symbol": item.symbol,
+                "unrealized_pnl": str(item.unrealized_pnl),
+            }
+            for item in snapshot.positions
+        ],
+        "realized_pnl": str(snapshot.realized_pnl),
+        "timestamp": (
+            None if snapshot.timestamp is None else snapshot.timestamp.isoformat()
+        ),
+        "unrealized_pnl": str(snapshot.unrealized_pnl),
+    }
+
+
 def compute_backtest_result_hash(
     *,
     input_hash: str,
     signals: Sequence[Signal],
     order_intents: Sequence[OrderIntent],
+    risk_decisions: Sequence[RiskDecision],
+    orders: Sequence[BacktestOrderRecord],
+    trades: Sequence[BacktestTradeRecord],
+    final_portfolio: BacktestPortfolioSnapshot,
     processed_bars: int,
 ) -> str:
-    """Hash deterministic semantic output, excluding generated IDs and wall time."""
+    """Hash semantic output while excluding random IDs and wall-clock timestamps."""
     payload = {
-        "emitted_order_intents": len(order_intents),
-        "emitted_signals": len(signals),
+        "final_portfolio": _portfolio_summary(final_portfolio),
         "input_hash": input_hash,
         "order_intents": [_intent_summary(item) for item in order_intents],
+        "orders": [_order_summary(item) for item in orders],
         "processed_bars": processed_bars,
+        "risk_decisions": [_risk_summary(item) for item in risk_decisions],
         "signals": [_signal_summary(item) for item in signals],
+        "trades": [_trade_summary(item) for item in trades],
     }
     return hashlib.sha256(canonical_json_bytes(payload)).hexdigest()

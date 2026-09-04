@@ -1,4 +1,4 @@
-"""Controlled context, scope, emission, and lookahead tests."""
+"""Controlled context, portfolio view, lifecycle, and lookahead tests."""
 
 from datetime import timedelta
 from decimal import Decimal
@@ -10,9 +10,11 @@ from quantos.backtest import (
     BacktestClock,
     BacktestContext,
     BacktestDatasetProvenance,
+    BacktestExecutionError,
     BacktestLookaheadError,
     BacktestScopeError,
     BacktestStrategyError,
+    PortfolioAccounting,
 )
 from quantos.backtest.collector import BacktestOutputCollector
 from quantos.core.enums import OrderIntentType, OrderType, Side, SignalType
@@ -36,6 +38,8 @@ def context_fixture() -> tuple[
     clock.start()
     clock.advance_to(bar.timestamp)
     collector = BacktestOutputCollector()
+    accounting = PortfolioAccounting(Decimal("100000"), "CNY")
+    portfolio = accounting.mark(bar)
     context = BacktestContext(
         clock=clock,
         config=make_config(),
@@ -48,8 +52,9 @@ def context_fixture() -> tuple[
         strategy_version=version,
         allowed_instruments=(instrument,),
         collector=collector,
+        portfolio_snapshot=portfolio,
     )
-    context._begin_bar(bar, instrument)
+    context._begin_bar(bar, instrument, portfolio)
     return context, collector, version, instrument
 
 
@@ -90,9 +95,15 @@ def test_context_exposes_only_current_frozen_domain_facts() -> None:
     assert context.current_bar == make_bar()
     assert context.instrument == instrument
     assert context.config == make_config()
+    assert context.cash == Decimal("100000")
+    assert context.portfolio_snapshot.timestamp == FIRST_BAR_TIME
+    assert context.get_position("TEST_A", "TESTEX") is None
     assert not hasattr(context, "data_provider")
     assert not hasattr(context, "future_bars")
     assert not hasattr(context, "db_session")
+    assert not hasattr(context, "portfolio_accounting")
+    assert not hasattr(context, "risk_gate")
+    assert not hasattr(context, "execution_simulator")
     assert not hasattr(context.dataset_provenance, "source_components")
     with pytest.raises(ValidationError):
         setattr(instrument, "name", "changed")
@@ -151,3 +162,15 @@ def test_context_rejects_wrong_strategy(emitter: str) -> None:
             context.emit_signal(signal(strategy_id="wrong"))
         else:
             context.emit_order_intent(intent(strategy_id="wrong"))
+
+
+@pytest.mark.parametrize("emitter", ["signal", "intent"])
+def test_context_forbids_emission_during_on_finish(emitter: str) -> None:
+    context, _, _, _ = context_fixture()
+    context._finish(context.portfolio_snapshot)
+
+    with pytest.raises(BacktestExecutionError, match="only during on_bar"):
+        if emitter == "signal":
+            context.emit_signal(signal())
+        else:
+            context.emit_order_intent(intent())

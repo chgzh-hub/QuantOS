@@ -180,7 +180,20 @@ class BacktestRunStatus(StrEnum):
 class BacktestExecutionMode(StrEnum):
     """Supported event-time semantics for deterministic backtests."""
 
-    BAR_CLOSE = "bar_close"
+    NEXT_BAR_CLOSE = "next_bar_close"
+
+
+class BacktestRiskRejectCode(StrEnum):
+    """Stable reasons emitted by the minimal long-only backtest risk gate."""
+
+    UNSUPPORTED_INTENT_TYPE = "UNSUPPORTED_INTENT_TYPE"
+    UNSUPPORTED_ORDER_TYPE = "UNSUPPORTED_ORDER_TYPE"
+    INSUFFICIENT_CASH = "INSUFFICIENT_CASH"
+    INSUFFICIENT_POSITION = "INSUFFICIENT_POSITION"
+    OUT_OF_SCOPE = "OUT_OF_SCOPE"
+    INVALID_QUANTITY = "INVALID_QUANTITY"
+    SHORT_SELLING_NOT_ALLOWED = "SHORT_SELLING_NOT_ALLOWED"
+    LEVERAGE_NOT_ALLOWED = "LEVERAGE_NOT_ALLOWED"
 
 
 class StrategyApprovalAction(StrEnum):

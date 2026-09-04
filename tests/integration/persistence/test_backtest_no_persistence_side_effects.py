@@ -17,7 +17,15 @@ from tests.unit.backtest.helpers import (
     snapshot_fixture,
 )
 
-_TABLES = ("signals", "order_intents", "orders", "trades")
+_TABLES = (
+    "signals",
+    "order_intents",
+    "risk_decisions",
+    "orders",
+    "trades",
+    "positions",
+    "portfolio_snapshots",
+)
 
 
 async def counts(settings: Settings) -> dict[str, int]:

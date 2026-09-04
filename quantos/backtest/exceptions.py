@@ -1,4 +1,4 @@
-"""Fail-closed errors for deterministic backtest foundations."""
+"""Fail-closed errors for deterministic backtest simulation."""
 
 from quantos.core.exceptions import QuantOSError
 
@@ -37,3 +37,23 @@ class BacktestExecutionError(BacktestError):
 
 class BacktestDataNotAvailableError(BacktestExecutionError):
     """No usable Bar exists for the requested backtest range."""
+
+
+class BacktestRiskError(BacktestExecutionError):
+    """The backtest risk or execution boundary was used incorrectly."""
+
+
+class UnsupportedBacktestIntentError(BacktestRiskError):
+    """An OrderIntent kind has no M0-18 simulation semantics."""
+
+
+class UnsupportedBacktestOrderTypeError(BacktestRiskError):
+    """An Order type has no M0-18 simulation semantics."""
+
+
+class BacktestAccountingError(BacktestExecutionError):
+    """A simulated Trade cannot be applied to cash/position accounting."""
+
+
+class BacktestInvariantError(BacktestAccountingError):
+    """A Decimal accounting conservation invariant failed."""

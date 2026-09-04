@@ -1,6 +1,7 @@
-"""Immutable contracts for deterministic backtest runs."""
+"""Immutable contracts for deterministic backtest runs and accounting views."""
 
-from typing import Self
+from decimal import Decimal
+from typing import Literal, Self
 from uuid import UUID, uuid4
 
 from pydantic import Field, field_validator, model_validator
@@ -9,16 +10,23 @@ from quantos.core.enums import (
     AdjustmentType,
     BacktestExecutionMode,
     BacktestRunStatus,
+    PositionSide,
     Timeframe,
 )
+from quantos.core.models import Order, Trade
 from quantos.core.models.base import DomainModel
 from quantos.core.models.strategy import GitCommitHex, Sha256Hex
 from quantos.core.time import utc_now
-from quantos.core.types import PositiveDecimal, UtcDateTime
+from quantos.core.types import (
+    NonEmptyStr,
+    NonNegativeDecimal,
+    PositiveDecimal,
+    UtcDateTime,
+)
 
 
 class BacktestConfig(DomainModel):
-    """Behavioral inputs for the first Bar-close-only backtest loop."""
+    """Behavioral inputs for a next-eligible-Bar-close simulation."""
 
     start: UtcDateTime
     end: UtcDateTime
@@ -26,7 +34,7 @@ class BacktestConfig(DomainModel):
     adjustment: AdjustmentType = AdjustmentType.NONE
     initial_cash: PositiveDecimal
     base_currency: str = "CNY"
-    execution_mode: BacktestExecutionMode = BacktestExecutionMode.BAR_CLOSE
+    execution_mode: BacktestExecutionMode = BacktestExecutionMode.NEXT_BAR_CLOSE
     seed: int = 0
 
     @field_validator("base_currency")
@@ -51,6 +59,104 @@ class BacktestDatasetProvenance(DomainModel):
     snapshot_hash: Sha256Hex
     created_at: UtcDateTime
     instrument_fingerprint: Sha256Hex
+
+
+class BacktestPositionSnapshot(DomainModel):
+    """Frozen long-only position facts for strategy and result inspection."""
+
+    symbol: NonEmptyStr
+    exchange: NonEmptyStr
+    quantity: PositiveDecimal
+    average_price: NonNegativeDecimal
+    market_price: NonNegativeDecimal
+    unrealized_pnl: Decimal
+    realized_pnl: Decimal
+    position_side: PositionSide = PositionSide.LONG
+
+    @model_validator(mode="after")
+    def validate_long_only(self) -> Self:
+        if self.position_side is not PositionSide.LONG:
+            raise ValueError("Backtest positions must be LONG in M0-18")
+        return self
+
+
+class BacktestPortfolioSnapshot(DomainModel):
+    """Immutable single-currency accounting view; zero positions are omitted."""
+
+    timestamp: UtcDateTime | None
+    base_currency: str
+    initial_cash: PositiveDecimal
+    cash: NonNegativeDecimal
+    market_value: NonNegativeDecimal
+    equity: NonNegativeDecimal
+    realized_pnl: Decimal
+    unrealized_pnl: Decimal
+    positions: tuple[BacktestPositionSnapshot, ...] = ()
+
+    @model_validator(mode="after")
+    def validate_accounting(self) -> Self:
+        identities = {(item.symbol, item.exchange) for item in self.positions}
+        if len(identities) != len(self.positions):
+            raise ValueError("Portfolio positions must have unique identities")
+        calculated_value = sum(
+            (item.quantity * item.market_price for item in self.positions),
+            start=Decimal("0"),
+        )
+        calculated_unrealized = sum(
+            (item.unrealized_pnl for item in self.positions),
+            start=Decimal("0"),
+        )
+        if self.market_value != calculated_value:
+            raise ValueError("market_value must equal the sum of marked positions")
+        if self.unrealized_pnl != calculated_unrealized:
+            raise ValueError("unrealized_pnl must equal the sum of positions")
+        if self.equity != self.cash + self.market_value:
+            raise ValueError("equity must equal cash plus market_value")
+        if self.equity - self.initial_cash != (self.realized_pnl + self.unrealized_pnl):
+            raise ValueError("portfolio PnL conservation failed")
+        return self
+
+    def get_position(
+        self, symbol: str, exchange: str | None = None
+    ) -> BacktestPositionSnapshot | None:
+        matches = tuple(
+            item
+            for item in self.positions
+            if item.symbol == symbol and (exchange is None or item.exchange == exchange)
+        )
+        return matches[0] if len(matches) == 1 else None
+
+
+class BacktestOrderRecord(DomainModel):
+    """Clearly labelled simulated Order plus deterministic runtime sequence."""
+
+    simulation_mode: Literal["backtest_simulated"] = "backtest_simulated"
+    sequence: int = Field(ge=1)
+    exchange: NonEmptyStr
+    timeframe: Timeframe
+    intent_created_at: UtcDateTime
+    order: Order
+
+    @model_validator(mode="after")
+    def validate_identity(self) -> Self:
+        if self.order.created_at != self.intent_created_at:
+            raise ValueError("Order creation time must match its originating Intent")
+        return self
+
+    def with_order(self, order: Order) -> "BacktestOrderRecord":
+        if order.order_id != self.order.order_id:
+            raise ValueError("Simulated Order identity cannot change")
+        return BacktestOrderRecord.model_validate({**self.model_dump(), "order": order})
+
+
+class BacktestTradeRecord(DomainModel):
+    """Clearly labelled simulated Trade with deterministic Order sequence."""
+
+    simulation_mode: Literal["backtest_simulated"] = "backtest_simulated"
+    sequence: int = Field(ge=1)
+    exchange: NonEmptyStr
+    timeframe: Timeframe
+    trade: Trade
 
 
 class BacktestRunInput(DomainModel):
@@ -85,7 +191,7 @@ class BacktestRunInput(DomainModel):
 
 
 class BacktestTraceEntry(DomainModel):
-    """Minimal deterministic trace entry without strategy payloads."""
+    """Minimal deterministic trace entry without strategy payloads or UUIDs."""
 
     sequence: int = Field(ge=1)
     timestamp: UtcDateTime
@@ -94,7 +200,7 @@ class BacktestTraceEntry(DomainModel):
 
 
 class BacktestRunResult(DomainModel):
-    """Small run summary; no orders, trades, portfolio, or PnL are implied."""
+    """Run and accounting summary without metrics or a persisted equity curve."""
 
     run_id: UUID
     input_hash: Sha256Hex
@@ -106,6 +212,19 @@ class BacktestRunResult(DomainModel):
     processed_bars: int = Field(ge=0)
     emitted_signals: int = Field(ge=0)
     emitted_order_intents: int = Field(ge=0)
+    risk_passed_intents: int = Field(ge=0)
+    risk_rejected_intents: int = Field(ge=0)
+    orders_created: int = Field(ge=0)
+    orders_filled: int = Field(ge=0)
+    orders_rejected: int = Field(ge=0)
+    orders_cancelled: int = Field(ge=0)
+    trades_count: int = Field(ge=0)
+    ending_cash: NonNegativeDecimal
+    market_value: NonNegativeDecimal
+    ending_equity: NonNegativeDecimal
+    realized_pnl: Decimal
+    unrealized_pnl: Decimal
+    open_positions_count: int = Field(ge=0)
     error_code: str | None = None
     error_message: str | None = None
     result_hash: Sha256Hex | None = None
@@ -122,4 +241,6 @@ class BacktestRunResult(DomainModel):
                 raise ValueError("successful runs require result_hash and no error")
         elif self.result_hash is not None:
             raise ValueError("only successful runs may have result_hash")
+        if self.ending_equity != self.ending_cash + self.market_value:
+            raise ValueError("ending equity must equal cash plus market value")
         return self
