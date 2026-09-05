@@ -101,7 +101,7 @@ def test_partial_sell_preserves_average_cost_and_realizes_pnl() -> None:
     accounting.apply_trade(
         trade(Side.BUY, Decimal("5"), Decimal("100")), exchange="TESTEX"
     )
-    accounting.apply_trade(
+    realized_event = accounting.apply_trade(
         trade(Side.SELL, Decimal("2"), Decimal("120")), exchange="TESTEX"
     )
 
@@ -112,6 +112,18 @@ def test_partial_sell_preserves_average_cost_and_realizes_pnl() -> None:
     assert position.quantity == Decimal("3")
     assert position.average_price == Decimal("100")
     assert snapshot.realized_pnl == Decimal("40")
+    assert realized_event is not None
+    assert realized_event.realized_pnl == Decimal("40")
+
+
+def test_buy_does_not_create_realized_pnl_event() -> None:
+    accounting = PortfolioAccounting(Decimal("1000"), "CNY")
+
+    event = accounting.apply_trade(
+        trade(Side.BUY, Decimal("1"), Decimal("100")), exchange="TESTEX"
+    )
+
+    assert event is None
 
 
 def test_full_sell_removes_zero_quantity_position() -> None:

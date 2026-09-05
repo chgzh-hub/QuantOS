@@ -57,3 +57,31 @@ class BacktestAccountingError(BacktestExecutionError):
 
 class BacktestInvariantError(BacktestAccountingError):
     """A Decimal accounting conservation invariant failed."""
+
+
+class BacktestAnalyticsError(BacktestError):
+    """Deterministic performance analytics could not be computed safely."""
+
+
+class BacktestArtifactError(BacktestError):
+    """A backtest artifact could not be stored or read safely."""
+
+
+class BacktestArtifactConflictError(BacktestArtifactError):
+    """An immutable artifact path already exists."""
+
+
+class BacktestArtifactIntegrityError(BacktestArtifactError):
+    """A backtest artifact failed its integrity checks."""
+
+
+class BacktestPersistenceError(BacktestError):
+    """Backtest metadata persistence failed safely."""
+
+
+class BacktestPersistenceConflictError(BacktestPersistenceError):
+    """Immutable backtest database metadata already exists."""
+
+
+class BacktestDeterminismError(BacktestError):
+    """Same-input backtests produced different deterministic identities."""

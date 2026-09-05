@@ -203,6 +203,23 @@ OrderIntent，最早只能在同一 `(symbol, exchange, timeframe)` 的下一根
 Order、Trade、PortfolioSnapshot 仅存在于运行内存，不写业务表。详见
 [Backtest Execution and Accounting 文档](docs/backtest-execution-accounting.md)。
 
+## Performance Analytics 与 Backtest Results
+
+M0-19 在内存回测完成后建立独立的研究结果边界：Engine 每处理完一个全局
+timestamp 的全部证券 Bar，只产生一个不可变 EquityPoint。`PerformanceAnalyzer`
+仅使用本次执行已产生的 Equity、Trade、SELL RealizedPnLEvent 与 Snapshot Trading
+Calendar，不重新读取 Current DataHub，也不重新执行订单逻辑。
+
+PostgreSQL 只保存 `backtest_runs`、`backtest_metrics` 与
+`backtest_artifacts` 元数据；Equity Curve 使用带 SHA-256 完整性校验的 Parquet，
+位于 `data/parquet/backtests/<run_uuid>/`。模拟 Order、Trade、Position 不写入生产
+交易事实表。`result_hash` 表示执行/核算行为，`metrics_hash` 表示版本化分析解释，
+两者不会混为一个身份。
+
+当前指标仍基于 long-only、cash-only、无杠杆、零手续费、零滑点的历史模拟，
+不具备 HTTP 回测 API、模拟盘、实盘或券商能力，也绝不代表或保证未来收益。
+详见 [Backtest Performance Results 文档](docs/backtest-performance-results.md)。
+
 ## 质量检查
 
 运行测试：
@@ -260,7 +277,8 @@ M0-14 ✅
 M0-15 ✅
 M0-16 ✅
 M0-17 ✅
-M0-18 当前阶段
+M0-18 ✅
+M0-19 当前阶段
 ```
 
 本项目不承诺或宣传任何投资收益。

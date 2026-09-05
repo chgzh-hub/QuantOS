@@ -26,12 +26,14 @@ from quantos.backtest.models import (
     BacktestTraceEntry,
     BacktestTradeRecord,
 )
+from quantos.backtest.performance_models import EquityPoint, RealizedPnLEvent
 from quantos.backtest.portfolio import PortfolioAccounting
 from quantos.backtest.risk import BacktestRiskGate
 from quantos.backtest.strategy import BacktestStrategy
 from quantos.core.enums import BacktestRunStatus, OrderStatus, StrategyStatus
 from quantos.core.models import OrderIntent, RiskDecision, Signal, StrategyVersion
 from quantos.core.time import utc_now
+from quantos.data.calendar import TradingSession
 from quantos.data.provider import DataProvider
 from quantos.data.snapshot import DatasetSnapshot
 
@@ -59,6 +61,10 @@ class BacktestExecution:
     orders: tuple[BacktestOrderRecord, ...]
     trades: tuple[BacktestTradeRecord, ...]
     final_portfolio: BacktestPortfolioSnapshot
+    equity_points: tuple[EquityPoint, ...]
+    realized_pnl_events: tuple[RealizedPnLEvent, ...]
+    trading_sessions: tuple[TradingSession, ...]
+    exchanges: tuple[str, ...]
 
 
 class BacktestEngine:
@@ -97,7 +103,10 @@ class BacktestEngine:
         started_at = utc_now()
         clock = BacktestClock()
         clock.start()
-        collector = BacktestOutputCollector()
+        collector = BacktestOutputCollector(
+            trading_sessions=prepared.trading_sessions,
+            exchanges=prepared.exchanges,
+        )
         portfolio = PortfolioAccounting(
             run_input.config.initial_cash, run_input.config.base_currency
         )
@@ -134,7 +143,7 @@ class BacktestEngine:
                 error=error,
             )
 
-        for bar in prepared.bars:
+        for bar_index, bar in enumerate(prepared.bars):
             failure_stage = "execution"
             try:
                 clock.advance_to(bar.timestamp)
@@ -146,9 +155,11 @@ class BacktestEngine:
                             "order_rejected", bar.symbol, bar.timestamp
                         )
                         continue
-                    portfolio.apply_trade(
+                    realized_event = portfolio.apply_trade(
                         outcome.trade.trade, exchange=outcome.trade.exchange
                     )
+                    if realized_event is not None:
+                        collector.add_realized_pnl_event(realized_event)
                     collector.record_event("order_filled", bar.symbol, bar.timestamp)
                     collector.record_event("trade", bar.symbol, bar.timestamp)
 
@@ -194,6 +205,23 @@ class BacktestEngine:
                         "order_created", intent.symbol, intent.created_at
                     )
                 processed_bars += 1
+                next_timestamp = (
+                    prepared.bars[bar_index + 1].timestamp
+                    if bar_index + 1 < len(prepared.bars)
+                    else None
+                )
+                if next_timestamp != bar.timestamp:
+                    point_snapshot = portfolio.snapshot()
+                    collector.add_equity_point(
+                        EquityPoint(
+                            timestamp=bar.timestamp,
+                            cash=point_snapshot.cash,
+                            market_value=point_snapshot.market_value,
+                            equity=point_snapshot.equity,
+                            realized_pnl=point_snapshot.realized_pnl,
+                            unrealized_pnl=point_snapshot.unrealized_pnl,
+                        )
+                    )
             except Exception as error:
                 return self._failed(
                     run_input,
@@ -361,6 +389,10 @@ class BacktestEngine:
             orders=simulator.orders,
             trades=simulator.trades,
             final_portfolio=portfolio,
+            equity_points=collector.equity_points,
+            realized_pnl_events=collector.realized_pnl_events,
+            trading_sessions=collector.trading_sessions,
+            exchanges=collector.exchanges,
         )
 
 

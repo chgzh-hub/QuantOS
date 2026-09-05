@@ -228,6 +228,9 @@ def test_buy_then_sell_uses_next_bar_each_time_and_realizes_profit(
     assert result.final_portfolio.cash == Decimal("1010")
     assert result.final_portfolio.realized_pnl == Decimal("10")
     assert result.final_portfolio.positions == ()
+    assert len(result.realized_pnl_events) == 1
+    assert result.realized_pnl_events[0].realized_pnl == Decimal("10")
+    assert result.realized_pnl_events[0].trade_id == result.trades[1].trade.trade_id
 
 
 def test_last_bar_intent_becomes_cancelled_order(tmp_path: Path) -> None:
@@ -332,6 +335,11 @@ def test_same_timestamp_market_order_is_deterministic_by_feed_order(
 
     bar_symbols = [item.symbol for item in result.trace if item.event_type == "bar"]
     assert bar_symbols == ["TEST_A", "TEST_B", "TEST_A", "TEST_B"]
+    assert [item.timestamp for item in result.equity_points] == [
+        FIRST_BAR_TIME,
+        SECOND_BAR_TIME,
+    ]
+    assert len(result.equity_points) == 2
 
 
 def test_trace_has_fixed_fill_mark_strategy_risk_order_sequence(
@@ -414,6 +422,7 @@ def test_same_input_is_deterministic_but_random_execution_ids_differ(
     assert behavioral_orders(first) == behavioral_orders(second)
     assert behavioral_trades(first) == behavioral_trades(second)
     assert first.final_portfolio == second.final_portfolio
+    assert first.equity_points == second.equity_points
     assert first.orders[0].order.order_id != second.orders[0].order.order_id
     assert first.trades[0].trade.trade_id != second.trades[0].trade.trade_id
 

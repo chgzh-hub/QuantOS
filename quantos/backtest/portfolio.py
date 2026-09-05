@@ -12,6 +12,7 @@ from quantos.backtest.models import (
     BacktestPortfolioSnapshot,
     BacktestPositionSnapshot,
 )
+from quantos.backtest.performance_models import RealizedPnLEvent
 from quantos.core.enums import PositionSide, Side
 from quantos.core.models import Bar, Trade
 
@@ -92,13 +93,14 @@ class PortfolioAccounting:
         self._realized_by_position: dict[tuple[str, str], Decimal] = {}
         self._realized_pnl = ZERO
         self._timestamp: datetime | None = None
+        self._next_realized_sequence = 1
         self._validate_invariants()
 
     @property
     def cash_ledger(self) -> CashLedger:
         return self._cash
 
-    def apply_trade(self, trade: Trade, *, exchange: str) -> None:
+    def apply_trade(self, trade: Trade, *, exchange: str) -> RealizedPnLEvent | None:
         """Apply one zero-commission Trade atomically using long average cost."""
         if trade.commission != ZERO:
             raise BacktestAccountingError(
@@ -108,6 +110,7 @@ class PortfolioAccounting:
         quantity = trade.quantity
         notional = quantity * trade.price
         current = self._positions.get(key)
+        realized_event: RealizedPnLEvent | None = None
         if trade.side is Side.BUY:
             if notional > self._cash.current_cash:
                 raise BacktestAccountingError("Simulated cash is insufficient.")
@@ -139,12 +142,21 @@ class PortfolioAccounting:
             self._realized_by_position[key] = (
                 self._realized_by_position.get(key, ZERO) + realized
             )
+            realized_event = RealizedPnLEvent(
+                sequence=self._next_realized_sequence,
+                trade_id=trade.trade_id,
+                symbol=trade.symbol,
+                timestamp=trade.timestamp,
+                realized_pnl=realized,
+            )
+            self._next_realized_sequence += 1
             if remaining == ZERO:
                 del self._positions[key]
             else:
                 current.quantity = remaining
         self._timestamp = trade.timestamp
         self._validate_invariants()
+        return realized_event
 
     def mark(self, bar: Bar) -> BacktestPortfolioSnapshot:
         """Update one last-known valuation mark without fabricating market data."""

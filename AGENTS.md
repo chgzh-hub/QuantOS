@@ -316,3 +316,15 @@ state and calculations must use Decimal and must never use float.
 M0-18 backtests are long-only, cash-only, unlevered, single-base-currency,
 fee-free simulations with no short selling, partial fill, or slippage. They
 must never be represented as production execution or connected to a Broker.
+
+## 24. Backtest Performance and Persistence Safety
+
+Backtest performance metrics must be derived only from deterministic persisted
+run facts. Execution result identity and analytics identity must remain
+separate, and metrics must never be represented as guaranteed future
+performance.
+
+Backtest artifacts must be immutable and integrity-checked. Simulated Orders
+and Trades must never be written into production trading fact tables. Failed
+persistence must not leave orphaned Backtest artifacts or partial database
+metadata.

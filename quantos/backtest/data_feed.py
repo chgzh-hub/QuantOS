@@ -1,7 +1,7 @@
 """Snapshot-only deterministic Bar preparation for backtest execution."""
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from quantos.backtest.exceptions import (
     BacktestConfigurationError,
@@ -11,6 +11,7 @@ from quantos.backtest.exceptions import (
 )
 from quantos.backtest.models import BacktestConfig, BacktestDatasetProvenance
 from quantos.core.models import Bar, Instrument
+from quantos.data.calendar import TradingCalendarRequest, TradingSession
 from quantos.data.contracts import HistoricalBarsRequest
 from quantos.data.provider import DataProvider
 from quantos.data.snapshot import DatasetSnapshot, SnapshotDataProvider
@@ -22,6 +23,8 @@ class PreparedBacktestData:
     bars: tuple[Bar, ...]
     instruments: tuple[Instrument, ...]
     provenance: BacktestDatasetProvenance
+    trading_sessions: tuple[TradingSession, ...]
+    exchanges: tuple[str, ...]
 
 
 class BacktestDataFeed:
@@ -61,6 +64,7 @@ class BacktestDataFeed:
             instruments.append(instrument)
 
         bars: list[Bar] = []
+        trading_sessions: list[TradingSession] = []
         for exchange in sorted(grouped):
             result = await self._provider.get_bars(
                 HistoricalBarsRequest(
@@ -73,6 +77,14 @@ class BacktestDataFeed:
                 )
             )
             bars.extend(result.bars)
+            calendar = await self._provider.get_trading_calendar(
+                TradingCalendarRequest(
+                    exchange=exchange,
+                    start=config.start.date(),
+                    end=(config.end - timedelta(microseconds=1)).date(),
+                )
+            )
+            trading_sessions.extend(calendar.sessions)
         ordered = tuple(
             sorted(bars, key=lambda item: (item.timestamp, item.exchange, item.symbol))
         )
@@ -93,6 +105,13 @@ class BacktestDataFeed:
                 sorted(instruments, key=lambda item: (item.exchange, item.symbol))
             ),
             provenance=provenance,
+            trading_sessions=tuple(
+                sorted(
+                    trading_sessions,
+                    key=lambda item: (item.trading_date, item.exchange, item.open_time),
+                )
+            ),
+            exchanges=tuple(sorted(grouped)),
         )
 
     @staticmethod
