@@ -175,6 +175,7 @@ class BacktestEngine:
             emits_order_intents=(
                 True if capabilities is None else capabilities.emits_order_intents
             ),
+            pending_orders_provider=lambda: simulator.pending,
         )
         instruments = {
             (item.symbol, item.exchange): item for item in prepared.instruments

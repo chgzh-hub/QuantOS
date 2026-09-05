@@ -92,6 +92,9 @@ def test_context_exposes_only_current_frozen_domain_facts() -> None:
     context, _, _, instrument = context_fixture()
 
     assert context.current_time == FIRST_BAR_TIME
+    assert context.strategy_id == make_strategy_version().strategy_id
+    assert context.strategy_version == make_strategy_version().version
+    assert context.orders.pending == ()
     assert context.current_bar == make_bar()
     assert context.instrument == instrument
     assert context.config == make_config()

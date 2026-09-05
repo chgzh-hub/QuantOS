@@ -248,6 +248,19 @@ Registry 仅管理随应用发布并经过审查的可信代码，它不是 Pyth
 示例规范见 `strategy_specs/example_strategy.yaml`，详细边界见
 [Strategy Runtime 文档](docs/strategy-runtime.md)。
 
+## M1 Baseline Strategy Research
+
+M1-01 首次加入两个正式但仅限研究的 Runtime：固定数量的
+`BuyAndHoldBenchmark`，以及参数固定、规则透明的 `SimpleTrendFilterResearch`。
+两者必须使用相同 immutable DatasetSnapshot 与 BacktestConfig，并完整经过
+Runtime Factory、Risk、NEXT_BAR_CLOSE Execution、Accounting、Metrics、Artifacts
+和 PostgreSQL persistence。Benchmark 不使用首尾价格收益捷径。
+
+研究系统只输出 Strategy、Benchmark 和逐项 delta，不生成综合评分，也不自动判断
+策略“有效”。本阶段只使用 synthetic data，不做参数优化，不改变 Strategy 审批状态，
+不具备模拟盘、实盘、Broker 或 HTTP Research API。详见
+[Baseline Strategy Research 文档](docs/strategy-research-baseline.md)。
+
 ## 质量检查
 
 运行测试：
@@ -308,7 +321,11 @@ M0-17 ✅
 M0-18 ✅
 M0-19 ✅
 M0-20 ✅
-M0-21 当前阶段
+M0-21 ✅
+
+M0 Foundation ✅
+M1 Strategy Research ▶
+M1-01 Baseline Research 当前阶段
 ```
 
 本项目不承诺或宣传任何投资收益。

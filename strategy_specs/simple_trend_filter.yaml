@@ -1,0 +1,45 @@
+# Research runtime only; not investment advice or an approved strategy.
+strategy:
+  code: simple_trend_filter
+  name: Simple Trend Filter Research
+  version: 1.0.0
+
+hypothesis: >-
+  Holding long when current close is above the visible N-Bar simple moving
+  average, and exiting when close is at or below it, may reduce downside
+  exposure in some trending markets.
+
+universe:
+  asset_types: [ETF]
+  symbols: [TEST_A]
+
+frequency:
+  bar: 1d
+
+runtime:
+  runtime_id: simple_trend_filter
+  runtime_version: 1.0.0
+  parameter_schema_version: 1
+
+parameters:
+  - name: sma_period
+    parameter_type: INTEGER
+    value: 3
+    minimum: 2
+  - name: quantity
+    parameter_type: DECIMAL
+    value: "1"
+    minimum: "0"
+
+entry_rules:
+  - rule_id: close_above_sma
+    description: When flat and SMA ready, BUY if close is above SMA.
+exit_rules:
+  - rule_id: close_at_or_below_sma
+    description: When long and SMA ready, SELL all if close <= SMA.
+position_rules:
+  - rule_id: fixed_quantity_long_only
+    description: Enter the declared quantity and exit the full position.
+risk_requirements:
+  - requirement_id: next_bar_close_unlevered
+    description: Use next-Bar close, cash-only, unlevered simulation.

@@ -92,6 +92,9 @@ def test_service_runs_only_through_governed_factory(tmp_path: Path) -> None:
     assert "strategy" not in inspect.signature(
         service.run_strategy_version
     ).parameters
+    assert "strategy" not in inspect.signature(
+        service.execute_strategy_version
+    ).parameters
     assert not hasattr(service, "run")
 
 

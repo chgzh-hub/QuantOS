@@ -1,7 +1,9 @@
 """Controlled strategy context exposing current facts and a frozen portfolio view."""
 
+from collections.abc import Callable
 from datetime import datetime
 from decimal import Decimal
+from uuid import UUID
 
 from quantos.backtest.clock import BacktestClock
 from quantos.backtest.collector import BacktestOutputCollector
@@ -18,9 +20,11 @@ from quantos.backtest.indicators import IndicatorService
 from quantos.backtest.models import (
     BacktestConfig,
     BacktestDatasetProvenance,
+    BacktestOrderRecord,
     BacktestPortfolioSnapshot,
     BacktestPositionSnapshot,
 )
+from quantos.backtest.orders import BacktestOrders
 from quantos.core.models import Bar, Instrument, OrderIntent, Signal, StrategyVersion
 from quantos.data.snapshot import InstrumentKey
 from quantos.strategy.runtime.exceptions import StrategyCapabilityError
@@ -44,6 +48,9 @@ class BacktestContext:
         supports_indicators: bool = True,
         emits_signals: bool = True,
         emits_order_intents: bool = True,
+        pending_orders_provider: (
+            Callable[[], tuple[BacktestOrderRecord, ...]] | None
+        ) = None,
     ) -> None:
         self._clock = clock
         self._config = config
@@ -71,6 +78,23 @@ class BacktestContext:
         )
         self._history = BacktestHistory(buffer, clock, self._require_history_phase)
         self._indicators = IndicatorService(self._history)
+        self._orders = BacktestOrders(
+            pending_orders_provider or (lambda: ()),
+            self._require_orders_phase,
+        )
+
+    @property
+    def strategy_id(self) -> UUID:
+        return self._strategy_version.strategy_id
+
+    @property
+    def strategy_version(self) -> str:
+        return self._strategy_version.version
+
+    @property
+    def orders(self) -> BacktestOrders:
+        self._require_orders_phase()
+        return self._orders
 
     @property
     def history(self) -> BacktestHistory:
@@ -197,6 +221,12 @@ class BacktestContext:
         if self._phase != "bar":
             raise BacktestContextPhaseError(
                 "History and indicators may be accessed only during on_bar."
+            )
+
+    def _require_orders_phase(self) -> None:
+        if self._phase != "bar":
+            raise BacktestContextPhaseError(
+                "Pending orders may be accessed only during on_bar."
             )
 
     def _require_current_time(self) -> datetime:

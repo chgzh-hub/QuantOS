@@ -67,6 +67,7 @@ from quantos.backtest.models import (
     BacktestTraceEntry,
     BacktestTradeRecord,
 )
+from quantos.backtest.orders import BacktestOrders, BacktestOrderView
 from quantos.backtest.performance_models import (
     ANALYTICS_VERSION,
     EQUITY_CURVE_SCHEMA_VERSION,
@@ -96,7 +97,10 @@ from quantos.backtest.persistence import (
 )
 from quantos.backtest.portfolio import CashLedger, PortfolioAccounting
 from quantos.backtest.risk import BacktestRiskEvaluation, BacktestRiskGate
-from quantos.backtest.service import BacktestService
+from quantos.backtest.service import (
+    BacktestService,
+    GovernedBacktestExecution,
+)
 from quantos.backtest.strategy import BacktestStrategy
 
 __all__ = [
@@ -133,6 +137,8 @@ __all__ = [
     "BacktestMetrics",
     "BacktestMetricsRepository",
     "BacktestOrderRecord",
+    "BacktestOrders",
+    "BacktestOrderView",
     "BacktestPortfolioSnapshot",
     "BacktestPersistenceConflictError",
     "BacktestPersistenceError",
@@ -163,6 +169,7 @@ __all__ = [
     "EquityPoint",
     "ExecutionOutcome",
     "ExecutionSimulator",
+    "GovernedBacktestExecution",
     "HistoryBuffer",
     "IndicatorError",
     "IndicatorResult",

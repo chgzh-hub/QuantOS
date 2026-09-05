@@ -4,7 +4,11 @@ from dataclasses import dataclass
 from uuid import UUID, uuid4
 
 from quantos.backtest.data_feed import validate_config_scope
-from quantos.backtest.engine import BacktestEngine, validate_strategy_version
+from quantos.backtest.engine import (
+    BacktestEngine,
+    BacktestExecution,
+    validate_strategy_version,
+)
 from quantos.backtest.exceptions import BacktestSnapshotError, BacktestStrategyError
 from quantos.backtest.hashing import compute_backtest_input_hash
 from quantos.backtest.models import BacktestConfig, BacktestRunInput, BacktestRunResult
@@ -22,6 +26,15 @@ from quantos.persistence.repositories import (
     StrategyVersionRepository,
 )
 from quantos.strategy.runtime import CreatedStrategyRuntime, StrategyRuntimeFactory
+
+
+@dataclass(frozen=True, slots=True)
+class GovernedBacktestExecution:
+    """Execution facts produced only through the governed application boundary."""
+
+    run_input: BacktestRunInput
+    strategy_version: StrategyVersion
+    execution: BacktestExecution
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,13 +84,28 @@ class BacktestService:
         dataset_snapshot_id: UUID,
         config: BacktestConfig,
     ) -> BacktestRunResult:
+        governed = await self.execute_strategy_version(
+            strategy_version_id=strategy_version_id,
+            dataset_snapshot_id=dataset_snapshot_id,
+            config=config,
+        )
+        return governed.execution.result
+
+    async def execute_strategy_version(
+        self,
+        *,
+        strategy_version_id: UUID,
+        dataset_snapshot_id: UUID,
+        config: BacktestConfig,
+    ) -> GovernedBacktestExecution:
+        """Expose persistence facts without accepting a caller-owned Strategy."""
         prepared = await self._prepare(
             strategy_version_id=strategy_version_id,
             dataset_snapshot_id=dataset_snapshot_id,
             config=config,
         )
         provider = SnapshotDataProvider(dataset_snapshot_id, self._snapshot_store)
-        return await BacktestEngine(provider).run(
+        execution = await BacktestEngine(provider).execute(
             run_input=prepared.run_input,
             snapshot=prepared.snapshot,
             strategy_version=prepared.version,
@@ -86,6 +114,11 @@ class BacktestService:
             minimum_history_bars=(
                 prepared.runtime.history_requirement.minimum_history_bars
             ),
+        )
+        return GovernedBacktestExecution(
+            run_input=prepared.run_input,
+            strategy_version=prepared.version,
+            execution=execution,
         )
 
     async def _prepare(

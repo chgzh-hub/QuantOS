@@ -360,3 +360,20 @@ canonical runtime-parameter hash are part of backtest input identity.
 
 Strategy runtime code must not use uncontrolled global randomness. Any future
 random behavior must use an explicit seed included in reproducible run inputs.
+
+## 27. Strategy Research Safety
+
+Every research strategy must be evaluated against an explicit benchmark under
+the same immutable DatasetSnapshot and BacktestConfig. Benchmark calculations
+must use the normal BacktestEngine, risk, execution, and accounting path rather
+than shortcut return formulas.
+
+Research strategies must use governed runtime registration and fully typed
+StrategySpecification parameters. Research results must be reported together
+with benchmark results and material simulation limitations, and must never
+automatically approve or otherwise promote a Strategy governance status.
+
+Do not introduce parameter optimization or repeated search over the same dataset
+without an explicitly authorized anti-overfitting design. Research conclusions
+must remain human interpretations of auditable facts, not automated investment
+claims or promises.

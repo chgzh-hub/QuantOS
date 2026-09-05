@@ -1,0 +1,40 @@
+# Research benchmark only; not investment advice or an approved strategy.
+strategy:
+  code: buy_and_hold_benchmark
+  name: Buy and Hold Mechanism Benchmark
+  version: 1.0.0
+
+hypothesis: >-
+  A fixed-quantity first-entry-and-hold run provides a transparent mechanism
+  benchmark under the same simulation assumptions.
+
+universe:
+  asset_types: [ETF]
+  symbols: [TEST_A]
+
+frequency:
+  bar: 1d
+
+runtime:
+  runtime_id: buy_and_hold_benchmark
+  runtime_version: 1.0.0
+  parameter_schema_version: 1
+
+parameters:
+  - name: quantity
+    parameter_type: DECIMAL
+    value: "1"
+    minimum: "0"
+
+entry_rules:
+  - rule_id: first_tradable_bar
+    description: Emit one fixed-quantity BUY Intent on first evaluation.
+exit_rules:
+  - rule_id: hold_to_end
+    description: Do not emit an automatic SELL Intent.
+position_rules:
+  - rule_id: fixed_quantity_long_only
+    description: Use the declared quantity with no leverage or shorting.
+risk_requirements:
+  - requirement_id: normal_backtest_risk
+    description: Use the standard BacktestRiskGate without bypass.
