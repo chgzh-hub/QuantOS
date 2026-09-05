@@ -47,6 +47,9 @@ SECOND_BAR_TIME = datetime(2026, 1, 6, 2, tzinfo=timezone.utc)
 SPEC_HASH = "1" * 64
 CODE_HASH = "2" * 64
 GIT_COMMIT = "3" * 40
+RUNTIME_ID = "synthetic_test_runtime"
+RUNTIME_VERSION = "1.0.0"
+RUNTIME_PARAMETER_HASH = "7" * 64
 
 
 def make_bar(
@@ -119,6 +122,9 @@ def make_run_input(
         "strategy_spec_hash": version.spec_hash,
         "strategy_code_hash": version.code_hash,
         "git_commit": version.git_commit,
+        "runtime_id": RUNTIME_ID,
+        "runtime_version": RUNTIME_VERSION,
+        "runtime_parameter_hash": RUNTIME_PARAMETER_HASH,
         "dataset_snapshot_id": snapshot.snapshot_id,
         "dataset_snapshot_hash": snapshot.snapshot_hash,
         "config": config,
@@ -127,6 +133,9 @@ def make_run_input(
             strategy_spec_hash=version.spec_hash,
             strategy_code_hash=version.code_hash,
             git_commit=version.git_commit,
+            runtime_id=RUNTIME_ID,
+            runtime_version=RUNTIME_VERSION,
+            runtime_parameter_hash=RUNTIME_PARAMETER_HASH,
             dataset_snapshot_id=snapshot.snapshot_id,
             dataset_snapshot_hash=snapshot.snapshot_hash,
             config=config,

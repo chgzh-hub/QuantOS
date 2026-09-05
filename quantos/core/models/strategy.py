@@ -17,6 +17,7 @@ from quantos.core.correlation import new_correlation_id
 from quantos.core.enums import (
     AssetType,
     StrategyApprovalAction,
+    StrategyParameterType,
     StrategyStatus,
     Timeframe,
 )
@@ -25,6 +26,15 @@ from quantos.core.time import utc_now
 from quantos.core.types import NonEmptyStr, UtcDateTime
 
 StrategyCode = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=1,
+        max_length=128,
+        pattern=r"^[a-z][a-z0-9_]*$",
+    ),
+]
+ParameterName = Annotated[
     str,
     StringConstraints(
         strip_whitespace=True,
@@ -72,16 +82,21 @@ class FrequencySpec(DomainModel):
 
 
 class ParameterSpec(DomainModel):
-    """One controlled parameter declaration."""
+    """One controlled, non-executable strategy parameter declaration."""
 
-    name: NonEmptyStr
+    name: ParameterName
+    parameter_type: StrategyParameterType | None = None
     value: str | int | bool | Decimal
+    minimum: Decimal | None = None
+    maximum: Decimal | None = None
     description: str | None = None
 
     @field_validator("value", mode="before")
     @classmethod
     def restore_decimal(cls, value: object) -> object:
-        """Restore only the explicit decimal representation used in JSONB."""
+        """Restore exact Decimal JSONB values and reject float provenance."""
+        if isinstance(value, float):
+            raise ValueError("Strategy parameter values must never use float")
         if (
             isinstance(value, dict)
             and value.get("type") == "decimal"
@@ -89,6 +104,50 @@ class ParameterSpec(DomainModel):
         ):
             return Decimal(value["value"])
         return value
+
+    @model_validator(mode="after")
+    def validate_declared_type_and_constraints(self) -> Self:
+        """Validate the declared scalar type and specification constraints."""
+        if self.minimum is not None and self.maximum is not None:
+            if self.minimum > self.maximum:
+                raise ValueError("parameter minimum must not exceed maximum")
+        if self.parameter_type is None:
+            if self.minimum is not None or self.maximum is not None:
+                raise ValueError("parameter constraints require an explicit type")
+            return self
+        numeric: Decimal | None
+        if self.parameter_type is StrategyParameterType.INTEGER:
+            if type(self.value) is not int:
+                raise ValueError("INTEGER parameter value must be an integer")
+            numeric = Decimal(self.value)
+        elif self.parameter_type is StrategyParameterType.DECIMAL:
+            if not isinstance(self.value, (str, Decimal)) or isinstance(
+                self.value, bool
+            ):
+                raise ValueError("DECIMAL parameter value must be Decimal or string")
+            try:
+                numeric = Decimal(self.value)
+            except Exception as error:
+                raise ValueError("DECIMAL parameter value is invalid") from error
+            if not numeric.is_finite():
+                raise ValueError("DECIMAL parameter value must be finite")
+        elif self.parameter_type is StrategyParameterType.BOOLEAN:
+            if type(self.value) is not bool:
+                raise ValueError("BOOLEAN parameter value must be boolean")
+            numeric = None
+        else:
+            if type(self.value) is not str:
+                raise ValueError("STRING parameter value must be a string")
+            numeric = None
+        if numeric is None:
+            if self.minimum is not None or self.maximum is not None:
+                raise ValueError("Only numeric parameters support minimum/maximum")
+            return self
+        if self.minimum is not None and numeric < self.minimum:
+            raise ValueError("parameter value is below its declared minimum")
+        if self.maximum is not None and numeric > self.maximum:
+            raise ValueError("parameter value exceeds its declared maximum")
+        return self
 
     @field_serializer("value", when_used="json")
     def serialize_value(self, value: str | int | bool | Decimal) -> object:
@@ -119,6 +178,14 @@ class RiskRequirementSpec(DomainModel):
     description: NonEmptyStr
 
 
+class StrategyRuntimeSpec(DomainModel):
+    """Non-executable binding to one explicitly registered trusted runtime."""
+
+    runtime_id: StrategyCode
+    runtime_version: SemanticVersion
+    parameter_schema_version: int = Field(ge=1)
+
+
 class StrategySpecification(DomainModel):
     """Typed strategy description that contains no executable strategy logic."""
 
@@ -128,12 +195,20 @@ class StrategySpecification(DomainModel):
     hypothesis: NonEmptyStr
     universe: UniverseSpec
     frequency: FrequencySpec
+    runtime: StrategyRuntimeSpec | None = None
     parameters: tuple[ParameterSpec, ...] = ()
     entry_rules: tuple[RuleSpec, ...] = ()
     exit_rules: tuple[RuleSpec, ...] = ()
     position_rules: tuple[PositionSpec, ...] = ()
     risk_requirements: tuple[RiskRequirementSpec, ...] = ()
     created_at: UtcDateTime = Field(default_factory=utc_now)
+
+    @model_validator(mode="after")
+    def validate_parameter_names(self) -> Self:
+        names = tuple(parameter.name for parameter in self.parameters)
+        if len(set(names)) != len(names):
+            raise ValueError("Strategy parameter names must be unique")
+        return self
 
 
 class StrategyVersion(DomainModel):

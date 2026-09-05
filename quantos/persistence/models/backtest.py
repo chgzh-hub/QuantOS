@@ -36,6 +36,22 @@ class BacktestRunORM(Base):
         ),
         CheckConstraint("char_length(git_commit) = 40", name="ck_bt_runs_git_commit"),
         CheckConstraint(
+            "input_hash_version >= 1",
+            name="ck_bt_runs_input_hash_version",
+        ),
+        CheckConstraint(
+            "(input_hash_version = 1 AND runtime_id IS NULL AND "
+            "runtime_version IS NULL AND runtime_parameter_hash IS NULL) OR "
+            "(input_hash_version >= 2 AND runtime_id IS NOT NULL AND "
+            "runtime_version IS NOT NULL AND runtime_parameter_hash IS NOT NULL)",
+            name="ck_bt_runs_runtime_provenance",
+        ),
+        CheckConstraint(
+            "runtime_parameter_hash IS NULL OR "
+            "char_length(runtime_parameter_hash) = 64",
+            name="ck_bt_runs_runtime_parameter_hash",
+        ),
+        CheckConstraint(
             "char_length(dataset_snapshot_hash) = 64",
             name="ck_bt_runs_snapshot_hash",
         ),
@@ -64,6 +80,12 @@ class BacktestRunORM(Base):
     strategy_spec_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     strategy_code_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     git_commit: Mapped[str] = mapped_column(String(40), nullable=False)
+    input_hash_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=2
+    )
+    runtime_id: Mapped[str | None] = mapped_column(String(128))
+    runtime_version: Mapped[str | None] = mapped_column(String(32))
+    runtime_parameter_hash: Mapped[str | None] = mapped_column(String(64))
     dataset_snapshot_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
     dataset_snapshot_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     config_hash: Mapped[str] = mapped_column(String(64), nullable=False)

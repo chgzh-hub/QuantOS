@@ -56,6 +56,7 @@ from quantos.backtest.indicators import (
     simple_returns,
 )
 from quantos.backtest.models import (
+    BACKTEST_INPUT_HASH_VERSION,
     BacktestConfig,
     BacktestDatasetProvenance,
     BacktestOrderRecord,
@@ -100,6 +101,7 @@ from quantos.backtest.strategy import BacktestStrategy
 
 __all__ = [
     "ANALYTICS_VERSION",
+    "BACKTEST_INPUT_HASH_VERSION",
     "INDICATOR_VERSION",
     "EQUITY_CURVE_SCHEMA_VERSION",
     "BacktestAccountingError",

@@ -15,7 +15,12 @@ from quantos.core.enums import (
 )
 from quantos.core.models import Order, Trade
 from quantos.core.models.base import DomainModel
-from quantos.core.models.strategy import GitCommitHex, Sha256Hex
+from quantos.core.models.strategy import (
+    GitCommitHex,
+    SemanticVersion,
+    Sha256Hex,
+    StrategyCode,
+)
 from quantos.core.time import utc_now
 from quantos.core.types import (
     NonEmptyStr,
@@ -23,6 +28,8 @@ from quantos.core.types import (
     PositiveDecimal,
     UtcDateTime,
 )
+
+BACKTEST_INPUT_HASH_VERSION: Literal[2] = 2
 
 
 class BacktestConfig(DomainModel):
@@ -167,6 +174,10 @@ class BacktestRunInput(DomainModel):
     strategy_spec_hash: Sha256Hex
     strategy_code_hash: Sha256Hex
     git_commit: GitCommitHex
+    input_hash_version: Literal[2] = BACKTEST_INPUT_HASH_VERSION
+    runtime_id: StrategyCode
+    runtime_version: SemanticVersion
+    runtime_parameter_hash: Sha256Hex
     dataset_snapshot_id: UUID
     dataset_snapshot_hash: Sha256Hex
     config: BacktestConfig
@@ -182,6 +193,9 @@ class BacktestRunInput(DomainModel):
             strategy_spec_hash=self.strategy_spec_hash,
             strategy_code_hash=self.strategy_code_hash,
             git_commit=self.git_commit,
+            runtime_id=self.runtime_id,
+            runtime_version=self.runtime_version,
+            runtime_parameter_hash=self.runtime_parameter_hash,
             dataset_snapshot_id=self.dataset_snapshot_id,
             dataset_snapshot_hash=self.dataset_snapshot_hash,
             config=self.config,

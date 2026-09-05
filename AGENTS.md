@@ -341,3 +341,22 @@ bar-close batch semantics. Warmup data may populate history only and must not
 generate callbacks, orders, trades, portfolio changes, or performance
 observations. Indicators must use only visible HistoryBuffer data. Insufficient
 indicator history must be explicit and must not silently shorten the window.
+
+## 26. Strategy Runtime Safety
+
+Strategy runtime code must be registered explicitly. Do not use `eval`, `exec`,
+arbitrary dynamic imports, entry-point discovery, or plugin-directory scanning.
+The registry contains trusted application code and is not a Python sandbox.
+
+Runtime parameters must be fully declared, strictly typed, validated, and
+reproducibly canonicalized. Missing, extra, invalid, or credential-like
+parameters must fail closed. Do not accept passwords, tokens, secrets, API keys,
+private keys, or authorization values as strategy parameters.
+
+Governed backtests must resolve StrategyVersion and StrategySpecification through
+the StrategyRuntimeFactory. Every run must receive a fresh strategy instance;
+mutable strategy state must never be shared across runs. Runtime version and the
+canonical runtime-parameter hash are part of backtest input identity.
+
+Strategy runtime code must not use uncontrolled global randomness. Any future
+random behavior must use an explicit seed included in reproducible run inputs.

@@ -77,6 +77,14 @@ def persisted_run() -> PersistedBacktestRun:
     )
 
 
+def test_input_hash_v2_requires_runtime_provenance() -> None:
+    payload = persisted_run().model_dump()
+    payload["input_hash_version"] = 2
+
+    with pytest.raises(ValidationError, match="runtime provenance"):
+        PersistedBacktestRun.model_validate(payload)
+
+
 def metrics() -> BacktestMetrics:
     value = curve()
     result = BacktestRunResult(

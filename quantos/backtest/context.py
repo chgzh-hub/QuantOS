@@ -23,6 +23,7 @@ from quantos.backtest.models import (
 )
 from quantos.core.models import Bar, Instrument, OrderIntent, Signal, StrategyVersion
 from quantos.data.snapshot import InstrumentKey
+from quantos.strategy.runtime.exceptions import StrategyCapabilityError
 
 
 class BacktestContext:
@@ -39,6 +40,10 @@ class BacktestContext:
         collector: BacktestOutputCollector,
         portfolio_snapshot: BacktestPortfolioSnapshot,
         history_buffer: HistoryBuffer | None = None,
+        supports_history: bool = True,
+        supports_indicators: bool = True,
+        emits_signals: bool = True,
+        emits_order_intents: bool = True,
     ) -> None:
         self._clock = clock
         self._config = config
@@ -53,6 +58,10 @@ class BacktestContext:
         self._instrument: Instrument | None = None
         self._portfolio_snapshot = portfolio_snapshot
         self._phase = "starting"
+        self._supports_history = supports_history
+        self._supports_indicators = supports_indicators
+        self._emits_signals = emits_signals
+        self._emits_order_intents = emits_order_intents
         buffer = history_buffer or HistoryBuffer(
             tuple(
                 InstrumentKey(symbol=instrument.symbol, exchange=instrument.exchange)
@@ -65,11 +74,19 @@ class BacktestContext:
 
     @property
     def history(self) -> BacktestHistory:
+        if not self._supports_history:
+            raise StrategyCapabilityError(
+                "This runtime did not declare history capability."
+            )
         self._require_history_phase()
         return self._history
 
     @property
     def indicators(self) -> IndicatorService:
+        if not self._supports_indicators:
+            raise StrategyCapabilityError(
+                "This runtime did not declare indicator capability."
+            )
         self._require_history_phase()
         return self._indicators
 
@@ -107,6 +124,10 @@ class BacktestContext:
         return self._portfolio_snapshot.get_position(symbol, exchange)
 
     def emit_signal(self, signal: Signal) -> None:
+        if not self._emits_signals:
+            raise StrategyCapabilityError(
+                "This runtime did not declare signal emission capability."
+            )
         self._require_emission_phase()
         current = self._require_current_time()
         if signal.timestamp != current:
@@ -124,6 +145,10 @@ class BacktestContext:
         self._collector.add_signal(signal)
 
     def emit_order_intent(self, intent: OrderIntent) -> None:
+        if not self._emits_order_intents:
+            raise StrategyCapabilityError(
+                "This runtime did not declare OrderIntent emission capability."
+            )
         self._require_emission_phase()
         current = self._require_current_time()
         if intent.created_at != current:

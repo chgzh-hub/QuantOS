@@ -16,7 +16,28 @@ universe:
 frequency:
   bar: 1d
 
-parameters: []
+runtime:
+  runtime_id: example_counting_runtime
+  runtime_version: 1.0.0
+  parameter_schema_version: 1
+
+parameters:
+  - name: counter_limit
+    parameter_type: INTEGER
+    value: 3
+    minimum: 1
+    maximum: 100
+  - name: decimal_value
+    parameter_type: DECIMAL
+    value: "0.25"
+    minimum: "0"
+    maximum: "1"
+  - name: enabled
+    parameter_type: BOOLEAN
+    value: true
+  - name: label
+    parameter_type: STRING
+    value: demonstration-only
 entry_rules: []
 exit_rules: []
 position_rules: []

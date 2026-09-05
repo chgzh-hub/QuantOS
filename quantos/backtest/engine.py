@@ -30,13 +30,17 @@ from quantos.backtest.models import (
 from quantos.backtest.performance_models import EquityPoint, RealizedPnLEvent
 from quantos.backtest.portfolio import PortfolioAccounting
 from quantos.backtest.risk import BacktestRiskGate
-from quantos.backtest.strategy import BacktestStrategy
+from quantos.backtest.strategy import (
+    BacktestStrategy,
+    BacktestStrategyCapabilities,
+)
 from quantos.core.enums import BacktestRunStatus, OrderStatus, StrategyStatus
 from quantos.core.models import OrderIntent, RiskDecision, Signal, StrategyVersion
 from quantos.core.time import utc_now
 from quantos.data.calendar import TradingSession
 from quantos.data.provider import DataProvider
 from quantos.data.snapshot import DatasetSnapshot
+from quantos.strategy.runtime.exceptions import StrategyHistoryRequirementError
 
 _LOGGER = structlog.get_logger(__name__)
 _RUNNABLE_STATUSES = frozenset(
@@ -81,12 +85,16 @@ class BacktestEngine:
         snapshot: DatasetSnapshot,
         strategy_version: StrategyVersion,
         strategy: BacktestStrategy,
+        capabilities: BacktestStrategyCapabilities | None = None,
+        minimum_history_bars: int = 0,
     ) -> BacktestRunResult:
         execution = await self.execute(
             run_input=run_input,
             snapshot=snapshot,
             strategy_version=strategy_version,
             strategy=strategy,
+            capabilities=capabilities,
+            minimum_history_bars=minimum_history_bars,
         )
         return execution.result
 
@@ -97,6 +105,8 @@ class BacktestEngine:
         snapshot: DatasetSnapshot,
         strategy_version: StrategyVersion,
         strategy: BacktestStrategy,
+        capabilities: BacktestStrategyCapabilities | None = None,
+        minimum_history_bars: int = 0,
     ) -> BacktestExecution:
         validate_strategy_version(strategy_version)
         validate_run_input(run_input, snapshot, strategy_version)
@@ -138,6 +148,12 @@ class BacktestEngine:
                 callback="execution",
                 error=error,
             )
+        _validate_history_requirement(
+            history_buffer,
+            snapshot,
+            cutoff=run_input.config.start,
+            minimum_history_bars=minimum_history_bars,
+        )
         context = BacktestContext(
             clock=clock,
             config=run_input.config,
@@ -147,6 +163,18 @@ class BacktestEngine:
             collector=collector,
             portfolio_snapshot=portfolio.snapshot(),
             history_buffer=history_buffer,
+            supports_history=(
+                True if capabilities is None else capabilities.supports_history
+            ),
+            supports_indicators=(
+                True if capabilities is None else capabilities.supports_indicators
+            ),
+            emits_signals=(
+                True if capabilities is None else capabilities.emits_signals
+            ),
+            emits_order_intents=(
+                True if capabilities is None else capabilities.emits_order_intents
+            ),
         )
         instruments = {
             (item.symbol, item.exchange): item for item in prepared.instruments
@@ -283,7 +311,6 @@ class BacktestEngine:
             )
 
         result_hash = compute_backtest_result_hash(
-            input_hash=run_input.input_hash,
             signals=collector.signals,
             order_intents=collector.order_intents,
             risk_decisions=collector.risk_decisions,
@@ -421,6 +448,34 @@ class BacktestEngine:
         )
 
 
+def _validate_history_requirement(
+    history_buffer: HistoryBuffer,
+    snapshot: DatasetSnapshot,
+    *,
+    cutoff: datetime,
+    minimum_history_bars: int,
+) -> None:
+    if (
+        isinstance(minimum_history_bars, bool)
+        or not isinstance(minimum_history_bars, int)
+        or minimum_history_bars < 0
+    ):
+        raise StrategyHistoryRequirementError(
+            "Minimum history bars must be a non-negative integer."
+        )
+    for instrument in snapshot.scope.instruments:
+        available = history_buffer.count(
+            instrument,
+            cutoff=cutoff,
+            include_current=False,
+            timeframe=snapshot.scope.timeframe,
+        )
+        if available < minimum_history_bars:
+            raise StrategyHistoryRequirementError(
+                "Dataset Snapshot does not satisfy the runtime history requirement."
+            )
+
+
 def validate_strategy_version(version: StrategyVersion) -> None:
     if version.status not in _RUNNABLE_STATUSES:
         raise BacktestStrategyError(
@@ -463,6 +518,9 @@ def validate_run_input(
         strategy_spec_hash=version.spec_hash,
         strategy_code_hash=version.code_hash,
         git_commit=version.git_commit,
+        runtime_id=run_input.runtime_id,
+        runtime_version=run_input.runtime_version,
+        runtime_parameter_hash=run_input.runtime_parameter_hash,
         dataset_snapshot_id=snapshot.snapshot_id,
         dataset_snapshot_hash=snapshot.snapshot_hash,
         config=run_input.config,

@@ -10,7 +10,12 @@ from pydantic import Field, field_validator, model_validator
 
 from quantos.core.enums import BacktestRunStatus
 from quantos.core.models.base import DomainModel
-from quantos.core.models.strategy import GitCommitHex, Sha256Hex
+from quantos.core.models.strategy import (
+    GitCommitHex,
+    SemanticVersion,
+    Sha256Hex,
+    StrategyCode,
+)
 from quantos.core.time import utc_now
 from quantos.core.types import (
     NonEmptyStr,
@@ -173,6 +178,10 @@ class PersistedBacktestRun(DomainModel):
     strategy_spec_hash: Sha256Hex
     strategy_code_hash: Sha256Hex
     git_commit: GitCommitHex
+    input_hash_version: int = Field(default=1, ge=1)
+    runtime_id: StrategyCode | None = None
+    runtime_version: SemanticVersion | None = None
+    runtime_parameter_hash: Sha256Hex | None = None
     dataset_snapshot_id: UUID
     dataset_snapshot_hash: Sha256Hex
     config_hash: Sha256Hex
@@ -189,6 +198,19 @@ class PersistedBacktestRun(DomainModel):
 
     @model_validator(mode="after")
     def validate_terminal_result(self) -> Self:
+        runtime_values = (
+            self.runtime_id,
+            self.runtime_version,
+            self.runtime_parameter_hash,
+        )
+        if any(value is None for value in runtime_values) and any(
+            value is not None for value in runtime_values
+        ):
+            raise ValueError("Runtime provenance fields must be set together")
+        if self.input_hash_version >= 2 and any(
+            value is None for value in runtime_values
+        ):
+            raise ValueError("Input hash version 2 requires runtime provenance")
         has_error = self.error_code is not None or self.safe_error_message is not None
         if (self.error_code is None) != (self.safe_error_message is None):
             raise ValueError("Run error fields must be set together")

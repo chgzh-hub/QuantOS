@@ -19,6 +19,9 @@ from tests.unit.backtest.helpers import (
     CODE_HASH,
     END,
     GIT_COMMIT,
+    RUNTIME_ID,
+    RUNTIME_PARAMETER_HASH,
+    RUNTIME_VERSION,
     SPEC_HASH,
     START,
     make_config,
@@ -73,6 +76,9 @@ def run_input(**changes: object) -> BacktestRunInput:
         "strategy_spec_hash": SPEC_HASH,
         "strategy_code_hash": CODE_HASH,
         "git_commit": GIT_COMMIT,
+        "runtime_id": RUNTIME_ID,
+        "runtime_version": RUNTIME_VERSION,
+        "runtime_parameter_hash": RUNTIME_PARAMETER_HASH,
         "dataset_snapshot_id": snapshot_id,
         "dataset_snapshot_hash": "4" * 64,
         "config": config,
@@ -82,6 +88,9 @@ def run_input(**changes: object) -> BacktestRunInput:
     spec_hash = cast(str, values["strategy_spec_hash"])
     code_hash = cast(str, values["strategy_code_hash"])
     git_commit = cast(str, values["git_commit"])
+    runtime_id = cast(str, values["runtime_id"])
+    runtime_version = cast(str, values["runtime_version"])
+    runtime_parameter_hash = cast(str, values["runtime_parameter_hash"])
     dataset_id = cast(UUID, values["dataset_snapshot_id"])
     dataset_hash = cast(str, values["dataset_snapshot_hash"])
     config_value = cast(BacktestConfig, values["config"])
@@ -90,6 +99,9 @@ def run_input(**changes: object) -> BacktestRunInput:
         strategy_spec_hash=spec_hash,
         strategy_code_hash=code_hash,
         git_commit=git_commit,
+        runtime_id=runtime_id,
+        runtime_version=runtime_version,
+        runtime_parameter_hash=runtime_parameter_hash,
         dataset_snapshot_id=dataset_id,
         dataset_snapshot_hash=dataset_hash,
         config=config_value,
@@ -126,3 +138,14 @@ def test_input_hash_changes_with_code_snapshot_or_config() -> None:
     assert run_input(strategy_code_hash="5" * 64).input_hash != base_hash
     assert run_input(dataset_snapshot_hash="6" * 64).input_hash != base_hash
     assert run_input(config=make_config(seed=9)).input_hash != base_hash
+
+
+def test_input_hash_changes_with_runtime_version() -> None:
+    assert run_input(runtime_version="1.0.1").input_hash != run_input().input_hash
+
+
+def test_input_hash_changes_with_runtime_parameters() -> None:
+    assert (
+        run_input(runtime_parameter_hash="8" * 64).input_hash
+        != run_input().input_hash
+    )

@@ -235,6 +235,19 @@ period return 与 simple returns；历史不足时显式 not ready，不缩短�
 
 详见 [Backtest History 与 Indicators 文档](docs/backtest-history-indicators.md)。
 
+## Strategy Runtime 与参数绑定
+
+M0-21 增加显式注册、版本固定的 Strategy Runtime。正式回测入口从已归档的
+StrategyVersion 与 StrategySpecification 解析 Runtime，执行严格类型的参数绑定，
+并为每次运行创建全新的策略实例。Runtime 版本与规范化参数哈希纳入回测输入身份。
+
+当前不加载第三方策略代码，不使用 `eval`、`exec`、动态导入或插件扫描；Runtime
+Registry 仅管理随应用发布并经过审查的可信代码，它不是 Python 安全沙箱。当前仍无
+真实投资策略、参数优化、模拟盘、实盘、Broker 或新增 HTTP API。
+
+示例规范见 `strategy_specs/example_strategy.yaml`，详细边界见
+[Strategy Runtime 文档](docs/strategy-runtime.md)。
+
 ## 质量检查
 
 运行测试：
@@ -294,7 +307,8 @@ M0-16 ✅
 M0-17 ✅
 M0-18 ✅
 M0-19 ✅
-M0-20 当前阶段
+M0-20 ✅
+M0-21 当前阶段
 ```
 
 本项目不承诺或宣传任何投资收益。

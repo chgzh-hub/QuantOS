@@ -167,6 +167,15 @@ class StrategyStatus(StrEnum):
     ARCHIVED = "archived"
 
 
+class StrategyParameterType(StrEnum):
+    """Safe scalar types allowed in governed strategy specifications."""
+
+    INTEGER = "integer"
+    DECIMAL = "decimal"
+    BOOLEAN = "boolean"
+    STRING = "string"
+
+
 class BacktestRunStatus(StrEnum):
     """Lifecycle facts for one synchronous or future queued backtest run."""
 

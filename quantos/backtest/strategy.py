@@ -6,6 +6,15 @@ from quantos.backtest.context import BacktestContext
 from quantos.core.models import Bar
 
 
+class BacktestStrategyCapabilities(Protocol):
+    """Structural capability contract supplied by a governed runtime."""
+
+    supports_history: bool
+    supports_indicators: bool
+    emits_signals: bool
+    emits_order_intents: bool
+
+
 class BacktestStrategy(Protocol):
     """Strategy lifecycle without data-provider, broker, or persistence access."""
 

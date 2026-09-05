@@ -6,6 +6,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from quantos.backtest.models import (
+    BACKTEST_INPUT_HASH_VERSION,
     BacktestConfig,
     BacktestOrderRecord,
     BacktestPortfolioSnapshot,
@@ -41,16 +42,23 @@ def compute_backtest_input_hash(
     strategy_spec_hash: str,
     strategy_code_hash: str,
     git_commit: str,
+    runtime_id: str,
+    runtime_version: str,
+    runtime_parameter_hash: str,
     dataset_snapshot_id: UUID,
     dataset_snapshot_hash: str,
     config: BacktestConfig,
 ) -> str:
     """Hash authoritative provenance while excluding run identity and wall time."""
     payload = {
+        "input_hash_version": BACKTEST_INPUT_HASH_VERSION,
         "config": backtest_config_document(config),
         "dataset_snapshot_hash": dataset_snapshot_hash,
         "dataset_snapshot_id": str(dataset_snapshot_id),
         "git_commit": git_commit,
+        "runtime_id": runtime_id,
+        "runtime_parameter_hash": runtime_parameter_hash,
+        "runtime_version": runtime_version,
         "strategy_code_hash": strategy_code_hash,
         "strategy_spec_hash": strategy_spec_hash,
         "strategy_version_id": str(strategy_version_id),
@@ -158,7 +166,6 @@ def _portfolio_summary(snapshot: BacktestPortfolioSnapshot) -> dict[str, object]
 
 def compute_backtest_result_hash(
     *,
-    input_hash: str,
     signals: Sequence[Signal],
     order_intents: Sequence[OrderIntent],
     risk_decisions: Sequence[RiskDecision],
@@ -170,7 +177,6 @@ def compute_backtest_result_hash(
     """Hash semantic output while excluding random IDs and wall-clock timestamps."""
     payload = {
         "final_portfolio": _portfolio_summary(final_portfolio),
-        "input_hash": input_hash,
         "order_intents": [_intent_summary(item) for item in order_intents],
         "orders": [_order_summary(item) for item in orders],
         "processed_bars": processed_bars,
