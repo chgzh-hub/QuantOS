@@ -328,3 +328,16 @@ Backtest artifacts must be immutable and integrity-checked. Simulated Orders
 and Trades must never be written into production trading fact tables. Failed
 persistence must not leave orphaned Backtest artifacts or partial database
 metadata.
+
+## 25. Point-in-Time History Safety
+
+Strategy historical data access must be point-in-time and mediated by
+BacktestHistory. Strategy code must never query SnapshotDataProvider directly.
+At market time T, strategy code must not access Bars with timestamps greater
+than T.
+
+Bars sharing the same backtest timestamp are simultaneously visible under
+bar-close batch semantics. Warmup data may populate history only and must not
+generate callbacks, orders, trades, portfolio changes, or performance
+observations. Indicators must use only visible HistoryBuffer data. Insufficient
+indicator history must be explicit and must not silently shorten the window.

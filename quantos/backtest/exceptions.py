@@ -27,6 +27,22 @@ class BacktestLookaheadError(BacktestError):
     """A strategy attempted to emit a future or otherwise invalid fact."""
 
 
+class BacktestHistoryError(BacktestError):
+    """Point-in-time history is invalid or unavailable in this lifecycle phase."""
+
+
+class BacktestContextPhaseError(BacktestHistoryError):
+    """A strategy used callback-only context data outside ``on_bar``."""
+
+
+class IndicatorError(BacktestError):
+    """A deterministic point-in-time indicator request is invalid."""
+
+
+class InvalidIndicatorPeriodError(IndicatorError):
+    """An indicator period is not a positive integer."""
+
+
 class BacktestScopeError(BacktestError):
     """A requested instrument or data range escapes the frozen scope."""
 

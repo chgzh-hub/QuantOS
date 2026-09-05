@@ -6,12 +6,15 @@ from decimal import Decimal
 from quantos.backtest.clock import BacktestClock
 from quantos.backtest.collector import BacktestOutputCollector
 from quantos.backtest.exceptions import (
+    BacktestContextPhaseError,
     BacktestExecutionError,
     BacktestLookaheadError,
     BacktestScopeError,
     BacktestStrategyError,
     BacktestTimeError,
 )
+from quantos.backtest.history import BacktestHistory, HistoryBuffer
+from quantos.backtest.indicators import IndicatorService
 from quantos.backtest.models import (
     BacktestConfig,
     BacktestDatasetProvenance,
@@ -19,6 +22,7 @@ from quantos.backtest.models import (
     BacktestPositionSnapshot,
 )
 from quantos.core.models import Bar, Instrument, OrderIntent, Signal, StrategyVersion
+from quantos.data.snapshot import InstrumentKey
 
 
 class BacktestContext:
@@ -34,6 +38,7 @@ class BacktestContext:
         allowed_instruments: tuple[Instrument, ...],
         collector: BacktestOutputCollector,
         portfolio_snapshot: BacktestPortfolioSnapshot,
+        history_buffer: HistoryBuffer | None = None,
     ) -> None:
         self._clock = clock
         self._config = config
@@ -48,6 +53,25 @@ class BacktestContext:
         self._instrument: Instrument | None = None
         self._portfolio_snapshot = portfolio_snapshot
         self._phase = "starting"
+        buffer = history_buffer or HistoryBuffer(
+            tuple(
+                InstrumentKey(symbol=instrument.symbol, exchange=instrument.exchange)
+                for instrument in allowed_instruments
+            ),
+            config.timeframe,
+        )
+        self._history = BacktestHistory(buffer, clock, self._require_history_phase)
+        self._indicators = IndicatorService(self._history)
+
+    @property
+    def history(self) -> BacktestHistory:
+        self._require_history_phase()
+        return self._history
+
+    @property
+    def indicators(self) -> IndicatorService:
+        self._require_history_phase()
+        return self._indicators
 
     @property
     def current_time(self) -> datetime | None:
@@ -142,6 +166,12 @@ class BacktestContext:
         if self._phase != "bar":
             raise BacktestExecutionError(
                 "Signals and OrderIntents may be emitted only during on_bar."
+            )
+
+    def _require_history_phase(self) -> None:
+        if self._phase != "bar":
+            raise BacktestContextPhaseError(
+                "History and indicators may be accessed only during on_bar."
             )
 
     def _require_current_time(self) -> datetime:

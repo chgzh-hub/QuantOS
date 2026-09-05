@@ -21,6 +21,7 @@ from quantos.data.snapshot.exceptions import DatasetSnapshotError
 @dataclass(frozen=True, slots=True)
 class PreparedBacktestData:
     bars: tuple[Bar, ...]
+    warmup_bars: tuple[Bar, ...]
     instruments: tuple[Instrument, ...]
     provenance: BacktestDatasetProvenance
     trading_sessions: tuple[TradingSession, ...]
@@ -70,7 +71,7 @@ class BacktestDataFeed:
                 HistoricalBarsRequest(
                     symbols=tuple(sorted(grouped[exchange])),
                     exchange=exchange,
-                    start=config.start,
+                    start=snapshot.scope.start,
                     end=config.end,
                     timeframe=config.timeframe,
                     adjustment=config.adjustment,
@@ -89,7 +90,9 @@ class BacktestDataFeed:
             sorted(bars, key=lambda item: (item.timestamp, item.exchange, item.symbol))
         )
         self._validate_bars(ordered, snapshot, config)
-        if not ordered:
+        warmup_bars = tuple(bar for bar in ordered if bar.timestamp < config.start)
+        tradable_bars = tuple(bar for bar in ordered if bar.timestamp >= config.start)
+        if not tradable_bars:
             raise BacktestDataNotAvailableError(
                 "No Bars exist in the requested backtest subrange."
             )
@@ -100,7 +103,8 @@ class BacktestDataFeed:
             instrument_fingerprint=snapshot.instrument_fingerprint.fingerprint,
         )
         return PreparedBacktestData(
-            bars=ordered,
+            bars=tradable_bars,
+            warmup_bars=warmup_bars,
             instruments=tuple(
                 sorted(instruments, key=lambda item: (item.exchange, item.symbol))
             ),
@@ -124,7 +128,7 @@ class BacktestDataFeed:
         for bar in bars:
             if (bar.symbol, bar.exchange) not in allowed:
                 raise BacktestScopeError("A Bar is outside Dataset Snapshot scope.")
-            if not config.start <= bar.timestamp < config.end:
+            if not snapshot.scope.start <= bar.timestamp < config.end:
                 raise BacktestScopeError("A Bar is outside the configured time range.")
             if bar.timeframe is not config.timeframe:
                 raise BacktestScopeError(

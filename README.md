@@ -220,6 +220,21 @@ PostgreSQL 只保存 `backtest_runs`、`backtest_metrics` 与
 不具备 HTTP 回测 API、模拟盘、实盘或券商能力，也绝不代表或保证未来收益。
 详见 [Backtest Performance Results 文档](docs/backtest-performance-results.md)。
 
+## Point-in-Time History 与 Strategy Indicators
+
+M0-20 增加 Snapshot-bound 的只读 BacktestHistory。Strategy 只能按明确
+InstrumentKey 和 Bar-count lookback 读取 BacktestClock 当前时点以前的数据。
+
+相同 timestamp 的多证券 Bar 在 callback 前整批可见；T 时点产生的新 Intent
+仍只能在下一根 timestamp 大于 T 的 eligible Bar 成交。运行前 Snapshot 历史只
+进入 warmup history，不触发 callback、订单、成交、Portfolio 或 EquityPoint。
+
+当前提供 Decimal SMA、EMA、population rolling std、rolling high/low、
+period return 与 simple returns；历史不足时显式 not ready，不缩短窗口。
+当前仍无真实投资策略、参数优化、模拟盘、实盘、Broker 或新增 HTTP API。
+
+详见 [Backtest History 与 Indicators 文档](docs/backtest-history-indicators.md)。
+
 ## 质量检查
 
 运行测试：
@@ -278,7 +293,8 @@ M0-15 ✅
 M0-16 ✅
 M0-17 ✅
 M0-18 ✅
-M0-19 当前阶段
+M0-19 ✅
+M0-20 当前阶段
 ```
 
 本项目不承诺或宣传任何投资收益。

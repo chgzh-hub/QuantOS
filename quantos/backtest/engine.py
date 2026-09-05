@@ -18,6 +18,7 @@ from quantos.backtest.hashing import (
     compute_backtest_input_hash,
     compute_backtest_result_hash,
 )
+from quantos.backtest.history import HistoryBuffer, build_timestamp_batches
 from quantos.backtest.models import (
     BacktestOrderRecord,
     BacktestPortfolioSnapshot,
@@ -115,6 +116,28 @@ class BacktestEngine:
             strategy_version=strategy_version,
             instruments=prepared.instruments,
         )
+        processed_bars = 0
+        try:
+            history_buffer = HistoryBuffer(
+                snapshot.scope.instruments, run_input.config.timeframe
+            )
+            for warmup_batch in build_timestamp_batches(prepared.warmup_bars):
+                history_buffer.append_batch(
+                    warmup_batch,
+                    visible_at=run_input.config.start,
+                )
+            tradable_batches = build_timestamp_batches(prepared.bars)
+        except Exception as error:
+            return self._failed(
+                run_input,
+                started_at,
+                processed_bars,
+                collector,
+                simulator,
+                portfolio.snapshot(),
+                callback="execution",
+                error=error,
+            )
         context = BacktestContext(
             clock=clock,
             config=run_input.config,
@@ -123,12 +146,11 @@ class BacktestEngine:
             allowed_instruments=prepared.instruments,
             collector=collector,
             portfolio_snapshot=portfolio.snapshot(),
+            history_buffer=history_buffer,
         )
         instruments = {
             (item.symbol, item.exchange): item for item in prepared.instruments
         }
-        processed_bars = 0
-
         try:
             await strategy.on_start(context)
         except Exception as error:
@@ -143,85 +165,88 @@ class BacktestEngine:
                 error=error,
             )
 
-        for bar_index, bar in enumerate(prepared.bars):
+        for batch in tradable_batches:
             failure_stage = "execution"
             try:
-                clock.advance_to(bar.timestamp)
-                collector.record_bar(bar)
-                for pending in simulator.eligible_orders(bar):
-                    outcome = simulator.execute(pending, bar, portfolio.snapshot())
-                    if outcome.trade is None:
+                clock.advance_to(batch.timestamp)
+                for bar in batch.bars:
+                    collector.record_bar(bar)
+                for bar in batch.bars:
+                    for pending in simulator.eligible_orders(bar):
+                        outcome = simulator.execute(pending, bar, portfolio.snapshot())
+                        if outcome.trade is None:
+                            collector.record_event(
+                                "order_rejected", bar.symbol, bar.timestamp
+                            )
+                            continue
+                        realized_event = portfolio.apply_trade(
+                            outcome.trade.trade, exchange=outcome.trade.exchange
+                        )
+                        if realized_event is not None:
+                            collector.add_realized_pnl_event(realized_event)
                         collector.record_event(
-                            "order_rejected", bar.symbol, bar.timestamp
+                            "order_filled", bar.symbol, bar.timestamp
                         )
-                        continue
-                    realized_event = portfolio.apply_trade(
-                        outcome.trade.trade, exchange=outcome.trade.exchange
-                    )
-                    if realized_event is not None:
-                        collector.add_realized_pnl_event(realized_event)
-                    collector.record_event("order_filled", bar.symbol, bar.timestamp)
-                    collector.record_event("trade", bar.symbol, bar.timestamp)
+                        collector.record_event("trade", bar.symbol, bar.timestamp)
 
-                current_portfolio = portfolio.mark(bar)
-                collector.record_event("portfolio_mark", bar.symbol, bar.timestamp)
-                context._begin_bar(
-                    bar,
-                    instruments[(bar.symbol, bar.exchange)],
-                    current_portfolio,
-                )
-                checkpoint = collector.checkpoint()
-                first_new_intent = len(collector.order_intents)
-                failure_stage = "on_bar"
-                try:
-                    await strategy.on_bar(context, bar)
-                except Exception:
-                    collector.rollback(checkpoint)
-                    raise
-                failure_stage = "execution"
+                for bar in batch.bars:
+                    portfolio.mark(bar)
+                    collector.record_event("portfolio_mark", bar.symbol, bar.timestamp)
+                current_portfolio = portfolio.snapshot()
+                history_buffer.append_batch(batch, visible_at=batch.timestamp)
 
-                for intent in collector.order_intents[first_new_intent:]:
-                    evaluation = risk_gate.evaluate(
-                        intent,
-                        timestamp=bar.timestamp,
-                        portfolio=current_portfolio,
+                for bar in batch.bars:
+                    context._begin_bar(
+                        bar,
+                        instruments[(bar.symbol, bar.exchange)],
+                        current_portfolio,
                     )
-                    collector.add_risk_decision(
-                        evaluation.decision, symbol=intent.symbol
-                    )
-                    if not evaluation.passed:
-                        continue
-                    if evaluation.instrument is None:
-                        raise RuntimeError(
-                            "A PASS risk decision did not resolve an Instrument."
-                        )
-                    simulator.submit(
-                        intent,
-                        evaluation.decision,
-                        evaluation.instrument,
-                        run_input.config.timeframe,
-                    )
-                    collector.record_event(
-                        "order_created", intent.symbol, intent.created_at
-                    )
-                processed_bars += 1
-                next_timestamp = (
-                    prepared.bars[bar_index + 1].timestamp
-                    if bar_index + 1 < len(prepared.bars)
-                    else None
-                )
-                if next_timestamp != bar.timestamp:
-                    point_snapshot = portfolio.snapshot()
-                    collector.add_equity_point(
-                        EquityPoint(
+                    checkpoint = collector.checkpoint()
+                    first_new_intent = len(collector.order_intents)
+                    failure_stage = "on_bar"
+                    try:
+                        await strategy.on_bar(context, bar)
+                    except Exception:
+                        collector.rollback(checkpoint)
+                        raise
+                    failure_stage = "execution"
+
+                    for intent in collector.order_intents[first_new_intent:]:
+                        evaluation = risk_gate.evaluate(
+                            intent,
                             timestamp=bar.timestamp,
-                            cash=point_snapshot.cash,
-                            market_value=point_snapshot.market_value,
-                            equity=point_snapshot.equity,
-                            realized_pnl=point_snapshot.realized_pnl,
-                            unrealized_pnl=point_snapshot.unrealized_pnl,
+                            portfolio=current_portfolio,
                         )
+                        collector.add_risk_decision(
+                            evaluation.decision, symbol=intent.symbol
+                        )
+                        if not evaluation.passed:
+                            continue
+                        if evaluation.instrument is None:
+                            raise RuntimeError(
+                                "A PASS risk decision did not resolve an Instrument."
+                            )
+                        simulator.submit(
+                            intent,
+                            evaluation.decision,
+                            evaluation.instrument,
+                            run_input.config.timeframe,
+                        )
+                        collector.record_event(
+                            "order_created", intent.symbol, intent.created_at
+                        )
+                    processed_bars += 1
+                point_snapshot = portfolio.snapshot()
+                collector.add_equity_point(
+                    EquityPoint(
+                        timestamp=batch.timestamp,
+                        cash=point_snapshot.cash,
+                        market_value=point_snapshot.market_value,
+                        equity=point_snapshot.equity,
+                        realized_pnl=point_snapshot.realized_pnl,
+                        unrealized_pnl=point_snapshot.unrealized_pnl,
                     )
+                )
             except Exception as error:
                 return self._failed(
                     run_input,

@@ -13,10 +13,12 @@ from quantos.backtest.exceptions import (
     BacktestArtifactError,
     BacktestArtifactIntegrityError,
     BacktestConfigurationError,
+    BacktestContextPhaseError,
     BacktestDataNotAvailableError,
     BacktestDeterminismError,
     BacktestError,
     BacktestExecutionError,
+    BacktestHistoryError,
     BacktestInvariantError,
     BacktestLookaheadError,
     BacktestPersistenceConflictError,
@@ -26,6 +28,8 @@ from quantos.backtest.exceptions import (
     BacktestSnapshotError,
     BacktestStrategyError,
     BacktestTimeError,
+    IndicatorError,
+    InvalidIndicatorPeriodError,
     UnsupportedBacktestIntentError,
     UnsupportedBacktestOrderTypeError,
 )
@@ -38,6 +42,18 @@ from quantos.backtest.hashing import (
     compute_backtest_config_hash,
     compute_backtest_input_hash,
     compute_backtest_result_hash,
+)
+from quantos.backtest.history import (
+    BacktestHistory,
+    HistoryBuffer,
+    TimestampBatch,
+    build_timestamp_batches,
+)
+from quantos.backtest.indicators import (
+    INDICATOR_VERSION,
+    IndicatorResult,
+    IndicatorService,
+    simple_returns,
 )
 from quantos.backtest.models import (
     BacktestConfig,
@@ -84,6 +100,7 @@ from quantos.backtest.strategy import BacktestStrategy
 
 __all__ = [
     "ANALYTICS_VERSION",
+    "INDICATOR_VERSION",
     "EQUITY_CURVE_SCHEMA_VERSION",
     "BacktestAccountingError",
     "BacktestAnalyticsError",
@@ -97,6 +114,7 @@ __all__ = [
     "BacktestClock",
     "BacktestConfig",
     "BacktestConfigurationError",
+    "BacktestContextPhaseError",
     "BacktestContext",
     "BacktestDataFeed",
     "BacktestDataNotAvailableError",
@@ -105,6 +123,8 @@ __all__ = [
     "BacktestError",
     "BacktestExecution",
     "BacktestExecutionError",
+    "BacktestHistory",
+    "BacktestHistoryError",
     "BacktestDeterminismError",
     "BacktestInvariantError",
     "BacktestLookaheadError",
@@ -141,6 +161,11 @@ __all__ = [
     "EquityPoint",
     "ExecutionOutcome",
     "ExecutionSimulator",
+    "HistoryBuffer",
+    "IndicatorError",
+    "IndicatorResult",
+    "IndicatorService",
+    "InvalidIndicatorPeriodError",
     "NextBarCloseFillModel",
     "PortfolioAccounting",
     "PerformanceAnalyzer",
@@ -152,9 +177,12 @@ __all__ = [
     "SQLAlchemyBacktestMetricsRepository",
     "SQLAlchemyBacktestPersistenceUnitOfWork",
     "SQLAlchemyBacktestRunRepository",
+    "TimestampBatch",
     "UnsupportedBacktestIntentError",
     "UnsupportedBacktestOrderTypeError",
+    "build_timestamp_batches",
     "compute_backtest_config_hash",
     "compute_backtest_input_hash",
     "compute_backtest_result_hash",
+    "simple_returns",
 ]
