@@ -5,6 +5,26 @@ from quantos.research.comparison import (
     compute_experiment_input_hash,
     compute_experiment_result_hash,
 )
+from quantos.research.cost_stress_hashing import (
+    compute_cost_stress_input_hash,
+    compute_cost_stress_result_hash,
+)
+from quantos.research.cost_stress_models import (
+    CostDegradationFacts,
+    CostScenarioResult,
+    CostStressSplitResult,
+    ExecutionCostFacts,
+    ResearchCostRobustnessSummary,
+    ResearchCostRun,
+    ResearchCostScenario,
+    ResearchCostScenarioSet,
+    ResearchCostScenarioType,
+    ResearchCostStressExperiment,
+    ResearchCostStressResult,
+    compute_cost_degradation,
+    compute_cost_scenario_hash,
+)
+from quantos.research.cost_stress_service import ResearchCostStressExperimentService
 from quantos.research.exceptions import (
     ResearchDatasetPlanError,
     ResearchExperimentError,
@@ -45,10 +65,22 @@ from quantos.research.validation_models import (
 from quantos.research.validation_service import ResearchValidationExperimentService
 
 __all__ = [
+    "CostDegradationFacts",
+    "CostScenarioResult",
+    "CostStressSplitResult",
     "DatasetSnapshotSlicer",
+    "ExecutionCostFacts",
     "GovernedResearchPair",
     "ResearchBacktestSettings",
     "ResearchComparison",
+    "ResearchCostRobustnessSummary",
+    "ResearchCostRun",
+    "ResearchCostScenario",
+    "ResearchCostScenarioSet",
+    "ResearchCostScenarioType",
+    "ResearchCostStressExperiment",
+    "ResearchCostStressExperimentService",
+    "ResearchCostStressResult",
     "ResearchCountComparison",
     "ResearchDatasetPlan",
     "ResearchDatasetPlanError",
@@ -75,6 +107,10 @@ __all__ = [
     "SplitSnapshotReference",
     "WarmupRangeResolver",
     "compare_research_metrics",
+    "compute_cost_degradation",
+    "compute_cost_scenario_hash",
+    "compute_cost_stress_input_hash",
+    "compute_cost_stress_result_hash",
     "compute_experiment_input_hash",
     "compute_experiment_result_hash",
     "compute_research_plan_hash",

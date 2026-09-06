@@ -57,6 +57,7 @@ from quantos.persistence.repositories import (
 )
 from quantos.research import (
     DatasetSnapshotSlicer,
+    ResearchCostStressExperimentService,
     ResearchExperimentService,
     ResearchProtocolError,
     ResearchSplitType,
@@ -98,6 +99,7 @@ FACT_MODELS = (
 @dataclass(frozen=True, slots=True)
 class ValidationSystem:
     service: ResearchValidationExperimentService
+    cost_service: ResearchCostStressExperimentService
     queries: BacktestQueryService
     version_repository: SQLAlchemyStrategyVersionRepository
 
@@ -209,6 +211,11 @@ async def build_system(
     )
     return ValidationSystem(
         service=ResearchValidationExperimentService(
+            pairs=pairs,
+            slicer=DatasetSnapshotSlicer(fixture.snapshot_store),
+            warmup=WarmupRangeResolver(fixture.snapshot_store),
+        ),
+        cost_service=ResearchCostStressExperimentService(
             pairs=pairs,
             slicer=DatasetSnapshotSlicer(fixture.snapshot_store),
             warmup=WarmupRangeResolver(fixture.snapshot_store),

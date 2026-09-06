@@ -28,7 +28,7 @@ class _PositionState:
 
 
 class CashLedger:
-    """Single-currency cash movements with no reservation, fees, or interest."""
+    """Single-currency net cash movements with no reservation or interest."""
 
     def __init__(self, opening_cash: Decimal) -> None:
         if opening_cash <= ZERO:
@@ -101,29 +101,23 @@ class PortfolioAccounting:
         return self._cash
 
     def apply_trade(self, trade: Trade, *, exchange: str) -> RealizedPnLEvent | None:
-        """Apply one zero-commission Trade atomically using long average cost."""
-        if trade.commission != ZERO:
-            raise BacktestAccountingError(
-                "M0-18 accounting accepts zero-commission simulated Trades only."
-            )
+        """Apply one cost-aware Trade atomically using long average cost."""
         key = (trade.symbol, exchange)
         quantity = trade.quantity
         notional = quantity * trade.price
         current = self._positions.get(key)
         realized_event: RealizedPnLEvent | None = None
         if trade.side is Side.BUY:
-            if notional > self._cash.current_cash:
+            required_cash = notional + trade.commission
+            if required_cash > self._cash.current_cash:
                 raise BacktestAccountingError("Simulated cash is insufficient.")
             old_quantity = ZERO if current is None else current.quantity
             old_average = ZERO if current is None else current.average_price
             new_quantity = old_quantity + quantity
             new_average = (
-                trade.price
-                if old_quantity == ZERO
-                else (old_quantity * old_average + quantity * trade.price)
-                / new_quantity
-            )
-            self._cash.debit(notional)
+                old_quantity * old_average + notional + trade.commission
+            ) / new_quantity
+            self._cash.debit(required_cash)
             self._positions[key] = _PositionState(
                 symbol=trade.symbol,
                 exchange=exchange,
@@ -135,9 +129,10 @@ class PortfolioAccounting:
                 raise BacktestAccountingError(
                     "Simulated long position is insufficient for SELL."
                 )
-            realized = (trade.price - current.average_price) * quantity
+            net_proceeds = notional - trade.commission
+            realized = net_proceeds - current.average_price * quantity
             remaining = current.quantity - quantity
-            self._cash.credit(notional)
+            self._cash.credit(net_proceeds)
             self._realized_pnl += realized
             self._realized_by_position[key] = (
                 self._realized_by_position.get(key, ZERO) + realized

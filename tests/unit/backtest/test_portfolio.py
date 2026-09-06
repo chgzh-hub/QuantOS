@@ -25,6 +25,7 @@ def trade(
     *,
     symbol: str = "TEST_A",
     timestamp: datetime = NOW,
+    commission: Decimal = Decimal("0"),
 ) -> Trade:
     return Trade(
         order_id=uuid4(),
@@ -33,7 +34,7 @@ def trade(
         quantity=quantity,
         price=price,
         timestamp=timestamp,
-        commission=Decimal("0"),
+        commission=commission,
         strategy_id="strategy-test",
     )
 
@@ -184,14 +185,63 @@ def test_negative_position_is_prevented() -> None:
         )
 
 
-def test_nonzero_commission_is_rejected() -> None:
+def test_buy_commission_is_in_cash_and_average_cost() -> None:
     accounting = PortfolioAccounting(Decimal("1000"), "CNY")
-    item = trade(Side.BUY, Decimal("1"), Decimal("100")).model_copy(
-        update={"commission": Decimal("1")}
+    accounting.apply_trade(
+        trade(Side.BUY, Decimal("2"), Decimal("100"), commission=Decimal("2")),
+        exchange="TESTEX",
     )
 
-    with pytest.raises(BacktestAccountingError, match="zero-commission"):
-        accounting.apply_trade(item, exchange="TESTEX")
+    snapshot = accounting.snapshot()
+    position = snapshot.get_position("TEST_A", "TESTEX")
+    assert snapshot.cash == Decimal("798")
+    assert position is not None
+    assert position.average_price == Decimal("101")
+
+
+def test_repeated_buy_weighted_basis_includes_commission() -> None:
+    accounting = PortfolioAccounting(Decimal("2000"), "CNY")
+    accounting.apply_trade(
+        trade(Side.BUY, Decimal("2"), Decimal("100"), commission=Decimal("2")),
+        exchange="TESTEX",
+    )
+    accounting.apply_trade(
+        trade(Side.BUY, Decimal("3"), Decimal("110"), commission=Decimal("3.3")),
+        exchange="TESTEX",
+    )
+    position = accounting.snapshot().get_position("TEST_A", "TESTEX")
+    assert position is not None
+    assert position.average_price == Decimal("107.06")
+
+
+def test_commission_round_trip_is_net_and_conserved() -> None:
+    accounting = PortfolioAccounting(Decimal("2000"), "CNY")
+    accounting.apply_trade(
+        trade(Side.BUY, Decimal("10"), Decimal("100"), commission=Decimal("10")),
+        exchange="TESTEX",
+    )
+    event = accounting.apply_trade(
+        trade(Side.SELL, Decimal("10"), Decimal("110"), commission=Decimal("11")),
+        exchange="TESTEX",
+    )
+    snapshot = accounting.snapshot()
+    assert event is not None
+    assert event.realized_pnl == Decimal("79")
+    assert snapshot.cash == Decimal("2079")
+    assert snapshot.equity - snapshot.initial_cash == Decimal("79")
+
+
+def test_slippage_round_trip_is_not_double_counted() -> None:
+    accounting = PortfolioAccounting(Decimal("2000"), "CNY")
+    accounting.apply_trade(
+        trade(Side.BUY, Decimal("10"), Decimal("101")), exchange="TESTEX"
+    )
+    event = accounting.apply_trade(
+        trade(Side.SELL, Decimal("10"), Decimal("108.9")), exchange="TESTEX"
+    )
+    assert event is not None
+    assert event.realized_pnl == Decimal("79")
+    assert accounting.snapshot().cash == Decimal("2079")
 
 
 def test_high_precision_realized_pnl_never_passes_through_float() -> None:

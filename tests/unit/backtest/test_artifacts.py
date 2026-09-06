@@ -161,7 +161,21 @@ def test_result_json_is_canonical_summary_not_secret_or_source(tmp_path: Path) -
     document = json.loads(store.validate(summary).read_text(encoding="utf-8"))
 
     assert document["run_id"] == str(RUN_ID)
+    assert document["schema_version"] == 2
     assert document["analytics_version"] == 1
+    assert document["execution_costs"] == {
+        "commission_model": "none",
+        "commission_rate": "0",
+        "execution_cost_hash": persisted_run().execution_cost_hash,
+        "model_version": 1,
+        "slippage_bps": "0",
+        "slippage_model": "none",
+    }
+    assert document["execution_cost_summary"] == {
+        "total_commission": "0",
+        "total_execution_cost": "0",
+        "total_slippage_cost": "0",
+    }
     assert "strategy_source" not in document
     assert "secret" not in document
 

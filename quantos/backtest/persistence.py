@@ -11,6 +11,7 @@ from sqlalchemy.sql.elements import ColumnElement
 
 from quantos.backtest.analytics import PerformanceAnalyzer, build_equity_curve
 from quantos.backtest.artifacts import BacktestArtifactStore
+from quantos.backtest.costs import ExecutionCostProvenance
 from quantos.backtest.engine import BacktestExecution
 from quantos.backtest.exceptions import (
     BacktestDeterminismError,
@@ -422,6 +423,11 @@ def _build_run_record(
         or strategy_version.git_commit != run_input.git_commit
     ):
         raise BacktestPersistenceError("Strategy provenance hashes differ.")
+    cost_provenance = ExecutionCostProvenance.from_config(
+        run_input.config.execution_costs
+    )
+    if execution.execution_cost_provenance != cost_provenance:
+        raise BacktestPersistenceError("Execution cost provenance differs.")
     return PersistedBacktestRun(
         run_id=result.run_id,
         strategy_id=strategy_version.strategy_id,
@@ -434,6 +440,12 @@ def _build_run_record(
         runtime_id=run_input.runtime_id,
         runtime_version=run_input.runtime_version,
         runtime_parameter_hash=run_input.runtime_parameter_hash,
+        execution_cost_version=cost_provenance.model_version,
+        execution_cost_hash=cost_provenance.execution_cost_hash,
+        commission_model=cost_provenance.commission_model,
+        commission_rate=cost_provenance.commission_rate,
+        slippage_model=cost_provenance.slippage_model,
+        slippage_bps=cost_provenance.slippage_bps,
         dataset_snapshot_id=run_input.dataset_snapshot_id,
         dataset_snapshot_hash=run_input.dataset_snapshot_hash,
         config_hash=compute_backtest_config_hash(run_input.config),
@@ -444,6 +456,9 @@ def _build_run_record(
         finished_at=result.finished_at,
         processed_bars=result.processed_bars,
         trades_count=result.trades_count,
+        total_commission=result.total_commission,
+        total_slippage_cost=result.total_slippage_cost,
+        total_execution_cost=result.total_execution_cost,
         error_code=result.error_code,
         safe_error_message=result.error_message,
         created_at=utc_now(),
@@ -455,6 +470,16 @@ def _run_to_orm(run: PersistedBacktestRun) -> BacktestRunORM:
 
 
 def _run_to_domain(row: BacktestRunORM) -> PersistedBacktestRun:
+    cost_provenance = ExecutionCostProvenance.model_validate(
+        {
+            "model_version": row.execution_cost_version,
+            "execution_cost_hash": row.execution_cost_hash,
+            "commission_model": row.commission_model,
+            "commission_rate": row.commission_rate,
+            "slippage_model": row.slippage_model,
+            "slippage_bps": row.slippage_bps,
+        }
+    )
     return PersistedBacktestRun(
         run_id=row.run_id,
         strategy_id=row.strategy_id,
@@ -467,6 +492,12 @@ def _run_to_domain(row: BacktestRunORM) -> PersistedBacktestRun:
         runtime_id=row.runtime_id,
         runtime_version=row.runtime_version,
         runtime_parameter_hash=row.runtime_parameter_hash,
+        execution_cost_version=cost_provenance.model_version,
+        execution_cost_hash=cost_provenance.execution_cost_hash,
+        commission_model=cost_provenance.commission_model,
+        commission_rate=cost_provenance.commission_rate,
+        slippage_model=cost_provenance.slippage_model,
+        slippage_bps=cost_provenance.slippage_bps,
         dataset_snapshot_id=row.dataset_snapshot_id,
         dataset_snapshot_hash=row.dataset_snapshot_hash,
         config_hash=row.config_hash,
@@ -477,6 +508,9 @@ def _run_to_domain(row: BacktestRunORM) -> PersistedBacktestRun:
         finished_at=row.finished_at,
         processed_bars=row.processed_bars,
         trades_count=row.trades_count,
+        total_commission=row.total_commission,
+        total_slippage_cost=row.total_slippage_cost,
+        total_execution_cost=row.total_execution_cost,
         error_code=row.error_code,
         safe_error_message=row.safe_error_message,
         created_at=row.created_at,

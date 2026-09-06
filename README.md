@@ -198,8 +198,9 @@ OrderIntent，最早只能在同一 `(symbol, exchange, timeframe)` 的下一根
 可用 Bar close 成交，绝不在 Bar T 成交。Intent 必须先经过最小
 `BacktestRiskGate`；只有 `QUANTITY` + `MARKET` 可以进入模拟 pending Order。
 
-模拟为 long-only、cash-only、单基础币种、无杠杆、无做空、无手续费、无滑点、
-无 partial fill。现金、平均成本、已实现/未实现盈亏与 equity 全部使用 Decimal；
+模拟为 long-only、cash-only、单基础币种、无杠杆、无做空、无 partial fill；M1-03
+在此基础上增加显式 synthetic 手续费与滑点假设。现金、平均成本、已实现/未实现
+盈亏与 equity 全部使用 Decimal；
 Order、Trade、PortfolioSnapshot 仅存在于运行内存，不写业务表。详见
 [Backtest Execution and Accounting 文档](docs/backtest-execution-accounting.md)。
 
@@ -216,8 +217,9 @@ PostgreSQL 只保存 `backtest_runs`、`backtest_metrics` 与
 交易事实表。`result_hash` 表示执行/核算行为，`metrics_hash` 表示版本化分析解释，
 两者不会混为一个身份。
 
-当前指标仍基于 long-only、cash-only、无杠杆、零手续费、零滑点的历史模拟，
-不具备 HTTP 回测 API、模拟盘、实盘或券商能力，也绝不代表或保证未来收益。
+当前指标基于 long-only、cash-only、无杠杆的历史模拟，并直接反映所声明的 synthetic
+执行成本；ZERO 仅为 frictionless baseline。不具备 HTTP 回测 API、模拟盘、实盘或
+券商能力，也绝不代表或保证未来收益。
 详见 [Backtest Performance Results 文档](docs/backtest-performance-results.md)。
 
 ## Point-in-Time History 与 Strategy Indicators
@@ -273,6 +275,20 @@ Metrics。三个 split 不共享运行状态，参数、Runtime provenance 和�
 一致。系统不搜索最佳参数、不生成综合评分、不自动批准策略；查看 OOS 后修改策略必须
 创建新 StrategyVersion 和新 Experiment。详见
 [Research Validation 文档](docs/research-validation.md)。
+
+## M1 Transaction Cost 与 Robustness Stress
+
+M1-03 将明确的 `ExecutionCostConfig` 纳入 Backtest 行为输入和 input hash。模拟执行
+继续使用 NEXT_BAR_CLOSE reference close，方向性 BPS 滑点先形成不利 fill price，
+比例手续费再进入 cash、平均成本和净已实现盈亏；所有计算保持 Decimal。成本摘要
+只用于归因，不会在 Metrics 再扣一次。
+
+研究压力协议预先固定 ZERO、BASE、ADVERSE，并对 Development、Validation、
+Out-of-Sample 全部运行；每个 split/scenario 的 Benchmark 与 Strategy 使用完全相同
+成本假设，共 18 个串行 Backtest Runs。系统不做成本搜索、break-even 分析、策略
+重调、综合 robustness 标签或自动审批。示例费率仅为 synthetic engineering
+assumptions，不是现实市场费率。详见
+[Transaction Cost Research 文档](docs/research-transaction-costs.md)。
 
 ## 质量检查
 
@@ -339,7 +355,8 @@ M0-21 ✅
 M0 Foundation ✅
 M1 Strategy Research ▶
 M1-01 Baseline Research ✅
-M1-02 Out-of-Sample Research Validation 当前阶段
+M1-02 Out-of-Sample Research Validation ✅
+M1-03 Transaction Cost Robustness Stress ▶
 ```
 
 本项目不承诺或宣传任何投资收益。

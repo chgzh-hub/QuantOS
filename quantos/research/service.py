@@ -8,6 +8,7 @@ from quantos.backtest import (
     BacktestQueryService,
     BacktestResultService,
     BacktestRunInput,
+    BacktestRunResult,
     BacktestService,
     GovernedBacktestExecution,
     PersistedBacktestResult,
@@ -46,6 +47,8 @@ class GovernedResearchPair:
     result: ResearchExperimentResult
     strategy_run_input: BacktestRunInput
     benchmark_run_input: BacktestRunInput
+    strategy_run_result: BacktestRunResult
+    benchmark_run_result: BacktestRunResult
 
 
 class ResearchExperimentService:
@@ -144,6 +147,8 @@ class ResearchExperimentService:
             result=result,
             strategy_run_input=strategy.governed.run_input,
             benchmark_run_input=benchmark.governed.run_input,
+            strategy_run_result=strategy.governed.execution.result,
+            benchmark_run_result=benchmark.governed.execution.result,
         )
 
     async def _run_and_persist(

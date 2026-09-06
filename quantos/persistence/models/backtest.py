@@ -52,6 +52,31 @@ class BacktestRunORM(Base):
             name="ck_bt_runs_runtime_parameter_hash",
         ),
         CheckConstraint(
+            "execution_cost_version = 1",
+            name="ck_bt_runs_execution_cost_version",
+        ),
+        CheckConstraint(
+            "char_length(execution_cost_hash) = 64",
+            name="ck_bt_runs_execution_cost_hash",
+        ),
+        CheckConstraint(
+            "commission_model IN ('none', 'proportional') AND "
+            "commission_rate >= 0 AND commission_rate < 1 AND "
+            "(commission_model <> 'none' OR commission_rate = 0)",
+            name="ck_bt_runs_commission_config",
+        ),
+        CheckConstraint(
+            "slippage_model IN ('none', 'bps') AND slippage_bps >= 0 AND "
+            "slippage_bps < 10000 AND "
+            "(slippage_model <> 'none' OR slippage_bps = 0)",
+            name="ck_bt_runs_slippage_config",
+        ),
+        CheckConstraint(
+            "total_commission >= 0 AND total_slippage_cost >= 0 AND "
+            "total_execution_cost = total_commission + total_slippage_cost",
+            name="ck_bt_runs_execution_cost_summary",
+        ),
+        CheckConstraint(
             "char_length(dataset_snapshot_hash) = 64",
             name="ck_bt_runs_snapshot_hash",
         ),
@@ -64,6 +89,7 @@ class BacktestRunORM(Base):
         CheckConstraint("processed_bars >= 0", name="ck_bt_runs_processed_bars"),
         CheckConstraint("trades_count >= 0", name="ck_bt_runs_trades_count"),
         Index("ix_backtest_runs_input_hash", "input_hash"),
+        Index("ix_backtest_runs_execution_cost_hash", "execution_cost_hash"),
         Index("ix_backtest_runs_strategy_version", "strategy_version_id"),
         Index("ix_backtest_runs_snapshot", "dataset_snapshot_id"),
         Index("ix_backtest_runs_status", "status"),
@@ -80,12 +106,18 @@ class BacktestRunORM(Base):
     strategy_spec_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     strategy_code_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     git_commit: Mapped[str] = mapped_column(String(40), nullable=False)
-    input_hash_version: Mapped[int] = mapped_column(
-        Integer, nullable=False, default=2
-    )
+    input_hash_version: Mapped[int] = mapped_column(Integer, nullable=False, default=3)
     runtime_id: Mapped[str | None] = mapped_column(String(128))
     runtime_version: Mapped[str | None] = mapped_column(String(32))
     runtime_parameter_hash: Mapped[str | None] = mapped_column(String(64))
+    execution_cost_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1
+    )
+    execution_cost_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    commission_model: Mapped[str] = mapped_column(String(32), nullable=False)
+    commission_rate: Mapped[Decimal] = mapped_column(METRIC_NUMERIC, nullable=False)
+    slippage_model: Mapped[str] = mapped_column(String(32), nullable=False)
+    slippage_bps: Mapped[Decimal] = mapped_column(METRIC_NUMERIC, nullable=False)
     dataset_snapshot_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
     dataset_snapshot_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     config_hash: Mapped[str] = mapped_column(String(64), nullable=False)
@@ -100,6 +132,11 @@ class BacktestRunORM(Base):
     )
     processed_bars: Mapped[int] = mapped_column(Integer, nullable=False)
     trades_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    total_commission: Mapped[Decimal] = mapped_column(METRIC_NUMERIC, nullable=False)
+    total_slippage_cost: Mapped[Decimal] = mapped_column(METRIC_NUMERIC, nullable=False)
+    total_execution_cost: Mapped[Decimal] = mapped_column(
+        METRIC_NUMERIC, nullable=False
+    )
     error_code: Mapped[str | None] = mapped_column(String(128))
     safe_error_message: Mapped[str | None] = mapped_column(String(1024))
     created_at: Mapped[datetime] = mapped_column(

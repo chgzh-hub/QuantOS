@@ -12,6 +12,7 @@ from uuid import UUID, uuid4
 from pydantic import Field, StrictInt, field_validator, model_validator
 
 from quantos.backtest import BacktestConfig, BacktestMetrics
+from quantos.backtest.costs import ExecutionCostConfig
 from quantos.core.enums import AdjustmentType, BacktestExecutionMode, Timeframe
 from quantos.core.models.base import DomainModel
 from quantos.core.models.strategy import SemanticVersion, Sha256Hex, StrategyCode
@@ -167,7 +168,12 @@ class ResearchBacktestSettings(DomainModel):
             raise ValueError("base_currency must be a three-letter alphabetic code")
         return normalized
 
-    def to_config(self, split: ResearchTimeSplit) -> BacktestConfig:
+    def to_config(
+        self,
+        split: ResearchTimeSplit,
+        *,
+        execution_costs: ExecutionCostConfig | None = None,
+    ) -> BacktestConfig:
         return BacktestConfig(
             start=split.start,
             end=split.end,
@@ -177,6 +183,7 @@ class ResearchBacktestSettings(DomainModel):
             base_currency=self.base_currency,
             execution_mode=self.execution_mode,
             seed=self.seed,
+            execution_costs=execution_costs or ExecutionCostConfig.zero(),
         )
 
 

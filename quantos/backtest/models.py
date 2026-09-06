@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 
 from pydantic import Field, field_validator, model_validator
 
+from quantos.backtest.costs import ExecutionCostConfig, SimulatedFill
 from quantos.core.enums import (
     AdjustmentType,
     BacktestExecutionMode,
@@ -29,7 +30,7 @@ from quantos.core.types import (
     UtcDateTime,
 )
 
-BACKTEST_INPUT_HASH_VERSION: Literal[2] = 2
+BACKTEST_INPUT_HASH_VERSION: Literal[3] = 3
 
 
 class BacktestConfig(DomainModel):
@@ -43,6 +44,9 @@ class BacktestConfig(DomainModel):
     base_currency: str = "CNY"
     execution_mode: BacktestExecutionMode = BacktestExecutionMode.NEXT_BAR_CLOSE
     seed: int = 0
+    execution_costs: ExecutionCostConfig = Field(
+        default_factory=ExecutionCostConfig.zero
+    )
 
     @field_validator("base_currency")
     @classmethod
@@ -164,6 +168,22 @@ class BacktestTradeRecord(DomainModel):
     exchange: NonEmptyStr
     timeframe: Timeframe
     trade: Trade
+    simulated_fill: SimulatedFill | None = None
+
+    @model_validator(mode="after")
+    def validate_fill(self) -> Self:
+        if self.simulated_fill is None:
+            return self
+        fill = self.simulated_fill
+        if (
+            fill.side is not self.trade.side
+            or fill.fill_price != self.trade.price
+            or fill.quantity != self.trade.quantity
+            or fill.commission != self.trade.commission
+            or fill.timestamp != self.trade.timestamp
+        ):
+            raise ValueError("SimulatedFill and Trade facts differ")
+        return self
 
 
 class BacktestRunInput(DomainModel):
@@ -174,7 +194,7 @@ class BacktestRunInput(DomainModel):
     strategy_spec_hash: Sha256Hex
     strategy_code_hash: Sha256Hex
     git_commit: GitCommitHex
-    input_hash_version: Literal[2] = BACKTEST_INPUT_HASH_VERSION
+    input_hash_version: Literal[3] = BACKTEST_INPUT_HASH_VERSION
     runtime_id: StrategyCode
     runtime_version: SemanticVersion
     runtime_parameter_hash: Sha256Hex
@@ -239,6 +259,9 @@ class BacktestRunResult(DomainModel):
     realized_pnl: Decimal
     unrealized_pnl: Decimal
     open_positions_count: int = Field(ge=0)
+    total_commission: NonNegativeDecimal = Decimal("0")
+    total_slippage_cost: NonNegativeDecimal = Decimal("0")
+    total_execution_cost: NonNegativeDecimal = Decimal("0")
     error_code: str | None = None
     error_message: str | None = None
     result_hash: Sha256Hex | None = None
@@ -257,4 +280,8 @@ class BacktestRunResult(DomainModel):
             raise ValueError("only successful runs may have result_hash")
         if self.ending_equity != self.ending_cash + self.market_value:
             raise ValueError("ending equity must equal cash plus market value")
+        if self.total_execution_cost != (
+            self.total_commission + self.total_slippage_cost
+        ):
+            raise ValueError("total execution cost must equal commission plus slippage")
         return self

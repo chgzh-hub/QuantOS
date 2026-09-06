@@ -8,9 +8,14 @@ import pytest
 from quantos.backtest import (
     BacktestPortfolioSnapshot,
     BacktestRiskError,
+    CommissionModelType,
+    CommissionSpec,
+    ExecutionCostConfig,
     ExecutionSimulator,
     NextBarCloseFillModel,
     PortfolioAccounting,
+    SlippageModelType,
+    SlippageSpec,
 )
 from quantos.backtest.models import BacktestOrderRecord
 from quantos.core.enums import (
@@ -152,6 +157,7 @@ def test_pending_order_is_cancelled_at_end_without_trade() -> None:
     assert cancelled[0].order.status is OrderStatus.CANCELLED
     assert simulator.trades == ()
     assert simulator.pending == ()
+    assert simulator.total_execution_cost == Decimal("0")
 
 
 def test_execution_time_insufficient_cash_rejects_without_trade() -> None:
@@ -163,6 +169,59 @@ def test_execution_time_insufficient_cash_rejects_without_trade() -> None:
     assert outcome.order.order.status is OrderStatus.REJECTED
     assert outcome.reject_reason == "INSUFFICIENT_CASH"
     assert outcome.trade is None
+    assert outcome.simulated_fill is None
+    assert simulator.total_execution_cost == Decimal("0")
+
+
+def test_cost_aware_cash_check_rejects_reference_affordable_buy() -> None:
+    simulator = ExecutionSimulator(
+        ExecutionCostConfig(
+            commission=CommissionSpec(
+                model_type=CommissionModelType.PROPORTIONAL,
+                rate=Decimal("0.01"),
+            ),
+            slippage=SlippageSpec(
+                model_type=SlippageModelType.BPS,
+                bps=Decimal("100"),
+            ),
+        )
+    )
+    order = submit(simulator)
+    outcome = simulator.execute(
+        order, bar(close=Decimal("100")), snapshot(Decimal("100"))
+    )
+    assert outcome.order.order.status is OrderStatus.REJECTED
+    assert outcome.trade is None
+    assert outcome.simulated_fill is None
+    assert simulator.total_commission == Decimal("0")
+    assert simulator.total_slippage_cost == Decimal("0")
+
+
+def test_buy_fill_records_directional_slippage_and_commission_exactly() -> None:
+    simulator = ExecutionSimulator(
+        ExecutionCostConfig(
+            commission=CommissionSpec(
+                model_type=CommissionModelType.PROPORTIONAL,
+                rate=Decimal("0.001"),
+            ),
+            slippage=SlippageSpec(
+                model_type=SlippageModelType.BPS,
+                bps=Decimal("10"),
+            ),
+        )
+    )
+    order = submit(simulator, quantity=Decimal("10"))
+    outcome = simulator.execute(
+        order, bar(close=Decimal("100")), snapshot(Decimal("2000"))
+    )
+    assert outcome.trade is not None
+    assert outcome.simulated_fill is not None
+    assert outcome.trade.trade.price == Decimal("100.100")
+    assert outcome.trade.trade.commission == Decimal("1.001000")
+    assert outcome.simulated_fill.reference_price == Decimal("100")
+    assert outcome.simulated_fill.gross_trade_value == Decimal("1001.000")
+    assert outcome.simulated_fill.slippage_amount == Decimal("1.000")
+    assert simulator.total_execution_cost == Decimal("2.001000")
 
 
 def test_execution_time_insufficient_position_rejects_without_trade() -> None:
@@ -237,12 +296,21 @@ def test_fill_is_full_even_when_bar_volume_is_small() -> None:
 
 
 def test_execution_uses_adjusted_bar_as_given_without_factor_logic() -> None:
-    simulator = ExecutionSimulator()
+    simulator = ExecutionSimulator(
+        ExecutionCostConfig(
+            slippage=SlippageSpec(
+                model_type=SlippageModelType.BPS,
+                bps=Decimal("100"),
+            )
+        )
+    )
     order = submit(simulator)
     adjusted_close = Decimal("12.3456789")
 
     outcome = simulator.execute(order, bar(close=adjusted_close), snapshot())
 
     assert outcome.trade is not None
-    assert outcome.trade.trade.price == adjusted_close
+    assert outcome.trade.trade.price == adjusted_close * Decimal("1.01")
+    assert outcome.simulated_fill is not None
+    assert outcome.simulated_fill.reference_price == adjusted_close
     assert not hasattr(simulator, "adjustment_factor")

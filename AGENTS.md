@@ -313,9 +313,10 @@ exchange, and timeframe.
 Portfolio state may change only through simulated Trades. Backtest financial
 state and calculations must use Decimal and must never use float.
 
-M0-18 backtests are long-only, cash-only, unlevered, single-base-currency,
-fee-free simulations with no short selling, partial fill, or slippage. They
-must never be represented as production execution or connected to a Broker.
+Backtests are long-only, cash-only, unlevered, and single-base-currency, with no
+short selling or partial fills. M1-03 costs must come only from explicit
+ExecutionCostConfig assumptions. Simulations must never be represented as
+production execution or connected to a Broker.
 
 ## 24. Backtest Performance and Persistence Safety
 
@@ -400,3 +401,25 @@ and must never fall back to the current DataHub.
 If a strategy is changed after reviewing validation or out-of-sample results,
 the revised strategy requires a new governed version and a new research
 experiment.
+
+## 29. Transaction Cost Research Safety
+
+Research backtests must use explicit transaction-cost and slippage assumptions;
+zero-cost results must be identified as frictionless simulations.
+
+Transaction costs and slippage are behavioral backtest inputs and must be
+included in reproducible input identity.
+
+Slippage must always move simulated execution prices against the trading side.
+
+Simulated transaction costs must be applied through execution/accounting and
+must not be subtracted again during analytics.
+
+Benchmark and research strategy runs must use identical cost assumptions within
+every fair comparison.
+
+Cost stress scenarios must be predeclared and must not be searched or selected
+based on performance.
+
+Poor cost-stress results must not trigger automatic parameter retuning or
+strategy approval/rejection.

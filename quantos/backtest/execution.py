@@ -3,6 +3,13 @@
 from dataclasses import dataclass
 from decimal import Decimal
 
+from quantos.backtest.costs import (
+    ExecutionCostConfig,
+    ExecutionCostModelFactory,
+    ExecutionCostModels,
+    ExecutionCostProvenance,
+    SimulatedFill,
+)
 from quantos.backtest.exceptions import (
     BacktestRiskError,
     UnsupportedBacktestIntentError,
@@ -32,6 +39,7 @@ class ExecutionOutcome:
 
     order: BacktestOrderRecord
     trade: BacktestTradeRecord | None
+    simulated_fill: SimulatedFill | None = None
     reject_reason: str | None = None
 
 
@@ -53,14 +61,24 @@ class NextBarCloseFillModel:
         order: BacktestOrderRecord,
         bar: Bar,
         portfolio: BacktestPortfolioSnapshot,
+        cost_models: ExecutionCostModels | None = None,
     ) -> ExecutionOutcome:
         if not NextBarCloseFillModel.is_eligible(order, bar):
             raise BacktestRiskError("Order is not eligible on the current Bar.")
         domain_order = order.order
         position = portfolio.get_position(domain_order.symbol, order.exchange)
-        notional = domain_order.quantity * bar.close
+        models = cost_models or ExecutionCostModelFactory.create(
+            ExecutionCostConfig.zero()
+        )
+        simulated_fill = models.simulate_fill(
+            side=domain_order.side,
+            reference_price=bar.close,
+            quantity=domain_order.quantity,
+            timestamp=bar.timestamp,
+        )
+        required_cash = simulated_fill.gross_trade_value + simulated_fill.commission
         reason: str | None = None
-        if domain_order.side is Side.BUY and notional > portfolio.cash:
+        if domain_order.side is Side.BUY and required_cash > portfolio.cash:
             reason = "INSUFFICIENT_CASH"
         elif domain_order.side is Side.SELL and (
             position is None or domain_order.quantity > position.quantity
@@ -77,6 +95,7 @@ class NextBarCloseFillModel:
             return ExecutionOutcome(
                 order=order.with_order(rejected),
                 trade=None,
+                simulated_fill=None,
                 reject_reason=reason,
             )
         filled = Order.model_validate(
@@ -92,9 +111,9 @@ class NextBarCloseFillModel:
             symbol=filled.symbol,
             side=filled.side,
             quantity=filled.quantity,
-            price=bar.close,
+            price=simulated_fill.fill_price,
             timestamp=bar.timestamp,
-            commission=ZERO,
+            commission=simulated_fill.commission,
             strategy_id=filled.strategy_id,
         )
         return ExecutionOutcome(
@@ -104,17 +123,43 @@ class NextBarCloseFillModel:
                 exchange=order.exchange,
                 timeframe=order.timeframe,
                 trade=trade,
+                simulated_fill=simulated_fill,
             ),
+            simulated_fill=simulated_fill,
         )
 
 
 class ExecutionSimulator:
     """Own deterministic pending simulated Orders but never mutate a Portfolio."""
 
-    def __init__(self) -> None:
+    def __init__(self, costs: ExecutionCostConfig | None = None) -> None:
         self._orders: list[BacktestOrderRecord] = []
         self._trades: list[BacktestTradeRecord] = []
         self._next_sequence = 1
+        self._cost_models = ExecutionCostModelFactory.create(
+            costs or ExecutionCostConfig.zero()
+        )
+        self._fills: list[SimulatedFill] = []
+
+    @property
+    def cost_provenance(self) -> ExecutionCostProvenance:
+        return self._cost_models.provenance
+
+    @property
+    def fills(self) -> tuple[SimulatedFill, ...]:
+        return tuple(self._fills)
+
+    @property
+    def total_commission(self) -> Decimal:
+        return sum((item.commission for item in self._fills), start=ZERO)
+
+    @property
+    def total_slippage_cost(self) -> Decimal:
+        return sum((item.slippage_amount for item in self._fills), start=ZERO)
+
+    @property
+    def total_execution_cost(self) -> Decimal:
+        return self.total_commission + self.total_slippage_cost
 
     @property
     def orders(self) -> tuple[BacktestOrderRecord, ...]:
@@ -194,10 +239,17 @@ class ExecutionSimulator:
         bar: Bar,
         portfolio: BacktestPortfolioSnapshot,
     ) -> ExecutionOutcome:
-        outcome = NextBarCloseFillModel.fill(order, bar, portfolio)
+        outcome = NextBarCloseFillModel.fill(
+            order,
+            bar,
+            portfolio,
+            self._cost_models,
+        )
         self._replace(outcome.order)
         if outcome.trade is not None:
             self._trades.append(outcome.trade)
+            assert outcome.simulated_fill is not None
+            self._fills.append(outcome.simulated_fill)
         return outcome
 
     def cancel_all(self, timestamp: object) -> tuple[BacktestOrderRecord, ...]:

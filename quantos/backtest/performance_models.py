@@ -3,11 +3,18 @@
 from datetime import date
 from decimal import Decimal
 from enum import StrEnum
-from typing import Self
+from typing import Literal, Self
 from uuid import UUID, uuid4
 
 from pydantic import Field, field_validator, model_validator
 
+from quantos.backtest.costs import (
+    ZERO_EXECUTION_COST_HASH,
+    CommissionModelType,
+    ExecutionCostConfig,
+    ExecutionCostProvenance,
+    SlippageModelType,
+)
 from quantos.core.enums import BacktestRunStatus
 from quantos.core.models.base import DomainModel
 from quantos.core.models.strategy import (
@@ -182,6 +189,12 @@ class PersistedBacktestRun(DomainModel):
     runtime_id: StrategyCode | None = None
     runtime_version: SemanticVersion | None = None
     runtime_parameter_hash: Sha256Hex | None = None
+    execution_cost_version: Literal[1] = 1
+    execution_cost_hash: Sha256Hex = ZERO_EXECUTION_COST_HASH
+    commission_model: CommissionModelType = CommissionModelType.NONE
+    commission_rate: NonNegativeDecimal = Decimal("0")
+    slippage_model: SlippageModelType = SlippageModelType.NONE
+    slippage_bps: NonNegativeDecimal = Decimal("0")
     dataset_snapshot_id: UUID
     dataset_snapshot_hash: Sha256Hex
     config_hash: Sha256Hex
@@ -192,12 +205,35 @@ class PersistedBacktestRun(DomainModel):
     finished_at: UtcDateTime
     processed_bars: int = Field(ge=0)
     trades_count: int = Field(ge=0)
+    total_commission: NonNegativeDecimal = Decimal("0")
+    total_slippage_cost: NonNegativeDecimal = Decimal("0")
+    total_execution_cost: NonNegativeDecimal = Decimal("0")
     error_code: str | None = None
     safe_error_message: str | None = None
     created_at: UtcDateTime = Field(default_factory=utc_now)
 
     @model_validator(mode="after")
     def validate_terminal_result(self) -> Self:
+        config = ExecutionCostConfig.model_validate(
+            {
+                "model_version": self.execution_cost_version,
+                "commission": {
+                    "model_type": self.commission_model,
+                    "rate": self.commission_rate,
+                },
+                "slippage": {
+                    "model_type": self.slippage_model,
+                    "bps": self.slippage_bps,
+                },
+            }
+        )
+        provenance = ExecutionCostProvenance.from_config(config)
+        if provenance.execution_cost_hash != self.execution_cost_hash:
+            raise ValueError("Persisted execution cost hash is inconsistent")
+        if self.total_execution_cost != (
+            self.total_commission + self.total_slippage_cost
+        ):
+            raise ValueError("Persisted execution cost summary is inconsistent")
         runtime_values = (
             self.runtime_id,
             self.runtime_version,

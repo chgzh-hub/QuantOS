@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from decimal import Decimal
 from uuid import UUID
 
+from quantos.backtest.costs import execution_cost_document
 from quantos.backtest.models import (
     BACKTEST_INPUT_HASH_VERSION,
     BacktestConfig,
@@ -22,6 +23,7 @@ def backtest_config_document(config: BacktestConfig) -> dict[str, object]:
         "base_currency": config.base_currency,
         "end": config.end.isoformat(),
         "execution_mode": config.execution_mode.value,
+        "execution_costs": execution_cost_document(config.execution_costs),
         "initial_cash": str(config.initial_cash),
         "seed": config.seed,
         "start": config.start.isoformat(),
@@ -123,7 +125,7 @@ def _order_summary(record: BacktestOrderRecord) -> dict[str, object]:
 
 def _trade_summary(record: BacktestTradeRecord) -> dict[str, object]:
     trade = record.trade
-    return {
+    summary: dict[str, object] = {
         "commission": str(trade.commission),
         "exchange": record.exchange,
         "price": str(trade.price),
@@ -135,6 +137,17 @@ def _trade_summary(record: BacktestTradeRecord) -> dict[str, object]:
         "timeframe": record.timeframe.value,
         "timestamp": trade.timestamp.isoformat(),
     }
+    fill = record.simulated_fill
+    if fill is not None and (
+        fill.commission != Decimal("0") or fill.slippage_amount != Decimal("0")
+    ):
+        summary["execution_cost"] = {
+            "commission": str(fill.commission),
+            "fill_price": str(fill.fill_price),
+            "reference_price": str(fill.reference_price),
+            "slippage_amount": str(fill.slippage_amount),
+        }
+    return summary
 
 
 def _portfolio_summary(snapshot: BacktestPortfolioSnapshot) -> dict[str, object]:

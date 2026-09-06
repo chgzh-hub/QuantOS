@@ -107,7 +107,7 @@ class BacktestArtifactStore:
                 artifact_type=BacktestArtifactType.RESULT_SUMMARY,
                 relative_path=(relative_root / "result.json").as_posix(),
                 content_hash=result_hash,
-                schema_version=1,
+                schema_version=2,
                 record_count=1,
             ),
         )
@@ -233,12 +233,25 @@ class BacktestArtifactStore:
             "config_hash": run.config_hash,
             "dataset_snapshot_hash": run.dataset_snapshot_hash,
             "dataset_snapshot_id": str(run.dataset_snapshot_id),
+            "execution_costs": {
+                "commission_model": run.commission_model.value,
+                "commission_rate": str(run.commission_rate),
+                "execution_cost_hash": run.execution_cost_hash,
+                "model_version": run.execution_cost_version,
+                "slippage_bps": str(run.slippage_bps),
+                "slippage_model": run.slippage_model.value,
+            },
+            "execution_cost_summary": {
+                "total_commission": str(run.total_commission),
+                "total_execution_cost": str(run.total_execution_cost),
+                "total_slippage_cost": str(run.total_slippage_cost),
+            },
             "end_equity": str(curve.final_equity),
             "input_hash": run.input_hash,
             "metrics_hash": metrics.metrics_hash,
             "result_hash": run.result_hash,
             "run_id": str(run.run_id),
-            "schema_version": 1,
+            "schema_version": 2,
             "status": run.status.value,
             "strategy_code_hash": run.strategy_code_hash,
             "strategy_spec_hash": run.strategy_spec_hash,
@@ -288,6 +301,10 @@ class BacktestArtifactStore:
             or document.get("result_hash") != run.result_hash
             or document.get("metrics_hash") != metrics.metrics_hash
             or document.get("analytics_version") != metrics.analytics_version
+            or document.get("execution_costs", {}).get("execution_cost_hash")
+            != run.execution_cost_hash
+            or document.get("execution_cost_summary", {}).get("total_execution_cost")
+            != str(run.total_execution_cost)
         ):
             raise BacktestArtifactIntegrityError("Result summary validation failed.")
 

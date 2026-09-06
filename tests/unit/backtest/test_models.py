@@ -11,6 +11,11 @@ from pydantic import ValidationError
 from quantos.backtest import (
     BacktestConfig,
     BacktestRunInput,
+    CommissionModelType,
+    CommissionSpec,
+    ExecutionCostConfig,
+    SlippageModelType,
+    SlippageSpec,
     compute_backtest_config_hash,
     compute_backtest_input_hash,
 )
@@ -146,6 +151,24 @@ def test_input_hash_changes_with_runtime_version() -> None:
 
 def test_input_hash_changes_with_runtime_parameters() -> None:
     assert (
-        run_input(runtime_parameter_hash="8" * 64).input_hash
-        != run_input().input_hash
+        run_input(runtime_parameter_hash="8" * 64).input_hash != run_input().input_hash
     )
+
+
+def test_cost_config_changes_backtest_config_and_input_identity() -> None:
+    costs = ExecutionCostConfig(
+        commission=CommissionSpec(
+            model_type=CommissionModelType.PROPORTIONAL,
+            rate=Decimal("0.001"),
+        ),
+        slippage=SlippageSpec(
+            model_type=SlippageModelType.BPS,
+            bps=Decimal("5"),
+        ),
+    )
+    cost_config = make_config(execution_costs=costs)
+    assert compute_backtest_config_hash(cost_config) != compute_backtest_config_hash(
+        make_config()
+    )
+    assert run_input(config=cost_config).input_hash != run_input().input_hash
+    assert run_input(config=cost_config).input_hash_version == 3

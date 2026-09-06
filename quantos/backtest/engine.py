@@ -8,6 +8,7 @@ import structlog
 from quantos.backtest.clock import BacktestClock
 from quantos.backtest.collector import BacktestOutputCollector
 from quantos.backtest.context import BacktestContext
+from quantos.backtest.costs import ExecutionCostProvenance, SimulatedFill
 from quantos.backtest.data_feed import BacktestDataFeed
 from quantos.backtest.exceptions import (
     BacktestConfigurationError,
@@ -70,6 +71,8 @@ class BacktestExecution:
     realized_pnl_events: tuple[RealizedPnLEvent, ...]
     trading_sessions: tuple[TradingSession, ...]
     exchanges: tuple[str, ...]
+    simulated_fills: tuple[SimulatedFill, ...]
+    execution_cost_provenance: ExecutionCostProvenance
 
 
 class BacktestEngine:
@@ -121,7 +124,7 @@ class BacktestEngine:
         portfolio = PortfolioAccounting(
             run_input.config.initial_cash, run_input.config.base_currency
         )
-        simulator = ExecutionSimulator()
+        simulator = ExecutionSimulator(run_input.config.execution_costs)
         risk_gate = BacktestRiskGate(
             strategy_version=strategy_version,
             instruments=prepared.instruments,
@@ -421,6 +424,9 @@ class BacktestEngine:
             realized_pnl=portfolio.realized_pnl,
             unrealized_pnl=portfolio.unrealized_pnl,
             open_positions_count=len(portfolio.positions),
+            total_commission=simulator.total_commission,
+            total_slippage_cost=simulator.total_slippage_cost,
+            total_execution_cost=simulator.total_execution_cost,
             error_code=error_code,
             error_message=error_message,
             result_hash=result_hash,
@@ -446,6 +452,8 @@ class BacktestEngine:
             realized_pnl_events=collector.realized_pnl_events,
             trading_sessions=collector.trading_sessions,
             exchanges=collector.exchanges,
+            simulated_fills=simulator.fills,
+            execution_cost_provenance=simulator.cost_provenance,
         )
 
 
