@@ -173,19 +173,42 @@ def test_full_synthetic_research_experiment_is_persisted_and_reproducible(
                 resources.session_factory
             )
             for strategy in governance.strategies:
-                await strategy_repository.add(strategy)
+                existing_strategy = await strategy_repository.get_by_code(
+                    strategy.strategy_code
+                )
+                if existing_strategy is None:
+                    await strategy_repository.add(strategy)
+                else:
+                    assert existing_strategy.strategy_id == strategy.strategy_id
             for version, specification in zip(
                 governance.versions,
                 governance.specifications,
                 strict=True,
             ):
-                await version_repository.add(version)
-                assert version.spec_hash is not None
-                await specification_repository.add(
-                    version.strategy_version_id,
-                    specification,
-                    version.spec_hash,
+                existing_version = await version_repository.get_by_id(
+                    version.strategy_version_id
                 )
+                if existing_version is None:
+                    await version_repository.add(version)
+                else:
+                    assert existing_version.spec_hash == version.spec_hash
+                    assert existing_version.code_hash == version.code_hash
+                assert version.spec_hash is not None
+                existing_specification = (
+                    await specification_repository.get_by_strategy_version(
+                        version.strategy_version_id
+                    )
+                )
+                if existing_specification is None:
+                    await specification_repository.add(
+                        version.strategy_version_id,
+                        specification,
+                        version.spec_hash,
+                    )
+                else:
+                    assert hash_strategy_specification(
+                        existing_specification
+                    ) == version.spec_hash
 
             registry = register_research_strategies(StrategyRuntimeRegistry())
             registry.freeze()

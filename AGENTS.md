@@ -377,3 +377,26 @@ Do not introduce parameter optimization or repeated search over the same dataset
 without an explicitly authorized anti-overfitting design. Research conclusions
 must remain human interpretations of auditable facts, not automated investment
 claims or promises.
+
+## 28. Research Validation Safety
+
+Strategy research datasets must be split chronologically; random shuffling of
+time-series observations is prohibited.
+
+Development, validation, and out-of-sample evaluation ranges must not overlap.
+
+Strategy runtime version and parameters must remain fixed across all splits of
+one validation experiment.
+
+Out-of-sample results must not be used for automatic parameter tuning or strategy
+approval.
+
+Split backtests must start from independent portfolio/runtime state; only
+historical market data may be used for warmup.
+
+Research split snapshots must be derived from the immutable base DatasetSnapshot
+and must never fall back to the current DataHub.
+
+If a strategy is changed after reviewing validation or out-of-sample results,
+the revised strategy requires a new governed version and a new research
+experiment.

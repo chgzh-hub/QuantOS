@@ -261,6 +261,19 @@ Runtime Factory、Risk、NEXT_BAR_CLOSE Execution、Accounting、Metrics、Artif
 不具备模拟盘、实盘、Broker 或 HTTP Research API。详见
 [Baseline Strategy Research 文档](docs/strategy-research-baseline.md)。
 
+## M1 Out-of-Sample Research Validation
+
+M1-02 增加不可变的 chronological ResearchDatasetPlan，并从同一个冻结 Base
+DatasetSnapshot 派生 Development、Validation 和 Out-of-Sample child Snapshots。
+切片只引用 Base Snapshot 已锁定的组件，不重新读取 Current DataHub。每段分别运行
+固定 StrategyVersion 与固定 Benchmark，共形成六个独立 Backtest Runs。
+
+评价前历史 Bar 只用于指标 warmup，不触发 callback、订单、成交、Portfolio 变化或
+Metrics。三个 split 不共享运行状态，参数、Runtime provenance 和非时间回测设置保持
+一致。系统不搜索最佳参数、不生成综合评分、不自动批准策略；查看 OOS 后修改策略必须
+创建新 StrategyVersion 和新 Experiment。详见
+[Research Validation 文档](docs/research-validation.md)。
+
 ## 质量检查
 
 运行测试：
@@ -325,7 +338,8 @@ M0-21 ✅
 
 M0 Foundation ✅
 M1 Strategy Research ▶
-M1-01 Baseline Research 当前阶段
+M1-01 Baseline Research ✅
+M1-02 Out-of-Sample Research Validation 当前阶段
 ```
 
 本项目不承诺或宣传任何投资收益。

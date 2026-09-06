@@ -7,6 +7,7 @@ from quantos.backtest import (
     BacktestMetrics,
     BacktestQueryService,
     BacktestResultService,
+    BacktestRunInput,
     BacktestService,
     GovernedBacktestExecution,
     PersistedBacktestResult,
@@ -38,6 +39,15 @@ class _CompletedResearchRun:
     metrics: BacktestMetrics
 
 
+@dataclass(frozen=True, slots=True)
+class GovernedResearchPair:
+    """Pair result plus exact governed runtime inputs for protocol validation."""
+
+    result: ResearchExperimentResult
+    strategy_run_input: BacktestRunInput
+    benchmark_run_input: BacktestRunInput
+
+
 class ResearchExperimentService:
     """Compare two isolated governed runs; never execute trading logic itself."""
 
@@ -58,6 +68,14 @@ class ResearchExperimentService:
         self,
         experiment: ResearchExperiment,
     ) -> ResearchExperimentResult:
+        """Run one fair pair while preserving the M1-01 public contract."""
+        return (await self.execute_pair(experiment)).result
+
+    async def execute_pair(
+        self,
+        experiment: ResearchExperiment,
+    ) -> GovernedResearchPair:
+        """Run and persist Benchmark then Strategy, exposing immutable inputs."""
         if experiment.status is not ResearchExperimentStatus.PLANNED:
             raise ResearchExperimentValidationError(
                 "Only a planned research experiment can start."
@@ -82,10 +100,7 @@ class ResearchExperimentService:
             experiment=experiment,
         )
         self._validate_fair_inputs(benchmark, strategy, experiment)
-        comparison = compare_research_metrics(
-            strategy.metrics,
-            benchmark.metrics,
-        )
+        comparison = compare_research_metrics(strategy.metrics, benchmark.metrics)
         strategy_result_hash = strategy.governed.execution.result.result_hash
         benchmark_result_hash = benchmark.governed.execution.result.result_hash
         if strategy_result_hash is None or benchmark_result_hash is None:
@@ -106,7 +121,7 @@ class ResearchExperimentService:
             benchmark_metrics_hash=benchmark.metrics.metrics_hash,
             comparison=comparison,
         )
-        return ResearchExperimentResult(
+        result = ResearchExperimentResult(
             experiment_id=experiment.experiment_id,
             strategy_run_id=strategy.receipt.run_id,
             benchmark_run_id=benchmark.receipt.run_id,
@@ -124,6 +139,11 @@ class ResearchExperimentService:
             experiment_input_hash=experiment_input_hash,
             experiment_result_hash=experiment_result_hash,
             conclusion=None,
+        )
+        return GovernedResearchPair(
+            result=result,
+            strategy_run_input=strategy.governed.run_input,
+            benchmark_run_input=benchmark.governed.run_input,
         )
 
     async def _run_and_persist(
