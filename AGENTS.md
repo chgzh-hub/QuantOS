@@ -490,3 +490,21 @@ Real-market research instruments must be predeclared. Selecting instruments
 based on observed backtest performance is prohibited. Real-market backtest
 metrics are research evidence only and must not be represented as Strategy
 approval or expected future return.
+
+## 33. Live Real-Market Verification Safety
+Live external-provider verification must never expose provider credentials in
+logs, URLs, exceptions, artifacts, reports, or Git.
+
+Persistent real-market data may only be written through the formal import,
+quality, reference-validation, and atomic-ingestion pipeline after successful
+live schema verification. Provider metadata may be used for consistency checks
+but must not override Instrument Master or Trading Calendar authority.
+
+Real-market DatasetSnapshots must remain usable without network access after
+creation. Extending or correcting a real Snapshot scope requires a new immutable
+Snapshot rather than mutation.
+
+A first real-market smoke backtest is a data-pipeline verification artifact, not
+evidence that a Strategy is profitable or approved. Instruments, date ranges,
+Strategy parameters, initial cash, and cost assumptions must be fixed before
+observing smoke results.

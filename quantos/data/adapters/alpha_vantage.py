@@ -54,6 +54,10 @@ class UrllibJsonTransport:
         request = Request(url, headers={"User-Agent": "QuantOS-research-data/1"})
         try:
             with urlopen(request, timeout=timeout_seconds) as response:  # noqa: S310
+                if response.headers.get_content_type() != "application/json":
+                    raise ExternalDataProviderError(
+                        "Alpha Vantage response content type is invalid."
+                    )
                 raw = response.read()
             return json.loads(raw)
         except (OSError, URLError, UnicodeDecodeError, json.JSONDecodeError):
@@ -321,7 +325,7 @@ class AlphaVantageDailyAdapter(DataSourceAdapter):
             {
                 "apikey": self._api_key,
                 "function": ALPHA_VANTAGE_DAILY_FUNCTION,
-                "outputsize": "full",
+                "outputsize": "compact",
                 "symbol": provider_symbol,
             }
         )

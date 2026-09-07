@@ -328,6 +328,11 @@ M1-06 增加单一只读 Alpha Vantage raw 日线 Adapter、显式 SPY/ARCX Inst
 链路，不调参、不选股、不产生投资结论，也不具备 Broker、模拟盘或实盘能力。详见
 [Real-Market Research Data 文档](docs/real-market-research-data.md)。
 
+M1-07 已在固定 2026-08 SPY/ARCX 区间完成真实 Alpha Vantage schema 验证、
+21 根 raw/NONE 日线原子导入、幂等重导、DataHub integrity、持久化 Snapshot、
+磁盘重载与无 Provider 注入的离线 Benchmark/Trend smoke。真实数据和 Snapshot
+保留在本地且受 Git ignore；研究结果只用于数据链路审计，不表示策略批准或未来收益。
+
 ## 质量检查
 
 运行测试：
@@ -397,7 +402,8 @@ M1-02 Out-of-Sample Research Validation ✅
 M1-03 Transaction Cost Robustness Stress ✅
 M1-04 Walk-Forward Temporal Robustness ✅
 M1-05 Parameter Sensitivity / Anti-Optimization ✅
-M1-06 Real-Market Research Data Foundation ▶
+M1-06 Real-Market Research Data Foundation ✅
+M1-07 Live Real-Market Verification ▶
 ```
 
 本项目不承诺或宣传任何投资收益。

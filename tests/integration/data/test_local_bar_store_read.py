@@ -105,8 +105,19 @@ def test_validate_store_requires_manifest(tmp_path: Path) -> None:
     assert report.issues == ("manifest is missing",)
 
 
-def test_tests_do_not_pollute_project_parquet_directory() -> None:
+def test_tmp_path_store_does_not_pollute_project_parquet_directory(
+    tmp_path: Path,
+) -> None:
     actual_root = Path("data/parquet")
-    assert not tuple(actual_root.rglob("*.parquet"))
-    assert not (actual_root / "manifest.json").exists()
-    assert not tuple(actual_root.rglob("*.duckdb"))
+    before = tuple(
+        sorted(path.relative_to(actual_root) for path in actual_root.rglob("*"))
+    )
+
+    seed_store(tmp_path)
+
+    after = tuple(
+        sorted(path.relative_to(actual_root) for path in actual_root.rglob("*"))
+    )
+    assert after == before
+    assert (tmp_path / "manifest.json").is_file()
+    assert tuple(tmp_path.rglob("*.parquet"))

@@ -13,6 +13,7 @@ from quantos.data.adapters import (
     AlphaVantageDailyAdapter,
     ExternalDataProviderError,
     ProviderInstrumentMappingRegistry,
+    UrllibJsonTransport,
 )
 from quantos.data.ingestion import IngestionRequest
 from quantos.data.real_market import RealMarketDatasetRequest
@@ -213,6 +214,37 @@ def test_environment_constructor_fails_closed_without_credential(
             )
 
     asyncio.run(scenario())
+
+
+def test_unexpected_http_content_type_redacts_credential(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class Headers:
+        def get_content_type(self) -> str:
+            return "text/html"
+
+    class Response:
+        headers = Headers()
+
+        def __enter__(self) -> "Response":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+        def read(self) -> bytes:
+            return b"not-json"
+
+    monkeypatch.setattr(
+        "quantos.data.adapters.alpha_vantage.urlopen",
+        lambda *args, **kwargs: Response(),
+    )
+    with pytest.raises(ExternalDataProviderError) as captured:
+        UrllibJsonTransport._get_json(
+            "https://example.invalid/query?apikey=do-not-leak", 1.0
+        )
+    assert "do-not-leak" not in str(captured.value)
+    assert "https://" not in str(captured.value)
 
 
 def test_fixture_calendar_excludes_weekend_and_mlk_holiday() -> None:

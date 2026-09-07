@@ -30,5 +30,21 @@ Instrument、范围、StrategyVersion 和参数必须在导入与运行前声明
 ## Development Usage
 显式开发导入应由调用者准备权威 Instrument Master 与 Trading Calendar，设置环境变量后使用 `AlphaVantageDailyAdapter.from_environment(...)` 和 `RealMarketDataImportService.import_dataset(...)`。只有明确调用时才写项目 `data/parquet`；测试始终使用 `tmp_path`。
 不要把 API key 写进命令、`.env`、日志、异常或 Git。不要打印 URL 或完整 Provider payload。真实 Parquet、Snapshot 和外部测试产物受 `.gitignore` 保护。
+## Live Verification
+M1-07 已使用 Alpha Vantage `TIME_SERIES_DAILY` 对固定范围 `[2026-08-03T00:00:00Z, 2026-09-01T00:00:00Z)` 完成 SPY/ARCX 公网验证。请求使用 `outputsize=compact` 和有界 timeout；真实响应符合 Meta Data 与 Time Series (Daily) 契约，包含 trading date、raw open/high/low/close 和 volume。Adapter 只映射 raw 五字段，不接收 adjusted close、dividend 或 split 字段。
+安全验证入口为 `uv run python -m scripts.verify_alpha_vantage_research`。它没有全市场、全历史或动态日期参数，并在失败时只输出安全 error type。
+## Credential Safety
+凭据只从 `QUANTOS_ALPHA_VANTAGE_API_KEY` 环境变量读取。验证脚本没有 key 参数，不写 `.env`、receipt、artifact 或 Git。HTTP、content-type、JSON、Provider availability 和 injected transport 异常均转换为不含完整 URL 的安全错误；日志只记录 source、Instrument、范围、计数、ingestion ID 和 error type。
+## First Persistent Dataset
+第一份持久化真实数据固定为 SPY/ARCX、1d、raw/NONE，共 21 个 2026-08 ARCX sessions。首次导入写入 21 Bars，重复导入写入 0、跳过 21；coverage 为 21/21、无 missing、duplicate 或 invalid。Bar 文件和 reference Calendar 只保存在本地 `data/parquet`，不进入 Git，也不主张数据重新分发权。
+Calendar 使用 21 个显式 session，source 为 `research-static:NYSE-2026-published-holiday-schedule-reviewed-v1`，不是 weekday generator。该月为纽约夏令时，每根日线 timestamp 均等于 16:00 America/New_York，即 20:00 UTC。
+## First Real Snapshot
+持久化 Snapshot ID 为 `ab318ad8-f0b5-4404-98e0-b1b77904b927`，content hash 为 `e3d5938c0811306e8f482bf855162d0b0e24af900f3e3691573cdc023dd1c558`。它冻结一个 Alpha Vantage Bar component、一个 ARCX Calendar component 和 SPY Instrument fingerprint，scope 为上述固定区间、1d、Adjustment.NONE。
+## Offline Reproducibility
+Snapshot 创建后由新的 `DatasetSnapshotStore` 从磁盘重新加载并验证，再由 `SnapshotDataProvider` 离线查询 21 Bars。Research composition 不注入 Alpha Vantage Adapter；两轮相同 Benchmark/Trend 的 input、result 和 metrics hash 分别一致，run IDs 分离。
+## Smoke Research
+真实 Snapshot 仅运行固定 `BuyAndHoldBenchmark(quantity=1)` 与 `SimpleTrendFilterResearch(sma_period=5, quantity=1)`。两者共享 10000 USD、NEXT_BAR_CLOSE、commission 0.001、slippage 5 bps、raw/NONE。结果只验证数据链路，不形成盈利、优劣、批准或投资建议。
+## Persistent Research Facts
+开发 PostgreSQL 保留 4 个真实 smoke Backtest Runs、4 个 Metrics 和 8 个 Artifact metadata/file facts，用于确定性审计。Signal、OrderIntent、RiskDecision、Order、Trade、Position 和 PortfolioSnapshot 生产事实表增量全部为 0。
 ## Limitations
-当前只有一个 Provider、一个预声明 ETF、一个市场、raw 日线和小规模研究边界。没有完整 corporate-action 持仓处理、Provider calendar 下载、优化、OOS 真实研究矩阵、实时行情、Broker、模拟盘或实盘。公网 schema 兼容性只有在提供环境凭据并显式运行 external 验证后才能确认；历史指标不保证未来表现。
+当前只有一个 Provider、一个预声明 ETF、一个市场、raw 日线和小规模研究边界。Calendar 为受控静态验证范围，不是自动更新服务。没有完整 corporate-action 持仓处理、优化、真实 OOS/Walk-Forward/Sensitivity 矩阵、实时行情、Broker、模拟盘或实盘。Synthetic cost 不是实际费用；历史指标不保证未来表现。
