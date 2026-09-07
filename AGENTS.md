@@ -471,3 +471,22 @@ immutable sensitivity plan and a new governed research experiment.
 
 Parameter sensitivity results must not trigger automatic strategy retuning,
 approval, rejection, or baseline replacement.
+
+## 32. Real-Market Research Data Safety
+External market data providers must be isolated behind explicit read-only
+adapters; strategy and backtest code must never access provider SDKs directly.
+
+Real-market research imports must use frozen, explicit InstrumentKey mappings
+and must never infer exchange identity from symbol strings. Provider timestamps,
+price units, and volume units must be normalized explicitly before Domain models
+are created.
+
+External historical data must pass existing normalization, quality, Instrument
+Master validation, atomic ingestion, and immutable Snapshot boundaries before
+research use. Provider-adjusted prices must never be mislabeled as raw data or
+adjusted again by QuantOS.
+
+Real-market research instruments must be predeclared. Selecting instruments
+based on observed backtest performance is prohibited. Real-market backtest
+metrics are research evidence only and must not be represented as Strategy
+approval or expected future return.

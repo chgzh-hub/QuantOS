@@ -194,6 +194,22 @@ def test_daily_sampler_uses_last_point_in_explicit_session() -> None:
     assert [item.equity for item in daily] == [Decimal("105"), Decimal("110")]
 
 
+def test_daily_sampler_accepts_market_close_timestamp() -> None:
+    value = curve(("100",))
+    session = TradingSession(
+        exchange="TESTEX",
+        trading_date=date(2024, 1, 2),
+        open_time=START - timedelta(hours=6),
+        close_time=START,
+    )
+
+    daily, reason = DailyEquitySampler.sample(value, (session,), ("TESTEX",))
+
+    assert reason is None
+    assert len(daily) == 1
+    assert daily[0].equity == Decimal("100")
+
+
 def test_multiple_exchanges_disable_only_daily_statistics() -> None:
     metrics = analyze(curve(("100", "105", "103")), exchanges=("A", "B"))
 

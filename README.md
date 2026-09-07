@@ -316,6 +316,18 @@ Specification、Runtime、代码、Git、Dataset、Benchmark 与成本假设完�
 统计推断，不构成真实市场结论。详见
 [Parameter Sensitivity Research 文档](docs/research-parameter-sensitivity.md)。
 
+## M1 Real-Market Research Data Foundation
+
+M1-06 增加单一只读 Alpha Vantage raw 日线 Adapter、显式 SPY/ARCX Instrument
+映射、冻结请求与 request/content hash、交易日历收盘时间转换、覆盖率事实报告及原子
+导入服务。外部数据必须经过既有 Normalizer、Quality、Instrument Master、LocalBarStore
+与 DatasetSnapshot 边界后，才能由 SnapshotDataProvider 提供给研究系统。
+
+默认测试使用固定 Provider-shaped fixture，不依赖公网。实际访问仅接受环境变量中的
+凭据；当前 smoke 只以固定 sma_period=5 和 synthetic BASE cost 验证 Benchmark/Trend
+链路，不调参、不选股、不产生投资结论，也不具备 Broker、模拟盘或实盘能力。详见
+[Real-Market Research Data 文档](docs/real-market-research-data.md)。
+
 ## 质量检查
 
 运行测试：
@@ -384,7 +396,8 @@ M1-01 Baseline Research ✅
 M1-02 Out-of-Sample Research Validation ✅
 M1-03 Transaction Cost Robustness Stress ✅
 M1-04 Walk-Forward Temporal Robustness ✅
-M1-05 Parameter Sensitivity / Anti-Optimization ▶
+M1-05 Parameter Sensitivity / Anti-Optimization ✅
+M1-06 Real-Market Research Data Foundation ▶
 ```
 
 本项目不承诺或宣传任何投资收益。

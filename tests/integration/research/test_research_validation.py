@@ -106,6 +106,7 @@ FACT_MODELS = (
 
 @dataclass(frozen=True, slots=True)
 class ValidationSystem:
+    pairs: ResearchExperimentService
     service: ResearchValidationExperimentService
     cost_service: ResearchCostStressExperimentService
     walk_forward_service: WalkForwardExperimentService
@@ -237,6 +238,7 @@ async def build_system(
         snapshot_store=fixture.snapshot_store,
     )
     return ValidationSystem(
+        pairs=pairs,
         service=ResearchValidationExperimentService(
             pairs=pairs,
             slicer=DatasetSnapshotSlicer(fixture.snapshot_store),

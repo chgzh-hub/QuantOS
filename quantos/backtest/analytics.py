@@ -64,7 +64,7 @@ class DailyEquitySampler:
             matches = tuple(
                 item
                 for item in relevant
-                if item.open_time <= point.timestamp < item.close_time
+                if item.open_time <= point.timestamp <= item.close_time
             )
             if len(matches) != 1:
                 raise BacktestAnalyticsError(
