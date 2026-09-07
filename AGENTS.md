@@ -423,3 +423,28 @@ based on performance.
 
 Poor cost-stress results must not trigger automatic parameter retuning or
 strategy approval/rejection.
+
+## 30. Walk-Forward Temporal Research Safety
+
+Walk-forward temporal robustness experiments must keep the same governed
+StrategyVersion, runtime version, parameter hash, benchmark version, and cost
+assumptions across every window.
+
+Walk-forward evaluation windows must be chronological, non-overlapping, and
+immutable once the plan is created.
+
+Historical context may overlap prior evaluation windows only as market-data
+warmup; portfolio, order, runtime state, metrics, and research decisions must
+never carry across windows.
+
+Walk-forward experiments must not optimize or retune strategy parameters
+between windows.
+
+Negative and underperforming windows must be retained and reported; selective
+omission of unfavorable windows is prohibited.
+
+Walk-forward results must not be converted into automatic strategy approval,
+ranking, or robustness scores.
+
+Changing strategy parameters or window boundaries after reviewing results
+requires a new governed research experiment.

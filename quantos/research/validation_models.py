@@ -174,9 +174,23 @@ class ResearchBacktestSettings(DomainModel):
         *,
         execution_costs: ExecutionCostConfig | None = None,
     ) -> BacktestConfig:
-        return BacktestConfig(
+        return self.to_range(
             start=split.start,
             end=split.end,
+            execution_costs=execution_costs,
+        )
+
+    def to_range(
+        self,
+        *,
+        start: datetime,
+        end: datetime,
+        execution_costs: ExecutionCostConfig | None = None,
+    ) -> BacktestConfig:
+        """Build a config whose only varying inputs are evaluation boundaries."""
+        return BacktestConfig(
+            start=start,
+            end=end,
             timeframe=self.timeframe,
             adjustment=self.adjustment,
             initial_cash=self.initial_cash,

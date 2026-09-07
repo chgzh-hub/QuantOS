@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from uuid import UUID, uuid5
 
 from quantos.data.contracts import HistoricalBarsRequest
@@ -25,6 +26,7 @@ from quantos.research.exceptions import (
     ResearchDatasetPlanError,
     ResearchSplitError,
     ResearchWarmupInsufficientError,
+    WalkForwardContextInsufficientError,
 )
 from quantos.research.validation_models import (
     ResearchDatasetPlan,
@@ -104,6 +106,57 @@ class WarmupRangeResolver:
             evaluation_end=split.end,
         )
 
+    async def validate_explicit_context(
+        self,
+        *,
+        base_snapshot_id: UUID,
+        context_start: datetime,
+        evaluation_start: datetime,
+        evaluation_end: datetime,
+        context_bars_required: int,
+    ) -> None:
+        """Fail closed unless every Base instrument has enough declared context."""
+        try:
+            base = self._store.require_valid(base_snapshot_id)
+        except DatasetSnapshotError as error:
+            raise ResearchDatasetPlanError(
+                "Base Dataset Snapshot failed validation."
+            ) from error
+        if (
+            context_start < base.scope.start
+            or evaluation_end > base.scope.end
+            or context_start >= evaluation_start
+            or evaluation_start >= evaluation_end
+        ):
+            raise ResearchSplitError("Window scope is outside its Base Snapshot.")
+        if type(context_bars_required) is not int or context_bars_required < 0:
+            raise ResearchDatasetPlanError(
+                "Context Bar count must be a non-negative integer."
+            )
+        if context_bars_required == 0:
+            return
+        provider = SnapshotDataProvider(base_snapshot_id, self._store)
+        try:
+            for key in base.scope.instruments:
+                result = await provider.get_bars(
+                    HistoricalBarsRequest(
+                        symbols=(key.symbol,),
+                        exchange=key.exchange,
+                        start=context_start,
+                        end=evaluation_start,
+                        timeframe=base.scope.timeframe,
+                        adjustment=base.scope.adjustment,
+                    )
+                )
+                if len(result.bars) < context_bars_required:
+                    raise WalkForwardContextInsufficientError(
+                        "An Instrument has insufficient declared context Bars."
+                    )
+        except DataNotAvailableError as error:
+            raise WalkForwardContextInsufficientError(
+                "Base Snapshot context Bars could not be resolved."
+            ) from error
+
 
 class DatasetSnapshotSlicer:
     """Create deterministic child manifests using only parent-pinned components."""
@@ -126,6 +179,31 @@ class DatasetSnapshotSlicer:
             plan.development.start < base.scope.start
             or plan.out_of_sample.end > base.scope.end
         ):
+            raise ResearchDatasetPlanError(
+                "Research plan falls outside the Base Snapshot scope."
+            )
+        return base
+
+    def require_base(
+        self,
+        *,
+        base_snapshot_id: UUID,
+        base_snapshot_hash: str,
+        scope_start: datetime,
+        scope_end: datetime,
+    ) -> DatasetSnapshot:
+        """Validate one pinned Base Snapshot and declared temporal scope."""
+        try:
+            base = self._store.require_valid(base_snapshot_id)
+        except DatasetSnapshotError as error:
+            raise ResearchDatasetPlanError(
+                "Base Dataset Snapshot failed validation."
+            ) from error
+        if base.snapshot_hash != base_snapshot_hash:
+            raise ResearchDatasetPlanError(
+                "Research plan Base Snapshot hash is inconsistent."
+            )
+        if scope_start < base.scope.start or scope_end > base.scope.end:
             raise ResearchDatasetPlanError(
                 "Research plan falls outside the Base Snapshot scope."
             )
@@ -156,21 +234,58 @@ class DatasetSnapshotSlicer:
         ):
             raise ResearchSplitError("Child Snapshot scope escapes its parent.")
 
+        child = self.slice_scope(
+            base=base,
+            child_key=split.split_type.value,
+            name=f"{plan.name} [{split.split_type.value}]",
+            created_by=plan.created_by,
+            context_start=split_config.warmup_start,
+            evaluation_start=split_config.evaluation_start,
+            evaluation_end=split_config.evaluation_end,
+        )
+        return SplitSnapshotReference(
+            split_type=split.split_type,
+            snapshot_id=child.snapshot_id,
+            snapshot_hash=child.snapshot_hash,
+            parent_snapshot_id=base.snapshot_id,
+            parent_snapshot_hash=base.snapshot_hash,
+            config=split_config,
+        )
+
+    def slice_scope(
+        self,
+        *,
+        base: DatasetSnapshot,
+        child_key: str,
+        name: str,
+        created_by: str,
+        context_start: datetime,
+        evaluation_start: datetime,
+        evaluation_end: datetime,
+    ) -> DatasetSnapshot:
+        """Create one deterministic parent-only child for an explicit window."""
+        if (
+            context_start < base.scope.start
+            or evaluation_end > base.scope.end
+            or context_start >= evaluation_start
+            or evaluation_start >= evaluation_end
+        ):
+            raise ResearchSplitError("Child Snapshot scope escapes its parent.")
         identity = (
-            f"{base.snapshot_hash}:{split.split_type.value}:"
-            f"{split_config.warmup_start.isoformat()}:"
-            f"{split_config.evaluation_start.isoformat()}:"
-            f"{split_config.evaluation_end.isoformat()}"
+            f"{base.snapshot_hash}:{child_key}:"
+            f"{context_start.isoformat()}:"
+            f"{evaluation_start.isoformat()}:"
+            f"{evaluation_end.isoformat()}"
         )
         snapshot_id = uuid5(base.snapshot_id, identity)
         instruments = self._store.load_instruments(base.snapshot_id)
         request = DatasetSnapshotRequest(
-            name=f"{plan.name} [{split.split_type.value}]",
+            name=name,
             description="Immutable child scope derived only from its Base Snapshot.",
-            created_by=plan.created_by,
+            created_by=created_by,
             instruments=base.scope.instruments,
-            start=split_config.warmup_start,
-            end=split_config.evaluation_end,
+            start=context_start,
+            end=evaluation_end,
             timeframe=base.scope.timeframe,
             adjustment=base.scope.adjustment,
         )
@@ -233,11 +348,4 @@ class DatasetSnapshotSlicer:
                 child = self._store.create(child, instruments)
             except SnapshotAlreadyExistsError:
                 child = self._store.require_valid(snapshot_id)
-        return SplitSnapshotReference(
-            split_type=split.split_type,
-            snapshot_id=child.snapshot_id,
-            snapshot_hash=child.snapshot_hash,
-            parent_snapshot_id=base.snapshot_id,
-            parent_snapshot_hash=base.snapshot_hash,
-            config=split_config,
-        )
+        return child

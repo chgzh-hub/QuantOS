@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
+from typing import Protocol
 from uuid import uuid4
 
 import pytest
@@ -39,6 +40,7 @@ from quantos.core.models import (
     UniverseSpec,
 )
 from quantos.core.strategy_hashing import hash_strategy_specification
+from quantos.data.snapshot import DatasetSnapshotStore
 from quantos.db import create_database_resources
 from quantos.persistence.models import (
     BacktestRunORM,
@@ -64,6 +66,7 @@ from quantos.research import (
     ResearchValidationExperiment,
     ResearchValidationExperimentService,
     ResearchValidationResult,
+    WalkForwardExperimentService,
     WarmupRangeResolver,
 )
 from quantos.strategy.research import (
@@ -100,8 +103,14 @@ FACT_MODELS = (
 class ValidationSystem:
     service: ResearchValidationExperimentService
     cost_service: ResearchCostStressExperimentService
+    walk_forward_service: WalkForwardExperimentService
     queries: BacktestQueryService
     version_repository: SQLAlchemyStrategyVersionRepository
+
+
+class SnapshotFixture(Protocol):
+    @property
+    def snapshot_store(self) -> DatasetSnapshotStore: ...
 
 
 async def counts(
@@ -126,7 +135,7 @@ async def run_count(settings: Settings) -> int:
 async def build_system(
     *,
     settings: Settings,
-    fixture: ValidationDatasetFixture,
+    fixture: SnapshotFixture,
     governance: ResearchGovernanceFixture,
     artifacts: Path,
     registry: StrategyRuntimeRegistry | None = None,
@@ -219,6 +228,11 @@ async def build_system(
             pairs=pairs,
             slicer=DatasetSnapshotSlicer(fixture.snapshot_store),
             warmup=WarmupRangeResolver(fixture.snapshot_store),
+        ),
+        walk_forward_service=WalkForwardExperimentService(
+            pairs=pairs,
+            slicer=DatasetSnapshotSlicer(fixture.snapshot_store),
+            context=WarmupRangeResolver(fixture.snapshot_store),
         ),
         queries=queries,
         version_repository=version_repository,

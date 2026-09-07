@@ -290,6 +290,19 @@ Out-of-Sample 全部运行；每个 split/scenario 的 Benchmark 与 Strategy �
 assumptions，不是现实市场费率。详见
 [Transaction Cost Research 文档](docs/research-transaction-costs.md)。
 
+## M1 Walk-Forward Temporal Robustness
+
+M1-04 在同一个 immutable Base DatasetSnapshot 上声明多个连续、互不重叠的
+evaluation windows。每个窗口只把此前的 context Bars 用于 point-in-time history
+和指标 warmup；正式 callback、交易、Portfolio、equity curve 与 Metrics 仅覆盖该
+窗口的 evaluation 范围。
+
+所有窗口使用相同 StrategyVersion、Runtime、参数哈希、Benchmark、回测设置和一个
+预先声明的成本场景，并在每个窗口重新创建全部运行状态。系统保留跑输和亏损窗口，
+不调参、不选择最佳窗口、不生成评分或自动审批。当前仅以 synthetic data 验证时间
+框架，短窗口年化指标可能极端，不构成真实市场结论。详见
+[Walk-Forward Research 文档](docs/research-walk-forward.md)。
+
 ## 质量检查
 
 运行测试：
@@ -356,7 +369,8 @@ M0 Foundation ✅
 M1 Strategy Research ▶
 M1-01 Baseline Research ✅
 M1-02 Out-of-Sample Research Validation ✅
-M1-03 Transaction Cost Robustness Stress ▶
+M1-03 Transaction Cost Robustness Stress ✅
+M1-04 Walk-Forward Temporal Robustness ▶
 ```
 
 本项目不承诺或宣传任何投资收益。

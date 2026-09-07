@@ -27,5 +27,9 @@ class ResearchWarmupInsufficientError(ResearchSplitError):
     """Raised when Base Snapshot history cannot satisfy fixed warmup needs."""
 
 
+class WalkForwardContextInsufficientError(ResearchWarmupInsufficientError):
+    """Raised when an explicit window lacks its declared historical context."""
+
+
 class ResearchDatasetPlanError(ResearchProtocolError):
     """Raised when an immutable dataset plan does not match its Base Snapshot."""

@@ -33,6 +33,7 @@ from quantos.research.exceptions import (
     ResearchProtocolError,
     ResearchSplitError,
     ResearchWarmupInsufficientError,
+    WalkForwardContextInsufficientError,
 )
 from quantos.research.models import (
     ResearchComparison,
@@ -63,6 +64,23 @@ from quantos.research.validation_models import (
     compute_research_plan_hash,
 )
 from quantos.research.validation_service import ResearchValidationExperimentService
+from quantos.research.walk_forward_hashing import (
+    compute_walk_forward_input_hash,
+    compute_walk_forward_result_hash,
+)
+from quantos.research.walk_forward_models import (
+    TemporalRobustnessSummary,
+    TemporalWindowFacts,
+    WalkForwardExperiment,
+    WalkForwardPlan,
+    WalkForwardPlanBuilder,
+    WalkForwardResult,
+    WalkForwardWindow,
+    WalkForwardWindowResult,
+    compute_walk_forward_plan_hash,
+    compute_walk_forward_window_hash,
+)
+from quantos.research.walk_forward_service import WalkForwardExperimentService
 
 __all__ = [
     "CostDegradationFacts",
@@ -106,6 +124,16 @@ __all__ = [
     "SplitResearchResult",
     "SplitSnapshotReference",
     "WarmupRangeResolver",
+    "TemporalRobustnessSummary",
+    "TemporalWindowFacts",
+    "WalkForwardContextInsufficientError",
+    "WalkForwardExperiment",
+    "WalkForwardExperimentService",
+    "WalkForwardPlan",
+    "WalkForwardPlanBuilder",
+    "WalkForwardResult",
+    "WalkForwardWindow",
+    "WalkForwardWindowResult",
     "compare_research_metrics",
     "compute_cost_degradation",
     "compute_cost_scenario_hash",
@@ -116,4 +144,8 @@ __all__ = [
     "compute_research_plan_hash",
     "compute_validation_input_hash",
     "compute_validation_result_hash",
+    "compute_walk_forward_input_hash",
+    "compute_walk_forward_plan_hash",
+    "compute_walk_forward_result_hash",
+    "compute_walk_forward_window_hash",
 ]
