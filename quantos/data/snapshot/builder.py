@@ -268,8 +268,8 @@ class DatasetSnapshotBuilder:
     async def _select_action_files(
         self, request: DatasetSnapshotRequest
     ) -> tuple[ReferenceFileMetadata, ...]:
-        """Corporate Action is optional provenance; factors are executable input."""
-        if self._action_store is None or request.adjustment is AdjustmentType.NONE:
+        """Corporate Actions are independent provenance for raw and adjusted data."""
+        if self._action_store is None:
             return ()
         start_year = request.start.year
         end_year = (request.end - timedelta(microseconds=1)).year

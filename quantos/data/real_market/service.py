@@ -165,7 +165,7 @@ class RealMarketDataImportService:
             request_hash=request.request_hash,
             ingestion_id=ingestion_id,
             fetched_at=fetched_at,
-            raw_source_identity="alpha_vantage:TIME_SERIES_DAILY:raw",
+            raw_source_identity=f"{request.source.value}:daily:raw",
             source_content_hash=content_hash,
         )
         report = RealMarketImportReport(

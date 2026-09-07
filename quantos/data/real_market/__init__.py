@@ -13,6 +13,18 @@ from quantos.data.real_market.models import (
     RealMarketSourceLineage,
     compute_real_market_request_hash,
 )
+from quantos.data.real_market.qualification import (
+    REAL_MARKET_RESEARCH_ELIGIBILITY_VERSION,
+    CorporateActionResearchSafetyStatus,
+    CorporateActionSafetyReport,
+    MultiYearDatasetCoverageReport,
+    RealMarketResearchDataset,
+    RealMarketResearchEligibilityGate,
+    RealMarketResearchEligibilityReport,
+    RealMarketResearchEligibilityStatus,
+    RealMarketResearchRange,
+    YearCoverage,
+)
 
 __all__ = [
     "PROVIDER_ADAPTER_VERSION",
@@ -26,4 +38,14 @@ __all__ = [
     "RealMarketImportReport",
     "RealMarketSourceLineage",
     "compute_real_market_request_hash",
+    "REAL_MARKET_RESEARCH_ELIGIBILITY_VERSION",
+    "CorporateActionResearchSafetyStatus",
+    "CorporateActionSafetyReport",
+    "MultiYearDatasetCoverageReport",
+    "RealMarketResearchDataset",
+    "RealMarketResearchEligibilityGate",
+    "RealMarketResearchEligibilityReport",
+    "RealMarketResearchEligibilityStatus",
+    "RealMarketResearchRange",
+    "YearCoverage",
 ]

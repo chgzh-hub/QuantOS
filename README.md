@@ -333,6 +333,14 @@ M1-07 已在固定 2026-08 SPY/ARCX 区间完成真实 Alpha Vantage schema 验�
 磁盘重载与无 Provider 注入的离线 Benchmark/Trend smoke。真实数据和 Snapshot
 保留在本地且受 Git ignore；研究结果只用于数据链路审计，不表示策略批准或未来收益。
 
+M1-08A/B 增加只读 Tiingo Adapter，并在固定 2022-2024 SPY/ARCX 范围完成
+753 根 raw/NONE 日线、显式 NYSE/ARCX 日历、12 条现金分红事实、幂等持久化、
+双 Snapshot 确定性、磁盘重载与离线查询。Alpha Vantage 保留为 secondary/reference
+Provider。当前多年 Snapshot 可归档，但因 Portfolio 尚不支持 dividend cashflow，研究
+资格为 blocked_corporate_actions；本阶段未执行策略或计算绩效。详见
+[Tiingo Multi-Year Data 文档](docs/tiingo-multi-year-research-data.md)和
+[Dataset Qualification 文档](docs/real-market-dataset-qualification.md)。
+
 ## 质量检查
 
 运行测试：
@@ -403,7 +411,8 @@ M1-03 Transaction Cost Robustness Stress ✅
 M1-04 Walk-Forward Temporal Robustness ✅
 M1-05 Parameter Sensitivity / Anti-Optimization ✅
 M1-06 Real-Market Research Data Foundation ✅
-M1-07 Live Real-Market Verification ▶
+M1-07 Live Real-Market Verification ✅
+M1-08A/B Tiingo Multi-Year Real-Market Dataset ✅
 ```
 
 本项目不承诺或宣传任何投资收益。

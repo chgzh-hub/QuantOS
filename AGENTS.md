@@ -508,3 +508,28 @@ A first real-market smoke backtest is a data-pipeline verification artifact, not
 evidence that a Strategy is profitable or approved. Instruments, date ranges,
 Strategy parameters, initial cash, and cost assumptions must be fixed before
 observing smoke results.
+
+## 34. Multi-Provider Historical Research Data Safety
+
+QuantOS may support multiple read-only historical market-data providers, but
+provider-specific code must remain isolated behind adapters and common domain
+contracts.
+
+Tiingo adjusted price fields must never be stored as raw/NONE Bars; raw OHLCV
+and corporate-action facts must remain separate components.
+
+Multi-year U.S. equity/ETF datasets must use explicit exchange calendars
+including holidays, DST-aware closes, and published early closes.
+
+Dividend and split facts must be preserved even when current portfolio
+accounting cannot yet model their economic effects.
+
+A multi-year raw dataset containing unsupported dividends or splits may be
+archived in an immutable snapshot but must be blocked from economically complete
+long-horizon strategy evaluation.
+
+Provider selection, instrument, historical range, and research parameters must
+not be changed after observing strategy performance.
+
+Real-market provider data and credentials must never be committed to Git or
+treated as redistribution-authorized data.

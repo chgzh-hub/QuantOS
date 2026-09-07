@@ -23,9 +23,10 @@ REAL_MARKET_NORMALIZATION_VERSION = 1
 
 
 class RealDataSource(StrEnum):
-    """External sources recognized by M1-06; only one is implemented."""
+    """Read-only external sources recognized by real-market research."""
 
     ALPHA_VANTAGE = "alpha_vantage"
+    TIINGO = "tiingo"
 
 
 class ProviderVolumeUnit(StrEnum):
@@ -124,6 +125,8 @@ class RealMarketDatasetRequest(DomainModel):
         start: datetime,
         end: datetime,
         created_by: str,
+        source: RealDataSource = RealDataSource.ALPHA_VANTAGE,
+        adapter_version: int = PROVIDER_ADAPTER_VERSION,
     ) -> RealMarketDatasetRequest:
         require_timezone_aware(start)
         require_timezone_aware(end)
@@ -137,14 +140,16 @@ class RealMarketDatasetRequest(DomainModel):
             start=normalized_start,
             end=normalized_end,
             created_by=created_by,
+            source=source,
+            adapter_version=adapter_version,
             request_hash=compute_real_market_request_hash(
-                source=RealDataSource.ALPHA_VANTAGE,
+                source=source,
                 instruments=ordered,
                 start=normalized_start,
                 end=normalized_end,
                 timeframe=Timeframe.ONE_DAY,
                 adjustment=AdjustmentType.NONE,
-                adapter_version=PROVIDER_ADAPTER_VERSION,
+                adapter_version=adapter_version,
             ),
         )
 
@@ -166,11 +171,15 @@ class RealMarketDatasetRequest(DomainModel):
         if len(identities) != len(self.instruments):
             raise ValueError("Real-market instruments must be distinct")
         if len({item.exchange for item in self.instruments}) != 1:
-            raise ValueError("M1-06 imports exactly one explicit exchange per request")
+            raise ValueError(
+                "Real-market imports require one explicit exchange per request"
+            )
         if self.timeframe is not Timeframe.ONE_DAY:
-            raise ValueError("M1-06 supports daily Bars only")
+            raise ValueError("Real-market imports currently support daily Bars only")
         if self.adjustment is not AdjustmentType.NONE:
-            raise ValueError("M1-06 accepts raw unadjusted Bars only")
+            raise ValueError(
+                "Real-market imports currently accept raw unadjusted Bars only"
+            )
         if self.adapter_version != PROVIDER_ADAPTER_VERSION:
             raise ValueError("Unsupported real-market adapter version")
         expected = compute_real_market_request_hash(
