@@ -26,6 +26,7 @@ from quantos.research.cost_stress_models import (
 )
 from quantos.research.cost_stress_service import ResearchCostStressExperimentService
 from quantos.research.exceptions import (
+    ParameterSensitivityPreflightError,
     ResearchDatasetPlanError,
     ResearchExperimentError,
     ResearchExperimentExecutionError,
@@ -43,7 +44,44 @@ from quantos.research.models import (
     ResearchExperimentStatus,
     ResearchMetricComparison,
 )
-from quantos.research.service import GovernedResearchPair, ResearchExperimentService
+from quantos.research.sensitivity_hashing import (
+    compute_sensitivity_input_hash,
+    compute_sensitivity_result_hash,
+)
+from quantos.research.sensitivity_models import (
+    PARAMETER_SENSITIVITY_VERSION,
+    BaselineCenteredDelta,
+    ParameterPerturbation,
+    ParameterResponseFacts,
+    ParameterSensitivityExperiment,
+    ParameterSensitivityPlan,
+    ParameterSensitivityProvenance,
+    ParameterSensitivityResult,
+    ParameterSensitivitySummary,
+    ParameterWindowFacts,
+    PerturbationResult,
+    PerturbationRole,
+    SensitivityBenchmarkResult,
+    SensitivityParameter,
+    SensitivityStrategyReference,
+    SensitivityVariantProvenance,
+    SensitivityWindowResult,
+    compute_parameter_sensitivity_plan_hash,
+)
+from quantos.research.sensitivity_service import (
+    ParameterSensitivityExperimentService,
+    build_sensitivity_summary,
+)
+from quantos.research.sensitivity_validation import (
+    ParameterSensitivityPreflight,
+    SensitivityPreflightResult,
+    StrategySpecificationDiffValidator,
+)
+from quantos.research.service import (
+    GovernedResearchPair,
+    GovernedResearchRun,
+    ResearchExperimentService,
+)
 from quantos.research.snapshots import DatasetSnapshotSlicer, WarmupRangeResolver
 from quantos.research.validation_hashing import (
     compute_validation_input_hash,
@@ -89,6 +127,22 @@ __all__ = [
     "DatasetSnapshotSlicer",
     "ExecutionCostFacts",
     "GovernedResearchPair",
+    "GovernedResearchRun",
+    "PARAMETER_SENSITIVITY_VERSION",
+    "BaselineCenteredDelta",
+    "ParameterPerturbation",
+    "ParameterResponseFacts",
+    "ParameterSensitivityExperiment",
+    "ParameterSensitivityExperimentService",
+    "ParameterSensitivityPlan",
+    "ParameterSensitivityPreflight",
+    "ParameterSensitivityPreflightError",
+    "ParameterSensitivityProvenance",
+    "ParameterSensitivityResult",
+    "ParameterSensitivitySummary",
+    "ParameterWindowFacts",
+    "PerturbationResult",
+    "PerturbationRole",
     "ResearchBacktestSettings",
     "ResearchComparison",
     "ResearchCostRobustnessSummary",
@@ -123,6 +177,13 @@ __all__ = [
     "ResearchWarmupInsufficientError",
     "SplitResearchResult",
     "SplitSnapshotReference",
+    "SensitivityBenchmarkResult",
+    "SensitivityParameter",
+    "SensitivityPreflightResult",
+    "SensitivityStrategyReference",
+    "SensitivityVariantProvenance",
+    "SensitivityWindowResult",
+    "StrategySpecificationDiffValidator",
     "WarmupRangeResolver",
     "TemporalRobustnessSummary",
     "TemporalWindowFacts",
@@ -135,6 +196,10 @@ __all__ = [
     "WalkForwardWindow",
     "WalkForwardWindowResult",
     "compare_research_metrics",
+    "build_sensitivity_summary",
+    "compute_parameter_sensitivity_plan_hash",
+    "compute_sensitivity_input_hash",
+    "compute_sensitivity_result_hash",
     "compute_cost_degradation",
     "compute_cost_scenario_hash",
     "compute_cost_stress_input_hash",

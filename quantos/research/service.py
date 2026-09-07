@@ -34,7 +34,9 @@ from quantos.research.models import (
 
 
 @dataclass(frozen=True, slots=True)
-class _CompletedResearchRun:
+class GovernedResearchRun:
+    """One completed persisted governed run reusable as an immutable benchmark."""
+
     governed: GovernedBacktestExecution
     receipt: PersistedBacktestResult
     metrics: BacktestMetrics
@@ -79,6 +81,46 @@ class ResearchExperimentService:
         experiment: ResearchExperiment,
     ) -> GovernedResearchPair:
         """Run and persist Benchmark then Strategy, exposing immutable inputs."""
+        benchmark = await self.execute_benchmark(experiment)
+        return await self.execute_strategy_against_benchmark(experiment, benchmark)
+
+    async def execute_benchmark(
+        self,
+        experiment: ResearchExperiment,
+    ) -> GovernedResearchRun:
+        """Run one governed benchmark after validating the declaration Snapshot."""
+        self._validate_experiment(experiment)
+        return await self._run_and_persist(
+            label="Benchmark",
+            strategy_version_id=experiment.benchmark_strategy_version_id,
+            experiment=experiment,
+        )
+
+    async def execute_strategy_against_benchmark(
+        self,
+        experiment: ResearchExperiment,
+        benchmark: GovernedResearchRun,
+    ) -> GovernedResearchPair:
+        """Run one strategy and compare it with a compatible immutable benchmark."""
+        snapshot = self._validate_experiment(experiment)
+        benchmark_input = benchmark.governed.run_input
+        if (
+            benchmark_input.strategy_version_id
+            != experiment.benchmark_strategy_version_id
+            or benchmark_input.dataset_snapshot_id != experiment.dataset_snapshot_id
+            or benchmark_input.config != experiment.backtest_config
+        ):
+            raise ResearchExperimentValidationError(
+                "The reusable Benchmark is incompatible with this experiment."
+            )
+        strategy = await self._run_and_persist(
+            label="Research strategy",
+            strategy_version_id=experiment.strategy_version_id,
+            experiment=experiment,
+        )
+        return self._build_pair(experiment, snapshot, benchmark, strategy)
+
+    def _validate_experiment(self, experiment: ResearchExperiment) -> object:
         if experiment.status is not ResearchExperimentStatus.PLANNED:
             raise ResearchExperimentValidationError(
                 "Only a planned research experiment can start."
@@ -92,16 +134,18 @@ class ResearchExperimentService:
                 "The experiment Dataset Snapshot failed validation."
             ) from error
 
-        benchmark = await self._run_and_persist(
-            label="Benchmark",
-            strategy_version_id=experiment.benchmark_strategy_version_id,
-            experiment=experiment,
-        )
-        strategy = await self._run_and_persist(
-            label="Research strategy",
-            strategy_version_id=experiment.strategy_version_id,
-            experiment=experiment,
-        )
+        return snapshot
+
+    def _build_pair(
+        self,
+        experiment: ResearchExperiment,
+        snapshot: object,
+        benchmark: GovernedResearchRun,
+        strategy: GovernedResearchRun,
+    ) -> GovernedResearchPair:
+        from quantos.data.snapshot import DatasetSnapshot
+
+        assert isinstance(snapshot, DatasetSnapshot)
         self._validate_fair_inputs(benchmark, strategy, experiment)
         comparison = compare_research_metrics(strategy.metrics, benchmark.metrics)
         strategy_result_hash = strategy.governed.execution.result.result_hash
@@ -157,7 +201,7 @@ class ResearchExperimentService:
         label: str,
         strategy_version_id: UUID,
         experiment: ResearchExperiment,
-    ) -> _CompletedResearchRun:
+    ) -> GovernedResearchRun:
         try:
             governed = await self._backtests.execute_strategy_version(
                 strategy_version_id=strategy_version_id,
@@ -174,31 +218,27 @@ class ResearchExperimentService:
             strategy_version=governed.strategy_version,
         )
         if governed.execution.result.status is not BacktestRunStatus.SUCCEEDED:
-            raise ResearchExperimentExecutionError(
-                f"{label} backtest failed safely."
-            )
+            raise ResearchExperimentExecutionError(f"{label} backtest failed safely.")
         metrics = await self._queries.get_metrics(receipt.run_id)
         if metrics is None:
             raise ResearchExperimentExecutionError(
                 f"{label} metrics were not persisted."
             )
-        return _CompletedResearchRun(governed, receipt, metrics)
+        return GovernedResearchRun(governed, receipt, metrics)
 
     @staticmethod
     def _validate_fair_inputs(
-        benchmark: _CompletedResearchRun,
-        strategy: _CompletedResearchRun,
+        benchmark: GovernedResearchRun,
+        strategy: GovernedResearchRun,
         experiment: ResearchExperiment,
     ) -> None:
         benchmark_input = benchmark.governed.run_input
         strategy_input = strategy.governed.run_input
         if (
-            benchmark_input.dataset_snapshot_id
-            != strategy_input.dataset_snapshot_id
+            benchmark_input.dataset_snapshot_id != strategy_input.dataset_snapshot_id
             or benchmark_input.dataset_snapshot_hash
             != strategy_input.dataset_snapshot_hash
-            or benchmark_input.dataset_snapshot_id
-            != experiment.dataset_snapshot_id
+            or benchmark_input.dataset_snapshot_id != experiment.dataset_snapshot_id
         ):
             raise ResearchExperimentValidationError(
                 "Research and benchmark must use the same Dataset Snapshot."

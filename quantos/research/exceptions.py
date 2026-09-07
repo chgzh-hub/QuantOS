@@ -31,5 +31,9 @@ class WalkForwardContextInsufficientError(ResearchWarmupInsufficientError):
     """Raised when an explicit window lacks its declared historical context."""
 
 
+class ParameterSensitivityPreflightError(ResearchProtocolError):
+    """Raised before execution when sensitivity governance is inconsistent."""
+
+
 class ResearchDatasetPlanError(ResearchProtocolError):
     """Raised when an immutable dataset plan does not match its Base Snapshot."""

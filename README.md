@@ -303,6 +303,19 @@ evaluation windows。每个窗口只把此前的 context Bars 用于 point-in-ti
 框架，短窗口年化指标可能极端，不构成真实市场结论。详见
 [Walk-Forward Research 文档](docs/research-walk-forward.md)。
 
+## M1 Parameter Sensitivity 与 Anti-Optimization
+
+M1-05 在 M1-04 的同一组冻结 Walk-Forward 窗口上，只扰动一个预先声明的参数：
+`sma_period=4/5/6`，依次表示 LOWER、BASELINE、UPPER；`quantity=1` 及其余
+Specification、Runtime、代码、Git、Dataset、Benchmark 与成本假设完全固定。每个
+参数值对应独立的 TESTING StrategyVersion/StrategySpecification。
+
+每个窗口只运行一次 Benchmark，再按固定语义顺序运行三个参数版本。系统完整保留
+每个窗口的原始 Metrics、相对 Benchmark 结果及相对 baseline 的差异事实，不搜索、
+排名、推荐或自动替换参数，也不改变治理状态。当前仍仅使用 synthetic data，不做
+统计推断，不构成真实市场结论。详见
+[Parameter Sensitivity Research 文档](docs/research-parameter-sensitivity.md)。
+
 ## 质量检查
 
 运行测试：
@@ -370,7 +383,8 @@ M1 Strategy Research ▶
 M1-01 Baseline Research ✅
 M1-02 Out-of-Sample Research Validation ✅
 M1-03 Transaction Cost Robustness Stress ✅
-M1-04 Walk-Forward Temporal Robustness ▶
+M1-04 Walk-Forward Temporal Robustness ✅
+M1-05 Parameter Sensitivity / Anti-Optimization ▶
 ```
 
 本项目不承诺或宣传任何投资收益。

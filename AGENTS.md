@@ -448,3 +448,26 @@ ranking, or robustness scores.
 
 Changing strategy parameters or window boundaries after reviewing results
 requires a new governed research experiment.
+
+## 31. Parameter Sensitivity Research Safety
+
+Parameter sensitivity studies must use a small predeclared neighborhood and
+must not search for or select a best-performing parameter.
+
+Only one strategy parameter may vary in an M1-05 sensitivity experiment. All
+other strategy specification, runtime, code, dataset, window, benchmark, and
+cost assumptions must remain fixed.
+
+Each perturbed parameter value must correspond to its own governed
+StrategyVersion and StrategySpecification. Parameter changes must not be
+injected into an existing immutable version.
+
+Sensitivity experiments must report LOWER, BASELINE, and UPPER perturbations in
+fixed semantic order and must not rank or recommend them. Unfavorable
+neighboring parameter results must be retained and reported.
+
+Adding or changing perturbation values after reviewing results requires a new
+immutable sensitivity plan and a new governed research experiment.
+
+Parameter sensitivity results must not trigger automatic strategy retuning,
+approval, rejection, or baseline replacement.

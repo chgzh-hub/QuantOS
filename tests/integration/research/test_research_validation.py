@@ -1,6 +1,7 @@
 """Full six-run chronological research validation and failure gates."""
 
 import asyncio
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import timedelta
 from decimal import Decimal
@@ -69,6 +70,10 @@ from quantos.research import (
     WalkForwardExperimentService,
     WarmupRangeResolver,
 )
+from quantos.research.sensitivity_service import (
+    ParameterSensitivityExperimentService,
+)
+from quantos.research.sensitivity_validation import ParameterSensitivityPreflight
 from quantos.strategy.research import (
     RESEARCH_RUNTIME_VERSION,
     register_research_strategies,
@@ -104,6 +109,7 @@ class ValidationSystem:
     service: ResearchValidationExperimentService
     cost_service: ResearchCostStressExperimentService
     walk_forward_service: WalkForwardExperimentService
+    sensitivity_service: ParameterSensitivityExperimentService
     queries: BacktestQueryService
     version_repository: SQLAlchemyStrategyVersionRepository
 
@@ -111,6 +117,17 @@ class ValidationSystem:
 class SnapshotFixture(Protocol):
     @property
     def snapshot_store(self) -> DatasetSnapshotStore: ...
+
+
+class GovernanceFixture(Protocol):
+    @property
+    def strategies(self) -> Sequence[Strategy]: ...
+
+    @property
+    def versions(self) -> Sequence[StrategyVersion]: ...
+
+    @property
+    def specifications(self) -> Sequence[StrategySpecification]: ...
 
 
 async def counts(
@@ -136,7 +153,7 @@ async def build_system(
     *,
     settings: Settings,
     fixture: SnapshotFixture,
-    governance: ResearchGovernanceFixture,
+    governance: GovernanceFixture,
     artifacts: Path,
     registry: StrategyRuntimeRegistry | None = None,
 ) -> ValidationSystem:
@@ -193,12 +210,13 @@ async def build_system(
     )
     if not runtime_registry.is_frozen:
         runtime_registry.freeze()
+    runtime_factory = StrategyRuntimeFactory(runtime_registry)
     backtests = BacktestService(
         strategies=strategy_repository,
         strategy_versions=version_repository,
         strategy_specifications=specification_repository,
         snapshot_store=fixture.snapshot_store,
-        runtime_factory=StrategyRuntimeFactory(runtime_registry),
+        runtime_factory=runtime_factory,
     )
     artifact_store = BacktestArtifactStore(artifacts)
     queries = BacktestQueryService(
@@ -233,6 +251,17 @@ async def build_system(
             pairs=pairs,
             slicer=DatasetSnapshotSlicer(fixture.snapshot_store),
             context=WarmupRangeResolver(fixture.snapshot_store),
+        ),
+        sensitivity_service=ParameterSensitivityExperimentService(
+            pairs=pairs,
+            slicer=DatasetSnapshotSlicer(fixture.snapshot_store),
+            context=WarmupRangeResolver(fixture.snapshot_store),
+            preflight=ParameterSensitivityPreflight(
+                strategies=strategy_repository,
+                versions=version_repository,
+                specifications=specification_repository,
+                runtime_factory=runtime_factory,
+            ),
         ),
         queries=queries,
         version_repository=version_repository,
