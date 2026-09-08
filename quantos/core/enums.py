@@ -192,6 +192,13 @@ class BacktestExecutionMode(StrEnum):
     NEXT_BAR_CLOSE = "next_bar_close"
 
 
+class CorporateActionAccountingMode(StrEnum):
+    """Explicit corporate-action accounting choices for backtests."""
+
+    NONE = "none"
+    EXPLICIT_RAW_ACTIONS = "explicit_raw_actions"
+
+
 class BacktestRiskRejectCode(StrEnum):
     """Stable reasons emitted by the minimal long-only backtest risk gate."""
 

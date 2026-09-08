@@ -15,7 +15,7 @@ from quantos.backtest.costs import (
     ExecutionCostProvenance,
     SlippageModelType,
 )
-from quantos.core.enums import BacktestRunStatus
+from quantos.core.enums import BacktestRunStatus, CorporateActionType
 from quantos.core.models.base import DomainModel
 from quantos.core.models.strategy import (
     GitCommitHex,
@@ -59,6 +59,7 @@ class EquityPoint(DomainModel):
     equity: NonNegativeDecimal
     realized_pnl: Decimal
     unrealized_pnl: Decimal
+    dividend_income: NonNegativeDecimal = Decimal("0")
 
     @model_validator(mode="after")
     def validate_accounting(self) -> Self:
@@ -95,6 +96,69 @@ class DailyEquityPoint(DomainModel):
     trading_date: date
     timestamp: UtcDateTime
     equity: NonNegativeDecimal
+
+
+class CorporateActionAppliedEvent(DomainModel):
+    """Immutable before/after accounting evidence for one frozen action."""
+
+    sequence: int = Field(ge=1)
+    action_id: UUID
+    action_type: CorporateActionType
+    instrument_id: UUID
+    symbol: NonEmptyStr
+    exchange: NonEmptyStr
+    effective_date: date
+    effective_timestamp: UtcDateTime
+    quantity_before: NonNegativeDecimal
+    quantity_after: NonNegativeDecimal
+    average_cost_before: NonNegativeDecimal | None = None
+    average_cost_after: NonNegativeDecimal | None = None
+    cash_before: NonNegativeDecimal
+    cash_after: NonNegativeDecimal
+    cash_amount_per_share: PositiveDecimal | None = None
+    split_factor: PositiveDecimal | None = None
+    dividend_income: NonNegativeDecimal = Decimal("0")
+    source_action_hash: Sha256Hex
+
+    @model_validator(mode="after")
+    def validate_action_effect(self) -> Self:
+        no_position = self.quantity_before == Decimal("0")
+        if no_position != (self.average_cost_before is None):
+            raise ValueError("Before quantity and average cost are inconsistent")
+        if (self.quantity_after == Decimal("0")) != (self.average_cost_after is None):
+            raise ValueError("After quantity and average cost are inconsistent")
+        if self.action_type is CorporateActionType.CASH_DIVIDEND:
+            if self.cash_amount_per_share is None or self.split_factor is not None:
+                raise ValueError("Cash-dividend event fields are inconsistent")
+            if self.quantity_after != self.quantity_before:
+                raise ValueError("Cash dividend must not change quantity")
+            if self.average_cost_after != self.average_cost_before:
+                raise ValueError("Cash dividend must not change average cost")
+            if self.cash_after - self.cash_before != self.dividend_income:
+                raise ValueError("Dividend cash movement is inconsistent")
+        elif self.action_type in {
+            CorporateActionType.SPLIT,
+            CorporateActionType.REVERSE_SPLIT,
+        }:
+            if self.split_factor is None or self.cash_amount_per_share is not None:
+                raise ValueError("Split event fields are inconsistent")
+            if self.cash_after != self.cash_before or self.dividend_income != Decimal(
+                "0"
+            ):
+                raise ValueError("Split must not change cash or dividend income")
+            if self.quantity_after != self.quantity_before * self.split_factor:
+                raise ValueError("Split quantity transformation is inconsistent")
+            if not no_position:
+                assert self.average_cost_before is not None
+                if self.average_cost_after != (
+                    self.average_cost_before / self.split_factor
+                ):
+                    raise ValueError(
+                        "Split average-cost transformation is inconsistent"
+                    )
+        else:
+            raise ValueError("Unsupported Corporate Action event type")
+        return self
 
 
 class RealizedPnLEvent(DomainModel):

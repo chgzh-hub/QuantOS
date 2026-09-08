@@ -4,6 +4,14 @@ from quantos.backtest.analytics import DailyEquitySampler, PerformanceAnalyzer
 from quantos.backtest.artifacts import BacktestArtifactStore
 from quantos.backtest.clock import BacktestClock
 from quantos.backtest.context import BacktestContext
+from quantos.backtest.corporate_actions import (
+    CORPORATE_ACTION_ACCOUNTING_VERSION,
+    NO_CORPORATE_ACTION_COMPONENT_HASH,
+    CorporateActionLedger,
+    CorporateActionProvenance,
+    ScheduledCorporateAction,
+    corporate_action_hash,
+)
 from quantos.backtest.costs import (
     EXECUTION_COST_MODEL_VERSION,
     ZERO_EXECUTION_COST_HASH,
@@ -49,10 +57,13 @@ from quantos.backtest.exceptions import (
     BacktestSnapshotError,
     BacktestStrategyError,
     BacktestTimeError,
+    CorporateActionAccountingError,
+    CorporateActionSnapshotError,
     IndicatorError,
     InvalidIndicatorPeriodError,
     UnsupportedBacktestIntentError,
     UnsupportedBacktestOrderTypeError,
+    UnsupportedCorporateActionError,
 )
 from quantos.backtest.execution import (
     ExecutionOutcome,
@@ -97,6 +108,7 @@ from quantos.backtest.performance_models import (
     BacktestMetrics,
     BacktestReproducibilityResult,
     BacktestReproducibilityStatus,
+    CorporateActionAppliedEvent,
     DailyEquityPoint,
     EquityCurve,
     EquityPoint,
@@ -126,6 +138,8 @@ from quantos.backtest.strategy import BacktestStrategy
 
 __all__ = [
     "ANALYTICS_VERSION",
+    "CORPORATE_ACTION_ACCOUNTING_VERSION",
+    "NO_CORPORATE_ACTION_COMPONENT_HASH",
     "BACKTEST_INPUT_HASH_VERSION",
     "EXECUTION_COST_MODEL_VERSION",
     "INDICATOR_VERSION",
@@ -142,6 +156,11 @@ __all__ = [
     "BacktestClock",
     "BacktestConfig",
     "BacktestConfigurationError",
+    "CorporateActionAccountingError",
+    "CorporateActionAppliedEvent",
+    "CorporateActionLedger",
+    "CorporateActionProvenance",
+    "CorporateActionSnapshotError",
     "BacktestContextPhaseError",
     "BacktestContext",
     "BacktestDataFeed",
@@ -219,6 +238,7 @@ __all__ = [
     "SlippageModel",
     "SlippageModelType",
     "SlippageSpec",
+    "ScheduledCorporateAction",
     "SQLAlchemyBacktestArtifactRepository",
     "SQLAlchemyBacktestMetricsRepository",
     "SQLAlchemyBacktestPersistenceUnitOfWork",
@@ -226,12 +246,14 @@ __all__ = [
     "TimestampBatch",
     "UnsupportedBacktestIntentError",
     "UnsupportedBacktestOrderTypeError",
+    "UnsupportedCorporateActionError",
     "ZERO_EXECUTION_COST_HASH",
     "build_timestamp_batches",
     "compute_backtest_config_hash",
     "compute_backtest_input_hash",
     "compute_backtest_result_hash",
     "compute_execution_cost_hash",
+    "corporate_action_hash",
     "execution_cost_document",
     "simple_returns",
 ]

@@ -308,7 +308,13 @@ class BacktestResultService:
             trading_sessions=execution.trading_sessions,
             exchanges=execution.exchanges,
         )
-        bundle = self._artifacts.write_success(run=run, metrics=metrics, curve=curve)
+        bundle = self._artifacts.write_success(
+            run=run,
+            metrics=metrics,
+            curve=curve,
+            execution_result=execution.result,
+            corporate_action_events=execution.corporate_action_events,
+        )
         try:
             await self._unit_of_work.persist_success(run, metrics, bundle.metadata)
         except Exception:

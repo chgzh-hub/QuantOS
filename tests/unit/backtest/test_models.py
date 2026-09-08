@@ -171,4 +171,4 @@ def test_cost_config_changes_backtest_config_and_input_identity() -> None:
         make_config()
     )
     assert run_input(config=cost_config).input_hash != run_input().input_hash
-    assert run_input(config=cost_config).input_hash_version == 3
+    assert run_input(config=cost_config).input_hash_version == 4

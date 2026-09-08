@@ -161,7 +161,7 @@ def test_result_json_is_canonical_summary_not_secret_or_source(tmp_path: Path) -
     document = json.loads(store.validate(summary).read_text(encoding="utf-8"))
 
     assert document["run_id"] == str(RUN_ID)
-    assert document["schema_version"] == 2
+    assert document["schema_version"] == 3
     assert document["analytics_version"] == 1
     assert document["execution_costs"] == {
         "commission_model": "none",

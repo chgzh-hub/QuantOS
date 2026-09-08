@@ -44,7 +44,7 @@ files = ["apps", "quantos", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--strict-markers"
+addopts = "--strict-markers -m 'not external'"
 markers = [
     "external: opt-in tests that require public network access and credentials",
 ]

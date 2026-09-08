@@ -336,10 +336,17 @@ M1-07 已在固定 2026-08 SPY/ARCX 区间完成真实 Alpha Vantage schema 验�
 M1-08A/B 增加只读 Tiingo Adapter，并在固定 2022-2024 SPY/ARCX 范围完成
 753 根 raw/NONE 日线、显式 NYSE/ARCX 日历、12 条现金分红事实、幂等持久化、
 双 Snapshot 确定性、磁盘重载与离线查询。Alpha Vantage 保留为 secondary/reference
-Provider。当前多年 Snapshot 可归档，但因 Portfolio 尚不支持 dividend cashflow，研究
-资格为 blocked_corporate_actions；本阶段未执行策略或计算绩效。详见
+Provider。M1-08A/B 交付时，多年 Snapshot 可归档，但因 Portfolio 尚未支持
+dividend cashflow，研究资格为 blocked_corporate_actions；该阶段未执行策略或绩效计算。详见
 [Tiingo Multi-Year Data 文档](docs/tiingo-multi-year-research-data.md)和
 [Dataset Qualification 文档](docs/real-market-dataset-qualification.md)。
+
+M1-09 增加 frozen Snapshot Corporate Action ledger，以及 CASH_DIVIDEND、SPLIT、
+REVERSE_SPLIT 的 Decimal Portfolio 账务。现金分红独立计入 dividend income；拆并股
+变换数量与平均成本并保持总成本基础。显式账务仅允许 raw/NONE Snapshot，缺失、篡改、
+不支持 action 或 split 日存在 pending order 时均 fail closed。SPY 2022-2024 Snapshot
+已离线重新资格评估，不执行策略或绩效计算。详见
+[Corporate-Action Portfolio Accounting 文档](docs/corporate-action-portfolio-accounting.md)。
 
 ## 质量检查
 
@@ -348,6 +355,9 @@ Provider。当前多年 Snapshot 可归档，但因 Portfolio 尚不支持 divid
 ```bash
 uv run pytest
 ```
+
+默认测试明确排除 `external` marker，因此不会访问市场数据 Provider。Live Provider
+验证必须显式选择 `external` 且单独通过 Credential Gate；M1-09 不需要该步骤。
 
 运行 Ruff：
 
@@ -413,6 +423,7 @@ M1-05 Parameter Sensitivity / Anti-Optimization ✅
 M1-06 Real-Market Research Data Foundation ✅
 M1-07 Live Real-Market Verification ✅
 M1-08A/B Tiingo Multi-Year Real-Market Dataset ✅
+M1-09 Corporate-Action Portfolio Accounting ▶
 ```
 
 本项目不承诺或宣传任何投资收益。

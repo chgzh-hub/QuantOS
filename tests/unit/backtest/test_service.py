@@ -70,7 +70,7 @@ def test_service_builds_authoritative_runtime_input_with_unique_run_ids(
 
     assert first.run_id != second.run_id
     assert first.input_hash == second.input_hash
-    assert first.input_hash_version == 3
+    assert first.input_hash_version == 4
     assert first.runtime_id == "synthetic_counter_runtime"
     assert first.runtime_version == "1.0.0"
     assert len(first.runtime_parameter_hash) == 64

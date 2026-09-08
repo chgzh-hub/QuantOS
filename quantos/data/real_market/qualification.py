@@ -11,7 +11,12 @@ from typing import Self
 
 from pydantic import Field, model_validator
 
-from quantos.core.enums import AdjustmentType, CorporateActionType, Timeframe
+from quantos.core.enums import (
+    AdjustmentType,
+    CorporateActionAccountingMode,
+    CorporateActionType,
+    Timeframe,
+)
 from quantos.core.models import Bar, CorporateAction
 from quantos.core.models.base import DomainModel
 from quantos.core.time import require_timezone_aware
@@ -21,7 +26,7 @@ from quantos.data.real_market.models import RealDataSource
 from quantos.data.snapshot import InstrumentKey
 from quantos.data.snapshot.hashing import canonical_json_bytes
 
-REAL_MARKET_RESEARCH_ELIGIBILITY_VERSION = 1
+REAL_MARKET_RESEARCH_ELIGIBILITY_VERSION = 2
 
 
 def _hash(value: object) -> str:
@@ -59,10 +64,16 @@ class CorporateActionResearchSafetyStatus(StrEnum):
 
 class RealMarketResearchEligibilityStatus(StrEnum):
     ELIGIBLE_FOR_PRICE_ONLY_RESEARCH = "eligible_for_price_only_research"
+    ELIGIBLE_FOR_ECONOMIC_BACKTEST_RESEARCH = "eligible_for_economic_backtest_research"
     BLOCKED_CORPORATE_ACTIONS = "blocked_corporate_actions"
     BLOCKED_DATA_COVERAGE = "blocked_data_coverage"
     BLOCKED_REFERENCE_DATA = "blocked_reference_data"
     BLOCKED_UNKNOWN = "blocked_unknown"
+
+
+_ECONOMIC_ELIGIBLE = (
+    RealMarketResearchEligibilityStatus.ELIGIBLE_FOR_ECONOMIC_BACKTEST_RESEARCH
+)
 
 
 class RealMarketResearchRange(DomainModel):
@@ -365,6 +376,11 @@ class RealMarketResearchEligibilityReport(DomainModel):
     coverage_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
     safety_report_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
     semantics_version: int = REAL_MARKET_RESEARCH_ELIGIBILITY_VERSION
+    corporate_action_accounting: CorporateActionAccountingMode = (
+        CorporateActionAccountingMode.NONE
+    )
+    corporate_action_accounting_version: int | None = None
+    action_component_hash: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     eligibility_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
@@ -378,13 +394,52 @@ class RealMarketResearchEligibilityGate:
         calendar_valid: bool,
         snapshot_valid: bool,
         adjustment: AdjustmentType,
+        corporate_action_accounting: CorporateActionAccountingMode = (
+            CorporateActionAccountingMode.NONE
+        ),
+        corporate_action_accounting_version: int | None = None,
+        action_component_hash: str | None = None,
     ) -> RealMarketResearchEligibilityReport:
+        supported = {
+            CorporateActionType.CASH_DIVIDEND,
+            CorporateActionType.SPLIT,
+            CorporateActionType.REVERSE_SPLIT,
+        }
+        explicit = (
+            corporate_action_accounting
+            is CorporateActionAccountingMode.EXPLICIT_RAW_ACTIONS
+        )
         if not calendar_valid or not snapshot_valid:
             status = RealMarketResearchEligibilityStatus.BLOCKED_REFERENCE_DATA
             reason = "Calendar or immutable Snapshot integrity validation failed."
         elif not coverage.is_complete:
             status = RealMarketResearchEligibilityStatus.BLOCKED_DATA_COVERAGE
             reason = "Dataset coverage is incomplete or contains invalid duplicates."
+        elif adjustment is not AdjustmentType.NONE:
+            status = RealMarketResearchEligibilityStatus.BLOCKED_UNKNOWN
+            reason = "Economic eligibility supports raw/NONE data only."
+        elif (
+            safety.status is CorporateActionResearchSafetyStatus.ACTION_DATA_UNAVAILABLE
+        ):
+            status = (
+                RealMarketResearchEligibilityStatus.BLOCKED_REFERENCE_DATA
+                if explicit
+                else RealMarketResearchEligibilityStatus.BLOCKED_UNKNOWN
+            )
+            reason = safety.reason
+        elif explicit and (
+            corporate_action_accounting_version != 1
+            or action_component_hash is None
+            or safety.action_component_hash != action_component_hash
+        ):
+            status = RealMarketResearchEligibilityStatus.BLOCKED_REFERENCE_DATA
+            reason = "Corporate Action accounting provenance is absent or inconsistent."
+        elif explicit and set(safety.action_types).issubset(supported):
+            status = _ECONOMIC_ELIGIBLE
+            reason = (
+                "Coverage, Snapshot, Calendar, and explicit raw Corporate Action "
+                "accounting provenance are valid."
+            )
         elif (
             safety.status
             is CorporateActionResearchSafetyStatus.ACTIONS_PRESENT_UNSUPPORTED
@@ -397,15 +452,17 @@ class RealMarketResearchEligibilityGate:
         ):
             status = RealMarketResearchEligibilityStatus.BLOCKED_UNKNOWN
             reason = safety.reason
-        elif adjustment is not AdjustmentType.NONE:
-            status = RealMarketResearchEligibilityStatus.BLOCKED_UNKNOWN
-            reason = "M1-08 eligibility supports raw/NONE data only."
         else:
             status = (
                 RealMarketResearchEligibilityStatus.ELIGIBLE_FOR_PRICE_ONLY_RESEARCH
             )
             reason = "Coverage, reference data, action safety, and Snapshot are valid."
         payload = {
+            "action_component_hash": action_component_hash,
+            "corporate_action_accounting": corporate_action_accounting.value,
+            "corporate_action_accounting_version": (
+                corporate_action_accounting_version
+            ),
             "coverage_hash": coverage.report_hash,
             "safety_report_hash": safety.report_hash,
             "semantics_version": REAL_MARKET_RESEARCH_ELIGIBILITY_VERSION,
@@ -418,6 +475,9 @@ class RealMarketResearchEligibilityGate:
             snapshot_hash=snapshot_hash,
             coverage_hash=coverage.report_hash,
             safety_report_hash=safety.report_hash,
+            corporate_action_accounting=corporate_action_accounting,
+            corporate_action_accounting_version=(corporate_action_accounting_version),
+            action_component_hash=action_component_hash,
             eligibility_hash=_hash(payload),
         )
 

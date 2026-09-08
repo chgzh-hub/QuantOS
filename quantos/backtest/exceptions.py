@@ -75,6 +75,18 @@ class BacktestInvariantError(BacktestAccountingError):
     """A Decimal accounting conservation invariant failed."""
 
 
+class CorporateActionAccountingError(BacktestAccountingError):
+    """A frozen Corporate Action cannot be applied safely."""
+
+
+class CorporateActionSnapshotError(BacktestSnapshotError):
+    """Frozen Corporate Action provenance is absent or invalid."""
+
+
+class UnsupportedCorporateActionError(CorporateActionAccountingError):
+    """A Corporate Action kind has no supported accounting semantics."""
+
+
 class BacktestAnalyticsError(BacktestError):
     """Deterministic performance analytics could not be computed safely."""
 

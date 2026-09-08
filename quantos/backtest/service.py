@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 
+from quantos.backtest.corporate_actions import CorporateActionLedger
 from quantos.backtest.data_feed import validate_config_scope
 from quantos.backtest.engine import (
     BacktestEngine,
@@ -43,6 +44,7 @@ class _PreparedGovernedRun:
     version: StrategyVersion
     snapshot: DatasetSnapshot
     runtime: CreatedStrategyRuntime
+    corporate_action_ledger: CorporateActionLedger
 
 
 class BacktestService:
@@ -105,7 +107,9 @@ class BacktestService:
             config=config,
         )
         provider = SnapshotDataProvider(dataset_snapshot_id, self._snapshot_store)
-        execution = await BacktestEngine(provider).execute(
+        execution = await BacktestEngine(
+            provider, corporate_action_ledger=prepared.corporate_action_ledger
+        ).execute(
             run_input=prepared.run_input,
             snapshot=prepared.snapshot,
             strategy_version=prepared.version,
@@ -147,8 +151,17 @@ class BacktestService:
         )
         snapshot = self._require_snapshot(dataset_snapshot_id)
         validate_config_scope(config, snapshot)
-        run_input = self._build_input(version, snapshot, config, runtime)
-        return _PreparedGovernedRun(run_input, version, snapshot, runtime)
+        corporate_action_ledger = CorporateActionLedger.from_snapshot(
+            snapshot=snapshot,
+            store=self._snapshot_store,
+            mode=config.corporate_action_accounting,
+        )
+        run_input = self._build_input(
+            version, snapshot, config, runtime, corporate_action_ledger
+        )
+        return _PreparedGovernedRun(
+            run_input, version, snapshot, runtime, corporate_action_ledger
+        )
 
     def _require_snapshot(self, dataset_snapshot_id: UUID) -> DatasetSnapshot:
         try:
@@ -164,6 +177,7 @@ class BacktestService:
         snapshot: DatasetSnapshot,
         config: BacktestConfig,
         runtime: CreatedStrategyRuntime,
+        corporate_action_ledger: CorporateActionLedger,
     ) -> BacktestRunInput:
         assert version.spec_hash is not None
         assert version.code_hash is not None
@@ -179,6 +193,9 @@ class BacktestService:
             runtime_parameter_hash=provenance.runtime_parameter_hash,
             dataset_snapshot_id=snapshot.snapshot_id,
             dataset_snapshot_hash=snapshot.snapshot_hash,
+            corporate_action_component_hash=(
+                corporate_action_ledger.provenance.component_hash
+            ),
             config=config,
         )
         return BacktestRunInput(
@@ -192,6 +209,9 @@ class BacktestService:
             runtime_parameter_hash=provenance.runtime_parameter_hash,
             dataset_snapshot_id=snapshot.snapshot_id,
             dataset_snapshot_hash=snapshot.snapshot_hash,
+            corporate_action_component_hash=(
+                corporate_action_ledger.provenance.component_hash
+            ),
             config=config,
             input_hash=input_hash,
             created_at=utc_now(),

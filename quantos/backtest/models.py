@@ -6,11 +6,16 @@ from uuid import UUID, uuid4
 
 from pydantic import Field, field_validator, model_validator
 
+from quantos.backtest.corporate_actions import (
+    CORPORATE_ACTION_ACCOUNTING_VERSION,
+    NO_CORPORATE_ACTION_COMPONENT_HASH,
+)
 from quantos.backtest.costs import ExecutionCostConfig, SimulatedFill
 from quantos.core.enums import (
     AdjustmentType,
     BacktestExecutionMode,
     BacktestRunStatus,
+    CorporateActionAccountingMode,
     PositionSide,
     Timeframe,
 )
@@ -30,7 +35,7 @@ from quantos.core.types import (
     UtcDateTime,
 )
 
-BACKTEST_INPUT_HASH_VERSION: Literal[3] = 3
+BACKTEST_INPUT_HASH_VERSION: Literal[4] = 4
 
 
 class BacktestConfig(DomainModel):
@@ -43,6 +48,9 @@ class BacktestConfig(DomainModel):
     initial_cash: PositiveDecimal
     base_currency: str = "CNY"
     execution_mode: BacktestExecutionMode = BacktestExecutionMode.NEXT_BAR_CLOSE
+    corporate_action_accounting: CorporateActionAccountingMode = (
+        CorporateActionAccountingMode.NONE
+    )
     seed: int = 0
     execution_costs: ExecutionCostConfig = Field(
         default_factory=ExecutionCostConfig.zero
@@ -58,6 +66,15 @@ class BacktestConfig(DomainModel):
 
     @model_validator(mode="after")
     def validate_range(self) -> Self:
+        if (
+            self.corporate_action_accounting
+            is CorporateActionAccountingMode.EXPLICIT_RAW_ACTIONS
+            and self.adjustment is not AdjustmentType.NONE
+        ):
+            raise ValueError(
+                "Explicit Corporate Action accounting requires raw/NONE data"
+            )
+
         if self.start >= self.end:
             raise ValueError("start must be earlier than end")
         return self
@@ -102,6 +119,7 @@ class BacktestPortfolioSnapshot(DomainModel):
     equity: NonNegativeDecimal
     realized_pnl: Decimal
     unrealized_pnl: Decimal
+    dividend_income: NonNegativeDecimal = Decimal("0")
     positions: tuple[BacktestPositionSnapshot, ...] = ()
 
     @model_validator(mode="after")
@@ -123,7 +141,9 @@ class BacktestPortfolioSnapshot(DomainModel):
             raise ValueError("unrealized_pnl must equal the sum of positions")
         if self.equity != self.cash + self.market_value:
             raise ValueError("equity must equal cash plus market_value")
-        if self.equity - self.initial_cash != (self.realized_pnl + self.unrealized_pnl):
+        if self.equity - self.initial_cash != (
+            self.realized_pnl + self.unrealized_pnl + self.dividend_income
+        ):
             raise ValueError("portfolio PnL conservation failed")
         return self
 
@@ -194,12 +214,13 @@ class BacktestRunInput(DomainModel):
     strategy_spec_hash: Sha256Hex
     strategy_code_hash: Sha256Hex
     git_commit: GitCommitHex
-    input_hash_version: Literal[3] = BACKTEST_INPUT_HASH_VERSION
+    input_hash_version: Literal[4] = BACKTEST_INPUT_HASH_VERSION
     runtime_id: StrategyCode
     runtime_version: SemanticVersion
     runtime_parameter_hash: Sha256Hex
     dataset_snapshot_id: UUID
     dataset_snapshot_hash: Sha256Hex
+    corporate_action_component_hash: Sha256Hex = NO_CORPORATE_ACTION_COMPONENT_HASH
     config: BacktestConfig
     input_hash: Sha256Hex
     created_at: UtcDateTime = Field(default_factory=utc_now)
@@ -218,6 +239,7 @@ class BacktestRunInput(DomainModel):
             runtime_parameter_hash=self.runtime_parameter_hash,
             dataset_snapshot_id=self.dataset_snapshot_id,
             dataset_snapshot_hash=self.dataset_snapshot_hash,
+            corporate_action_component_hash=self.corporate_action_component_hash,
             config=self.config,
         ):
             raise ValueError("input_hash does not match the canonical run inputs")
@@ -258,6 +280,17 @@ class BacktestRunResult(DomainModel):
     ending_equity: NonNegativeDecimal
     realized_pnl: Decimal
     unrealized_pnl: Decimal
+    dividend_income: NonNegativeDecimal = Decimal("0")
+    corporate_action_accounting: CorporateActionAccountingMode = (
+        CorporateActionAccountingMode.NONE
+    )
+    corporate_action_accounting_version: Literal[1] = (
+        CORPORATE_ACTION_ACCOUNTING_VERSION
+    )
+    corporate_action_component_hash: Sha256Hex = NO_CORPORATE_ACTION_COMPONENT_HASH
+    corporate_actions_applied: int = Field(default=0, ge=0)
+    dividends_applied: int = Field(default=0, ge=0)
+    splits_applied: int = Field(default=0, ge=0)
     open_positions_count: int = Field(ge=0)
     total_commission: NonNegativeDecimal = Decimal("0")
     total_slippage_cost: NonNegativeDecimal = Decimal("0")
@@ -280,6 +313,24 @@ class BacktestRunResult(DomainModel):
             raise ValueError("only successful runs may have result_hash")
         if self.ending_equity != self.ending_cash + self.market_value:
             raise ValueError("ending equity must equal cash plus market value")
+        if self.corporate_actions_applied != (
+            self.dividends_applied + self.splits_applied
+        ):
+            raise ValueError("Corporate Action result counts are inconsistent")
+        if self.corporate_action_accounting is CorporateActionAccountingMode.NONE and (
+            self.corporate_actions_applied != 0
+            or self.dividend_income != Decimal("0")
+            or self.corporate_action_component_hash
+            != NO_CORPORATE_ACTION_COMPONENT_HASH
+        ):
+            raise ValueError("NONE accounting result contains action effects")
+        if (
+            self.corporate_action_accounting
+            is CorporateActionAccountingMode.EXPLICIT_RAW_ACTIONS
+            and self.corporate_action_component_hash
+            == NO_CORPORATE_ACTION_COMPONENT_HASH
+        ):
+            raise ValueError("Explicit accounting requires action component provenance")
         if self.total_execution_cost != (
             self.total_commission + self.total_slippage_cost
         ):

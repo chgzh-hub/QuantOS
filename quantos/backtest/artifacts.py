@@ -17,11 +17,13 @@ from quantos.backtest.exceptions import (
     BacktestArtifactError,
     BacktestArtifactIntegrityError,
 )
+from quantos.backtest.models import BacktestRunResult
 from quantos.backtest.performance_models import (
     EQUITY_CURVE_SCHEMA_VERSION,
     BacktestArtifactMetadata,
     BacktestArtifactType,
     BacktestMetrics,
+    CorporateActionAppliedEvent,
     EquityCurve,
     EquityPoint,
     PersistedBacktestRun,
@@ -63,6 +65,8 @@ class BacktestArtifactStore:
         run: PersistedBacktestRun,
         metrics: BacktestMetrics,
         curve: EquityCurve,
+        execution_result: BacktestRunResult | None = None,
+        corporate_action_events: tuple[CorporateActionAppliedEvent, ...] = (),
     ) -> BacktestArtifactBundle:
         if run.result_hash is None:
             raise BacktestArtifactError("Successful artifacts require result_hash.")
@@ -81,7 +85,14 @@ class BacktestArtifactStore:
             equity_path = staging_directory / "equity_curve.parquet"
             result_path = staging_directory / "result.json"
             self._write_equity(equity_path, run, curve)
-            self._write_result(result_path, run, metrics, curve)
+            self._write_result(
+                result_path,
+                run,
+                metrics,
+                curve,
+                execution_result,
+                corporate_action_events,
+            )
             equity_hash = self._sha256(equity_path)
             result_hash = self._sha256(result_path)
             self._validate_equity_file(equity_path, run, curve)
@@ -107,7 +118,7 @@ class BacktestArtifactStore:
                 artifact_type=BacktestArtifactType.RESULT_SUMMARY,
                 relative_path=(relative_root / "result.json").as_posix(),
                 content_hash=result_hash,
-                schema_version=2,
+                schema_version=3,
                 record_count=1,
             ),
         )
@@ -227,9 +238,32 @@ class BacktestArtifactStore:
         run: PersistedBacktestRun,
         metrics: BacktestMetrics,
         curve: EquityCurve,
+        execution_result: BacktestRunResult | None = None,
+        corporate_action_events: tuple[CorporateActionAppliedEvent, ...] = (),
     ) -> None:
+        action_accounting = (
+            None
+            if execution_result is None
+            else {
+                "mode": execution_result.corporate_action_accounting.value,
+                "accounting_version": (
+                    execution_result.corporate_action_accounting_version
+                ),
+                "action_component_hash": (
+                    execution_result.corporate_action_component_hash
+                ),
+                "applied_count": execution_result.corporate_actions_applied,
+                "dividend_count": execution_result.dividends_applied,
+                "split_count": execution_result.splits_applied,
+                "total_dividend_income": str(execution_result.dividend_income),
+                "events": [
+                    event.model_dump(mode="json") for event in corporate_action_events
+                ],
+            }
+        )
         document = {
             "analytics_version": metrics.analytics_version,
+            "corporate_action_accounting": action_accounting,
             "config_hash": run.config_hash,
             "dataset_snapshot_hash": run.dataset_snapshot_hash,
             "dataset_snapshot_id": str(run.dataset_snapshot_id),
@@ -251,7 +285,7 @@ class BacktestArtifactStore:
             "metrics_hash": metrics.metrics_hash,
             "result_hash": run.result_hash,
             "run_id": str(run.run_id),
-            "schema_version": 2,
+            "schema_version": 3,
             "status": run.status.value,
             "strategy_code_hash": run.strategy_code_hash,
             "strategy_spec_hash": run.strategy_spec_hash,

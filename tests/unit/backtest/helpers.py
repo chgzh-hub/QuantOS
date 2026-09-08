@@ -2,12 +2,13 @@
 
 import asyncio
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 from uuid import UUID, uuid4
 
 from quantos.backtest import (
+    NO_CORPORATE_ACTION_COMPONENT_HASH,
     BacktestConfig,
     BacktestContext,
     BacktestRunInput,
@@ -113,6 +114,7 @@ def make_run_input(
     config: BacktestConfig,
     *,
     run_id: UUID | None = None,
+    corporate_action_component_hash: str | None = None,
 ) -> BacktestRunInput:
     assert version.spec_hash is not None
     assert version.code_hash is not None
@@ -127,6 +129,9 @@ def make_run_input(
         "runtime_parameter_hash": RUNTIME_PARAMETER_HASH,
         "dataset_snapshot_id": snapshot.snapshot_id,
         "dataset_snapshot_hash": snapshot.snapshot_hash,
+        "corporate_action_component_hash": (
+            corporate_action_component_hash or NO_CORPORATE_ACTION_COMPONENT_HASH
+        ),
         "config": config,
         "input_hash": compute_backtest_input_hash(
             strategy_version_id=version.strategy_version_id,
@@ -138,6 +143,7 @@ def make_run_input(
             runtime_parameter_hash=RUNTIME_PARAMETER_HASH,
             dataset_snapshot_id=snapshot.snapshot_id,
             dataset_snapshot_hash=snapshot.snapshot_hash,
+            corporate_action_component_hash=corporate_action_component_hash,
             config=config,
         ),
     }
@@ -160,6 +166,8 @@ async def create_snapshot_fixture(
     root: Path,
     *,
     bars: tuple[Bar, ...] | None = None,
+    start: datetime = START,
+    end: datetime = END,
 ) -> SnapshotFixture:
     selected_bars = bars or (
         make_bar(),
@@ -185,7 +193,7 @@ async def create_snapshot_fixture(
         await bar_store.write_bars(tuple(group), source="synthetic-backtest")
         sessions = tuple(
             make_reference_session(day, exchange=exchange)
-            for day in (date(2026, 1, 5), date(2026, 1, 6))
+            for day in sorted({bar.timestamp.date() for bar in group})
         )
         await calendar_store.write_sessions(sessions, source="synthetic-backtest")
     builder = DatasetSnapshotBuilder(
@@ -203,8 +211,8 @@ async def create_snapshot_fixture(
                 InstrumentKey(symbol=symbol, exchange=exchange)
                 for symbol, exchange in identities
             ),
-            start=START,
-            end=END,
+            start=start,
+            end=end,
             timeframe=Timeframe.ONE_DAY,
             adjustment=AdjustmentType.NONE,
         )
@@ -220,9 +228,13 @@ async def create_snapshot_fixture(
 
 
 def snapshot_fixture(
-    root: Path, *, bars: tuple[Bar, ...] | None = None
+    root: Path,
+    *,
+    bars: tuple[Bar, ...] | None = None,
+    start: datetime = START,
+    end: datetime = END,
 ) -> SnapshotFixture:
-    return asyncio.run(create_snapshot_fixture(root, bars=bars))
+    return asyncio.run(create_snapshot_fixture(root, bars=bars, start=start, end=end))
 
 
 class MemoryStrategyVersionRepository(StrategyVersionRepository):

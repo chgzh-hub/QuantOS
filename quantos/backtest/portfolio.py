@@ -4,16 +4,21 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
+from quantos.backtest.corporate_actions import ScheduledCorporateAction
 from quantos.backtest.exceptions import (
     BacktestAccountingError,
     BacktestInvariantError,
+    UnsupportedCorporateActionError,
 )
 from quantos.backtest.models import (
     BacktestPortfolioSnapshot,
     BacktestPositionSnapshot,
 )
-from quantos.backtest.performance_models import RealizedPnLEvent
-from quantos.core.enums import PositionSide, Side
+from quantos.backtest.performance_models import (
+    CorporateActionAppliedEvent,
+    RealizedPnLEvent,
+)
+from quantos.core.enums import CorporateActionType, PositionSide, Side
 from quantos.core.models import Bar, Trade
 
 ZERO = Decimal("0")
@@ -37,6 +42,7 @@ class CashLedger:
         self._current_cash = opening_cash
         self._total_buys = ZERO
         self._total_sells = ZERO
+        self._total_dividends = ZERO
 
     @property
     def opening_cash(self) -> Decimal:
@@ -53,6 +59,10 @@ class CashLedger:
     @property
     def total_sells(self) -> Decimal:
         return self._total_sells
+
+    @property
+    def total_dividends(self) -> Decimal:
+        return self._total_dividends
 
     @property
     def realized_cashflow(self) -> Decimal:
@@ -74,10 +84,22 @@ class CashLedger:
         self._total_sells += amount
         self._validate()
 
+    def credit_dividend(self, amount: Decimal) -> None:
+        if amount <= ZERO:
+            raise BacktestAccountingError("Dividend cash credit must be positive.")
+        self._current_cash += amount
+        self._total_dividends += amount
+        self._validate()
+
     def _validate(self) -> None:
         if self._current_cash < ZERO:
             raise BacktestInvariantError("Cash accounting produced negative cash.")
-        expected = self._opening_cash - self._total_buys + self._total_sells
+        expected = (
+            self._opening_cash
+            - self._total_buys
+            + self._total_sells
+            + self._total_dividends
+        )
         if self._current_cash != expected:
             raise BacktestInvariantError("Cash ledger conservation failed.")
 
@@ -92,6 +114,7 @@ class PortfolioAccounting:
         self._marks: dict[tuple[str, str], Decimal] = {}
         self._realized_by_position: dict[tuple[str, str], Decimal] = {}
         self._realized_pnl = ZERO
+        self._dividend_income = ZERO
         self._timestamp: datetime | None = None
         self._next_realized_sequence = 1
         self._validate_invariants()
@@ -153,6 +176,72 @@ class PortfolioAccounting:
         self._validate_invariants()
         return realized_event
 
+    def apply_corporate_action(
+        self,
+        scheduled: ScheduledCorporateAction,
+        *,
+        sequence: int,
+    ) -> CorporateActionAppliedEvent:
+        """Apply one validated action at the frozen session opening."""
+        action = scheduled.action
+        key = (action.symbol, action.exchange)
+        current = self._positions.get(key)
+        quantity_before = ZERO if current is None else current.quantity
+        average_before = None if current is None else current.average_price
+        cash_before = self._cash.current_cash
+        dividend_income = ZERO
+        split_factor: Decimal | None = None
+
+        if action.action_type is CorporateActionType.CASH_DIVIDEND:
+            assert action.cash_amount is not None
+            dividend_income = quantity_before * action.cash_amount
+            if dividend_income > ZERO:
+                self._cash.credit_dividend(dividend_income)
+        elif action.action_type in {
+            CorporateActionType.SPLIT,
+            CorporateActionType.REVERSE_SPLIT,
+        }:
+            assert action.ratio_numerator is not None
+            assert action.ratio_denominator is not None
+            split_factor = action.ratio_numerator / action.ratio_denominator
+            if current is not None:
+                current.quantity *= split_factor
+                current.average_price /= split_factor
+                if key in self._marks:
+                    self._marks[key] /= split_factor
+        else:
+            raise UnsupportedCorporateActionError(
+                "Corporate Action type has no portfolio accounting semantics."
+            )
+
+        current_after = self._positions.get(key)
+        quantity_after = ZERO if current_after is None else current_after.quantity
+        average_after = None if current_after is None else current_after.average_price
+        self._dividend_income += dividend_income
+        self._timestamp = scheduled.effective_timestamp
+        event = CorporateActionAppliedEvent(
+            sequence=sequence,
+            action_id=action.action_id,
+            action_type=action.action_type,
+            instrument_id=action.instrument_id,
+            symbol=action.symbol,
+            exchange=action.exchange,
+            effective_date=action.ex_date,
+            effective_timestamp=scheduled.effective_timestamp,
+            quantity_before=quantity_before,
+            quantity_after=quantity_after,
+            average_cost_before=average_before,
+            average_cost_after=average_after,
+            cash_before=cash_before,
+            cash_after=self._cash.current_cash,
+            cash_amount_per_share=action.cash_amount,
+            split_factor=split_factor,
+            dividend_income=dividend_income,
+            source_action_hash=scheduled.source_action_hash,
+        )
+        self._validate_invariants()
+        return event
+
     def mark(self, bar: Bar) -> BacktestPortfolioSnapshot:
         """Update one last-known valuation mark without fabricating market data."""
         self._marks[(bar.symbol, bar.exchange)] = bar.close
@@ -192,6 +281,7 @@ class PortfolioAccounting:
             equity=self._cash.current_cash + market_value,
             realized_pnl=self._realized_pnl,
             unrealized_pnl=unrealized_pnl,
+            dividend_income=self._dividend_income,
             positions=frozen,
         )
 
@@ -218,6 +308,6 @@ class PortfolioAccounting:
             raise BacktestInvariantError("Portfolio market value invariant failed.")
         if view.equity != view.cash + view.market_value:
             raise BacktestInvariantError("Portfolio equity invariant failed.")
-        pnl = view.realized_pnl + view.unrealized_pnl
+        pnl = view.realized_pnl + view.unrealized_pnl + view.dividend_income
         if view.equity - view.initial_cash != pnl:
             raise BacktestInvariantError("Portfolio PnL conservation invariant failed.")

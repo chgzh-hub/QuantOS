@@ -3,7 +3,11 @@
 from datetime import datetime
 
 from quantos.backtest.models import BacktestTraceEntry
-from quantos.backtest.performance_models import EquityPoint, RealizedPnLEvent
+from quantos.backtest.performance_models import (
+    CorporateActionAppliedEvent,
+    EquityPoint,
+    RealizedPnLEvent,
+)
 from quantos.core.models import Bar, OrderIntent, RiskDecision, Signal
 from quantos.data.calendar import TradingSession
 
@@ -23,6 +27,7 @@ class BacktestOutputCollector:
         self._trace: list[BacktestTraceEntry] = []
         self._equity_points: list[EquityPoint] = []
         self._realized_pnl_events: list[RealizedPnLEvent] = []
+        self._corporate_action_events: list[CorporateActionAppliedEvent] = []
         self._trading_sessions = trading_sessions
         self._exchanges = exchanges
 
@@ -49,6 +54,10 @@ class BacktestOutputCollector:
     @property
     def realized_pnl_events(self) -> tuple[RealizedPnLEvent, ...]:
         return tuple(self._realized_pnl_events)
+
+    @property
+    def corporate_action_events(self) -> tuple[CorporateActionAppliedEvent, ...]:
+        return tuple(self._corporate_action_events)
 
     @property
     def trading_sessions(self) -> tuple[TradingSession, ...]:
@@ -102,6 +111,14 @@ class BacktestOutputCollector:
         if event.sequence != len(self._realized_pnl_events) + 1:
             raise ValueError("RealizedPnLEvent sequence must be contiguous.")
         self._realized_pnl_events.append(event)
+
+    def add_corporate_action_event(self, event: CorporateActionAppliedEvent) -> None:
+        if event.sequence != len(self._corporate_action_events) + 1:
+            raise ValueError("CorporateActionAppliedEvent sequence must be contiguous.")
+        self._corporate_action_events.append(event)
+        self.record_event(
+            "corporate_action_applied", event.symbol, event.effective_timestamp
+        )
 
     def record_event(self, event_type: str, symbol: str, timestamp: datetime) -> None:
         self._trace.append(

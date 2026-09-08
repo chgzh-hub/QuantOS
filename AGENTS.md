@@ -533,3 +533,19 @@ not be changed after observing strategy performance.
 
 Real-market provider data and credentials must never be committed to Git or
 treated as redistribution-authorized data.
+
+## 35. Corporate-Action Portfolio Accounting Safety
+
+Long-horizon raw/NONE equity backtests must explicitly process authoritative frozen corporate-action facts; corporate actions must never be inferred from price gaps.
+
+Cash dividends must enter portfolio cash on their effective/ex-date based on the position held at the start of that date and must not be represented as trade realized PnL.
+
+Split and reverse-split accounting must transform position quantity and average cost while preserving total cost basis; raw market Bars must not be rewritten.
+
+Corporate actions must be applied exactly once and only when the BacktestClock reaches their effective date; future action facts must not be exposed to strategies.
+
+A split affecting an instrument with pending executable orders must fail closed until explicit order-adjustment semantics are implemented.
+
+Explicit corporate-action accounting in M1-09 is valid only for raw/NONE snapshots; adjusted datasets must not also receive the same economic action effects.
+
+Missing or unsupported corporate-action components must block economically complete long-horizon research rather than being treated as no-action data.

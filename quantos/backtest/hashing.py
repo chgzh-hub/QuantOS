@@ -5,6 +5,10 @@ from collections.abc import Sequence
 from decimal import Decimal
 from uuid import UUID
 
+from quantos.backtest.corporate_actions import (
+    CORPORATE_ACTION_ACCOUNTING_VERSION,
+    NO_CORPORATE_ACTION_COMPONENT_HASH,
+)
 from quantos.backtest.costs import execution_cost_document
 from quantos.backtest.models import (
     BACKTEST_INPUT_HASH_VERSION,
@@ -13,6 +17,8 @@ from quantos.backtest.models import (
     BacktestPortfolioSnapshot,
     BacktestTradeRecord,
 )
+from quantos.backtest.performance_models import CorporateActionAppliedEvent
+from quantos.core.enums import CorporateActionAccountingMode
 from quantos.core.models import OrderIntent, RiskDecision, Signal
 from quantos.data.snapshot.hashing import canonical_json_bytes
 
@@ -20,6 +26,8 @@ from quantos.data.snapshot.hashing import canonical_json_bytes
 def backtest_config_document(config: BacktestConfig) -> dict[str, object]:
     return {
         "adjustment": config.adjustment.value,
+        "corporate_action_accounting": config.corporate_action_accounting.value,
+        "corporate_action_accounting_version": CORPORATE_ACTION_ACCOUNTING_VERSION,
         "base_currency": config.base_currency,
         "end": config.end.isoformat(),
         "execution_mode": config.execution_mode.value,
@@ -49,12 +57,21 @@ def compute_backtest_input_hash(
     runtime_parameter_hash: str,
     dataset_snapshot_id: UUID,
     dataset_snapshot_hash: str,
+    corporate_action_component_hash: str | None = None,
     config: BacktestConfig,
 ) -> str:
     """Hash authoritative provenance while excluding run identity and wall time."""
+    resolved_action_hash = corporate_action_component_hash
+    if resolved_action_hash is None:
+        if config.corporate_action_accounting is not CorporateActionAccountingMode.NONE:
+            raise ValueError(
+                "Explicit Corporate Action accounting requires component provenance"
+            )
+        resolved_action_hash = NO_CORPORATE_ACTION_COMPONENT_HASH
     payload = {
         "input_hash_version": BACKTEST_INPUT_HASH_VERSION,
         "config": backtest_config_document(config),
+        "corporate_action_component_hash": resolved_action_hash,
         "dataset_snapshot_hash": dataset_snapshot_hash,
         "dataset_snapshot_id": str(dataset_snapshot_id),
         "git_commit": git_commit,
@@ -150,9 +167,33 @@ def _trade_summary(record: BacktestTradeRecord) -> dict[str, object]:
     return summary
 
 
+def _corporate_action_summary(
+    event: CorporateActionAppliedEvent,
+) -> dict[str, object]:
+    return {
+        "action_type": event.action_type.value,
+        "average_cost_after": _decimal(event.average_cost_after),
+        "average_cost_before": _decimal(event.average_cost_before),
+        "cash_after": str(event.cash_after),
+        "cash_amount_per_share": _decimal(event.cash_amount_per_share),
+        "cash_before": str(event.cash_before),
+        "dividend_income": str(event.dividend_income),
+        "effective_date": event.effective_date.isoformat(),
+        "effective_timestamp": event.effective_timestamp.isoformat(),
+        "exchange": event.exchange,
+        "quantity_after": str(event.quantity_after),
+        "quantity_before": str(event.quantity_before),
+        "sequence": event.sequence,
+        "source_action_hash": event.source_action_hash,
+        "split_factor": _decimal(event.split_factor),
+        "symbol": event.symbol,
+    }
+
+
 def _portfolio_summary(snapshot: BacktestPortfolioSnapshot) -> dict[str, object]:
     return {
         "base_currency": snapshot.base_currency,
+        "dividend_income": str(snapshot.dividend_income),
         "cash": str(snapshot.cash),
         "equity": str(snapshot.equity),
         "initial_cash": str(snapshot.initial_cash),
@@ -186,10 +227,14 @@ def compute_backtest_result_hash(
     trades: Sequence[BacktestTradeRecord],
     final_portfolio: BacktestPortfolioSnapshot,
     processed_bars: int,
+    corporate_action_events: Sequence[CorporateActionAppliedEvent] = (),
 ) -> str:
     """Hash semantic output while excluding random IDs and wall-clock timestamps."""
     payload = {
         "final_portfolio": _portfolio_summary(final_portfolio),
+        "corporate_actions": [
+            _corporate_action_summary(item) for item in corporate_action_events
+        ],
         "order_intents": [_intent_summary(item) for item in order_intents],
         "orders": [_order_summary(item) for item in orders],
         "processed_bars": processed_bars,

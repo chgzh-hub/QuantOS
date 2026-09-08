@@ -8,6 +8,10 @@ import structlog
 from quantos.backtest.clock import BacktestClock
 from quantos.backtest.collector import BacktestOutputCollector
 from quantos.backtest.context import BacktestContext
+from quantos.backtest.corporate_actions import (
+    CORPORATE_ACTION_ACCOUNTING_VERSION,
+    CorporateActionLedger,
+)
 from quantos.backtest.costs import ExecutionCostProvenance, SimulatedFill
 from quantos.backtest.data_feed import BacktestDataFeed
 from quantos.backtest.exceptions import (
@@ -28,14 +32,23 @@ from quantos.backtest.models import (
     BacktestTraceEntry,
     BacktestTradeRecord,
 )
-from quantos.backtest.performance_models import EquityPoint, RealizedPnLEvent
+from quantos.backtest.performance_models import (
+    CorporateActionAppliedEvent,
+    EquityPoint,
+    RealizedPnLEvent,
+)
 from quantos.backtest.portfolio import PortfolioAccounting
 from quantos.backtest.risk import BacktestRiskGate
 from quantos.backtest.strategy import (
     BacktestStrategy,
     BacktestStrategyCapabilities,
 )
-from quantos.core.enums import BacktestRunStatus, OrderStatus, StrategyStatus
+from quantos.core.enums import (
+    BacktestRunStatus,
+    CorporateActionType,
+    OrderStatus,
+    StrategyStatus,
+)
 from quantos.core.models import OrderIntent, RiskDecision, Signal, StrategyVersion
 from quantos.core.time import utc_now
 from quantos.data.calendar import TradingSession
@@ -69,6 +82,7 @@ class BacktestExecution:
     final_portfolio: BacktestPortfolioSnapshot
     equity_points: tuple[EquityPoint, ...]
     realized_pnl_events: tuple[RealizedPnLEvent, ...]
+    corporate_action_events: tuple[CorporateActionAppliedEvent, ...]
     trading_sessions: tuple[TradingSession, ...]
     exchanges: tuple[str, ...]
     simulated_fills: tuple[SimulatedFill, ...]
@@ -78,8 +92,16 @@ class BacktestExecution:
 class BacktestEngine:
     """Run a governed strategy over one frozen Dataset Snapshot."""
 
-    def __init__(self, data_provider: DataProvider) -> None:
+    def __init__(
+        self,
+        data_provider: DataProvider,
+        *,
+        corporate_action_ledger: CorporateActionLedger | None = None,
+    ) -> None:
         self._feed = BacktestDataFeed(data_provider)
+        self._corporate_action_ledger = (
+            corporate_action_ledger or CorporateActionLedger.none()
+        )
 
     async def run(
         self,
@@ -114,6 +136,16 @@ class BacktestEngine:
         validate_strategy_version(strategy_version)
         validate_run_input(run_input, snapshot, strategy_version)
         prepared = await self._feed.prepare(snapshot=snapshot, config=run_input.config)
+        action_ledger = self._corporate_action_ledger
+        if (
+            action_ledger.provenance.mode
+            is not run_input.config.corporate_action_accounting
+            or action_ledger.provenance.component_hash
+            != run_input.corporate_action_component_hash
+        ):
+            raise BacktestConfigurationError(
+                "Corporate Action ledger differs from the canonical run input."
+            )
         started_at = utc_now()
         clock = BacktestClock()
         clock.start()
@@ -130,6 +162,18 @@ class BacktestEngine:
             instruments=prepared.instruments,
         )
         processed_bars = 0
+        action_ledger.prepare(
+            start=run_input.config.start,
+            end=run_input.config.end,
+            sessions=prepared.trading_sessions,
+            instruments=prepared.instruments,
+            base_currency=run_input.config.base_currency,
+        )
+        regular_sessions = tuple(
+            session
+            for session in prepared.trading_sessions
+            if session.session_name == "regular"
+        )
         try:
             history_buffer = HistoryBuffer(
                 snapshot.scope.instruments, run_input.config.timeframe
@@ -201,6 +245,41 @@ class BacktestEngine:
             failure_stage = "execution"
             try:
                 clock.advance_to(batch.timestamp)
+                exchanges_at_timestamp = sorted({bar.exchange for bar in batch.bars})
+                for exchange in exchanges_at_timestamp:
+                    matching_sessions = tuple(
+                        session
+                        for session in regular_sessions
+                        if session.exchange == exchange
+                        and batch.timestamp.astimezone(session.open_time.tzinfo).date()
+                        == session.trading_date
+                    )
+                    if len(matching_sessions) != 1:
+                        raise BacktestConfigurationError(
+                            "Bar timestamp has no unique frozen trading session."
+                        )
+                    session = matching_sessions[0]
+                    for scheduled_action in action_ledger.actions_for(
+                        exchange=exchange,
+                        trading_date=session.trading_date,
+                    ):
+                        if scheduled_action.action.action_type in {
+                            CorporateActionType.SPLIT,
+                            CorporateActionType.REVERSE_SPLIT,
+                        } and any(
+                            pending.order.symbol == scheduled_action.action.symbol
+                            and pending.exchange == scheduled_action.action.exchange
+                            for pending in simulator.pending
+                        ):
+                            raise BacktestConfigurationError(
+                                "Pending order exists at a split boundary."
+                            )
+                        applied_event = portfolio.apply_corporate_action(
+                            scheduled_action,
+                            sequence=len(collector.corporate_action_events) + 1,
+                        )
+                        collector.add_corporate_action_event(applied_event)
+                        action_ledger.mark_applied(scheduled_action)
                 for bar in batch.bars:
                     collector.record_bar(bar)
                 for bar in batch.bars:
@@ -277,6 +356,7 @@ class BacktestEngine:
                         equity=point_snapshot.equity,
                         realized_pnl=point_snapshot.realized_pnl,
                         unrealized_pnl=point_snapshot.unrealized_pnl,
+                        dividend_income=point_snapshot.dividend_income,
                     )
                 )
             except Exception as error:
@@ -322,6 +402,7 @@ class BacktestEngine:
             trades=simulator.trades,
             final_portfolio=final_portfolio,
             processed_bars=processed_bars,
+            corporate_action_events=collector.corporate_action_events,
         )
         result = self._result(
             run_input=run_input,
@@ -423,6 +504,20 @@ class BacktestEngine:
             ending_equity=portfolio.equity,
             realized_pnl=portfolio.realized_pnl,
             unrealized_pnl=portfolio.unrealized_pnl,
+            dividend_income=portfolio.dividend_income,
+            corporate_action_accounting=(run_input.config.corporate_action_accounting),
+            corporate_action_accounting_version=(CORPORATE_ACTION_ACCOUNTING_VERSION),
+            corporate_action_component_hash=(run_input.corporate_action_component_hash),
+            corporate_actions_applied=len(collector.corporate_action_events),
+            dividends_applied=sum(
+                item.action_type is CorporateActionType.CASH_DIVIDEND
+                for item in collector.corporate_action_events
+            ),
+            splits_applied=sum(
+                item.action_type
+                in {CorporateActionType.SPLIT, CorporateActionType.REVERSE_SPLIT}
+                for item in collector.corporate_action_events
+            ),
             open_positions_count=len(portfolio.positions),
             total_commission=simulator.total_commission,
             total_slippage_cost=simulator.total_slippage_cost,
@@ -450,6 +545,7 @@ class BacktestEngine:
             final_portfolio=portfolio,
             equity_points=collector.equity_points,
             realized_pnl_events=collector.realized_pnl_events,
+            corporate_action_events=collector.corporate_action_events,
             trading_sessions=collector.trading_sessions,
             exchanges=collector.exchanges,
             simulated_fills=simulator.fills,
@@ -532,6 +628,7 @@ def validate_run_input(
         runtime_parameter_hash=run_input.runtime_parameter_hash,
         dataset_snapshot_id=snapshot.snapshot_id,
         dataset_snapshot_hash=snapshot.snapshot_hash,
+        corporate_action_component_hash=run_input.corporate_action_component_hash,
         config=run_input.config,
     )
     if run_input.input_hash != expected:
