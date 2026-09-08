@@ -8,6 +8,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
+from pydantic import SecretStr
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
@@ -53,6 +54,7 @@ async def _drop_database(settings: Settings, database_name: str) -> None:
 @pytest.fixture(scope="session")
 def test_database_settings() -> Iterator[Settings]:
     """Create and later remove one random database used only by this test run."""
+    runtime_db_password = os.environ.get("QUANTOS_DB_PASSWORD")
     example_environment: dict[str, str] = {}
     for line in Path(".env.example").read_text(encoding="utf-8").splitlines():
         stripped = line.strip()
@@ -61,6 +63,10 @@ def test_database_settings() -> Iterator[Settings]:
             example_environment[key] = value
     with patch.dict(os.environ, example_environment):
         local_settings = load_settings()
+    if runtime_db_password:
+        local_settings = local_settings.model_copy(
+            update={"db_password": SecretStr(runtime_db_password)}
+        )
     database_name = f"quantos_test_{uuid4().hex}"
     test_settings = local_settings.model_copy(update={"db_name": database_name})
 

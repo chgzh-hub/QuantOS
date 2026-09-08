@@ -69,6 +69,24 @@ class ResearchExperimentService:
         self._queries = queries
         self._snapshot_store = snapshot_store
 
+    async def preflight_run_input(
+        self,
+        *,
+        strategy_version_id: UUID,
+        dataset_snapshot_id: UUID,
+        config: object,
+    ) -> BacktestRunInput:
+        """Resolve current governance and Snapshot facts without executing a run."""
+        from quantos.backtest import BacktestConfig
+
+        if not isinstance(config, BacktestConfig):
+            raise ResearchExperimentValidationError("Backtest config type is invalid.")
+        return await self._backtests.build_run_input(
+            strategy_version_id=strategy_version_id,
+            dataset_snapshot_id=dataset_snapshot_id,
+            config=config,
+        )
+
     async def run(
         self,
         experiment: ResearchExperiment,

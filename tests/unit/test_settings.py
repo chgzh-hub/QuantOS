@@ -17,6 +17,7 @@ def test_default_settings_can_load(monkeypatch: MonkeyPatch) -> None:
         "QUANTOS_ENV",
         "QUANTOS_LOG_LEVEL",
         "QUANTOS_DEBUG",
+        "QUANTOS_DB_PASSWORD",
     ):
         monkeypatch.delenv(variable, raising=False)
 

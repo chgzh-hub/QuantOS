@@ -561,3 +561,22 @@ Warmup context may populate point-in-time History only. It must not generate str
 Adding pre-evaluation context to satisfy a previously declared history requirement must not change fixed evaluation boundaries, strategy parameters, instrument, costs, execution semantics, or corporate-action accounting.
 
 If no strategy or performance result was observed before the context repair, the future OOS interval remains unobserved; the repair itself must not be represented as OOS evaluation.
+
+
+## 37. First Real-Market OOS Research Safety
+
+Chronological real-market research must lock the Base DatasetSnapshot, exact split boundaries, governed StrategyVersion and BenchmarkVersion provenance, runtime parameter hashes, execution settings, cost model, and corporate-action accounting before the first measured run.
+
+Execution order is Benchmark then Strategy within DEVELOPMENT, VALIDATION, and OUT_OF_SAMPLE, with OOS strictly last. DEV or Validation results must never trigger parameter, rule, range, Benchmark, cost, or accounting changes inside the same plan.
+
+Every split must start with fresh strategy, portfolio, order, history, and execution state. Warmup may populate point-in-time history only and must never create callbacks, economic effects, or measured metrics.
+
+OOS execution requires a fail-closed immutable seal that revalidates the Base, plan, child Snapshots, runtime provenance, costs, accounting, and execution identities after Validation and immediately before OOS.
+
+The first successful OOS evaluation must create a durable observation record. Once an interval has been observed, future research influenced by that result must not describe the interval as strict unseen OOS.
+
+Two-round determinism requires distinct Run IDs but identical corresponding input, result, metrics, comparison, child Snapshot, and experiment-result hashes. Unfavorable evidence must remain present and must not cause alternate-parameter reruns.
+
+Official frozen-Snapshot research is offline. Provider calls and Provider credentials are prohibited; database credentials may exist only in runtime configuration and must never enter output, files, artifacts, logs, or Git.
+
+Research Backtest persistence is allowed, but production signal, intent, risk, order, trade, position, and portfolio facts must remain unchanged. Results must not create rankings, scores, governance approval, recommendations, or live eligibility.

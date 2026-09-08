@@ -351,9 +351,16 @@ REVERSE_SPLIT 的 Decimal Portfolio 账务。现金分红独立计入 dividend i
 M1-10A 在不改变 2022/2023/2024 正式研究边界和固定策略参数的前提下，
 仅新增 2021-12 的 22 根真实 SPY warmup Bars、权威 ARCX sessions 与 1 条
 Context 分红事实。新 Base Snapshot 已完成双 UUID 同 hash、离线重载、完整性和
-WarmupRangeResolver 五根严格前置 Bar 验证；未执行任何策略、Benchmark 或绩效计算，
-`2024 remains unobserved`。详见
+WarmupRangeResolver 五根严格前置 Bar 验证；该阶段当时未执行任何策略、Benchmark 或绩效计算，
+2024 在 M1-10 执行前仍未观察。详见
 [Real-Market Warmup Context 文档](docs/real-market-warmup-context.md)。
+
+M1-10 使用新 Base Snapshot 完成固定 DEV/Validation/OOS 顺序的两轮离线研究，
+共持久化 12 个不同 Backtest Run；对应 input/result/metrics/comparison、Child
+Snapshot 和实验结果哈希完全一致。2024 OOS 只在 seal 验证后最后执行，Provider
+calls 为 0，生产交易事实增量为 0。全部负面结果原样保留，没有调参、排名或批准。
+`2024 has now been observed` 已作为本地研究工件持久化。详见
+[First Governed Real-Market OOS Research 文档](docs/first-real-market-oos-research.md)。
 
 ## 质量检查
 
@@ -365,7 +372,8 @@ uv run pytest
 
 默认测试明确排除 `external` marker，因此不会访问市场数据 Provider。Live Provider
 验证必须显式选择 `external` 且单独通过 Credential Gate。M1-10A 的 live Context
-扩展由受限脚本单独执行，默认测试和离线 Snapshot 验证不需要 Provider 凭据。
+扩展由受限脚本单独执行。M1-10 正式实验及其默认回归完全离线，不需要
+Provider 凭据；数据库密码只允许通过运行时环境变量提供。
 
 运行 Ruff：
 
@@ -433,7 +441,7 @@ M1-07 Live Real-Market Verification ✅
 M1-08A/B Tiingo Multi-Year Real-Market Dataset ✅
 M1-09 Corporate-Action Portfolio Accounting ✅
 M1-10A Real-Market Warmup Context Snapshot Extension ✅
-M1-10 First Governed Real-Market OOS Research ⏸
+M1-10 First Governed Real-Market OOS Research ✅
 ```
 
 本项目不承诺或宣传任何投资收益。
