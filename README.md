@@ -348,6 +348,13 @@ REVERSE_SPLIT 的 Decimal Portfolio 账务。现金分红独立计入 dividend i
 已离线重新资格评估，不执行策略或绩效计算。详见
 [Corporate-Action Portfolio Accounting 文档](docs/corporate-action-portfolio-accounting.md)。
 
+M1-10A 在不改变 2022/2023/2024 正式研究边界和固定策略参数的前提下，
+仅新增 2021-12 的 22 根真实 SPY warmup Bars、权威 ARCX sessions 与 1 条
+Context 分红事实。新 Base Snapshot 已完成双 UUID 同 hash、离线重载、完整性和
+WarmupRangeResolver 五根严格前置 Bar 验证；未执行任何策略、Benchmark 或绩效计算，
+`2024 remains unobserved`。详见
+[Real-Market Warmup Context 文档](docs/real-market-warmup-context.md)。
+
 ## 质量检查
 
 运行测试：
@@ -357,7 +364,8 @@ uv run pytest
 ```
 
 默认测试明确排除 `external` marker，因此不会访问市场数据 Provider。Live Provider
-验证必须显式选择 `external` 且单独通过 Credential Gate；M1-09 不需要该步骤。
+验证必须显式选择 `external` 且单独通过 Credential Gate。M1-10A 的 live Context
+扩展由受限脚本单独执行，默认测试和离线 Snapshot 验证不需要 Provider 凭据。
 
 运行 Ruff：
 
@@ -423,7 +431,9 @@ M1-05 Parameter Sensitivity / Anti-Optimization ✅
 M1-06 Real-Market Research Data Foundation ✅
 M1-07 Live Real-Market Verification ✅
 M1-08A/B Tiingo Multi-Year Real-Market Dataset ✅
-M1-09 Corporate-Action Portfolio Accounting ▶
+M1-09 Corporate-Action Portfolio Accounting ✅
+M1-10A Real-Market Warmup Context Snapshot Extension ✅
+M1-10 First Governed Real-Market OOS Research ⏸
 ```
 
 本项目不承诺或宣传任何投资收益。

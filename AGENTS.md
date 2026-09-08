@@ -549,3 +549,15 @@ A split affecting an instrument with pending executable orders must fail closed 
 Explicit corporate-action accounting in M1-09 is valid only for raw/NONE snapshots; adjusted datasets must not also receive the same economic action effects.
 
 Missing or unsupported corporate-action components must block economically complete long-horizon research rather than being treated as no-action data.
+
+## 36. Real-Market Warmup Context Safety
+
+A real-market evaluation that requires pre-start history must resolve that history from the same immutable Base DatasetSnapshot; it must never use evaluation Bars as substitute warmup.
+
+Extending a frozen real-market scope requires a new immutable Snapshot. Existing Snapshots and their referenced component files must remain unchanged.
+
+Warmup context may populate point-in-time History only. It must not generate strategy callbacks, signals, orders, trades, portfolio changes, corporate-action cash flows, equity points, or metrics.
+
+Adding pre-evaluation context to satisfy a previously declared history requirement must not change fixed evaluation boundaries, strategy parameters, instrument, costs, execution semantics, or corporate-action accounting.
+
+If no strategy or performance result was observed before the context repair, the future OOS interval remains unobserved; the repair itself must not be represented as OOS evaluation.
