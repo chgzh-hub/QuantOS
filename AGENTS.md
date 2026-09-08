@@ -598,3 +598,21 @@ Dividend cash must not trigger automatic reinvestment or rebalance unless a futu
 2024 is already observed historical evidence and must not be reused as strictly unseen OOS after M1-10.
 
 M1-11 must not fetch or inspect 2025 strategy performance so that a future untouched holdout can be preserved.
+
+## 39. Strict Holdout Pre-Registration Safety
+
+A strict unseen holdout must be pre-registered before its market prices or strategy results are fetched or evaluated.
+
+Once an interval is marked EVALUATED, it must never again be represented as strictly unseen.
+
+Reserved holdout ranges must not be evaluated through ordinary research paths before the bound protocol execution stage.
+
+Strategy runtime, parameters, benchmark, costs, execution, position sizing, corporate-action accounting, metrics, and evaluation boundaries must be frozen before holdout acquisition.
+
+Dataset acquisition and qualification must remain separate from strategy evaluation.
+
+Fetching holdout market data changes state from NOT_FETCHED to FETCHED_NOT_EVALUATED; it must not itself run any strategy.
+
+Any behavioral code change after protocol freeze must trigger protocol integrity review before holdout execution.
+
+M1-12 must not fetch, inspect, summarize, or infer 2025 SPY market performance.

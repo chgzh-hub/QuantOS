@@ -1,5 +1,7 @@
 """Governed orchestration of one benchmark and one research backtest."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -26,6 +28,8 @@ from quantos.research.exceptions import (
     ResearchExperimentExecutionError,
     ResearchExperimentValidationError,
 )
+from quantos.research.holdout_artifacts import HoldoutProtocolArtifactStore
+from quantos.research.holdout_guard import HoldoutResearchGuard
 from quantos.research.models import (
     ResearchExperiment,
     ResearchExperimentResult,
@@ -63,11 +67,19 @@ class ResearchExperimentService:
         results: BacktestResultService,
         queries: BacktestQueryService,
         snapshot_store: DatasetSnapshotStore,
+        holdout_guard: HoldoutResearchGuard | None = None,
     ) -> None:
         self._backtests = backtests
         self._results = results
         self._queries = queries
         self._snapshot_store = snapshot_store
+        if holdout_guard is None:
+            holdout_artifacts = HoldoutProtocolArtifactStore(
+                snapshot_store.root / "research" / "m1-12"
+            )
+            if holdout_artifacts.lock_path.is_file():
+                holdout_guard = HoldoutResearchGuard(holdout_artifacts)
+        self._holdout_guard = holdout_guard
 
     async def preflight_run_input(
         self,
@@ -81,6 +93,7 @@ class ResearchExperimentService:
 
         if not isinstance(config, BacktestConfig):
             raise ResearchExperimentValidationError("Backtest config type is invalid.")
+        self._guard_range(config.start, config.end)
         return await self._backtests.build_run_input(
             strategy_version_id=strategy_version_id,
             dataset_snapshot_id=dataset_snapshot_id,
@@ -143,6 +156,10 @@ class ResearchExperimentService:
             raise ResearchExperimentValidationError(
                 "Only a planned research experiment can start."
             )
+        self._guard_range(
+            experiment.backtest_config.start,
+            experiment.backtest_config.end,
+        )
         try:
             snapshot = self._snapshot_store.require_valid(
                 experiment.dataset_snapshot_id
@@ -153,6 +170,17 @@ class ResearchExperimentService:
             ) from error
 
         return snapshot
+
+    def _guard_range(self, start: object, end: object) -> None:
+        from datetime import datetime
+
+        if self._holdout_guard is None:
+            return
+        if not isinstance(start, datetime) or not isinstance(end, datetime):
+            raise ResearchExperimentValidationError(
+                "Research evaluation boundaries are invalid."
+            )
+        self._holdout_guard.require_ordinary_research_allowed(start=start, end=end)
 
     def _build_pair(
         self,

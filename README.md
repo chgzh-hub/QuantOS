@@ -370,6 +370,15 @@ Trend runtime identity。本阶段仅使用 synthetic fixture 验证，没有执
 研究、Provider 调用或 2025 数据访问。详见
 [Portfolio Position Sizing 文档](docs/portfolio-position-sizing.md)。
 
+M1-12 在获取任何 2025 SPY price 或策略结果之前，冻结
+`StrictHoldoutResearchProtocol`、两个独立 `TESTING` governed versions、成本、
+execution、TARGET_PERCENT sizing、Corporate Action、Metrics、Qualification gates
+和解释边界。Artifact-backed `RESERVED_UNOBSERVED` reservation 会由普通研究服务
+自动发现并阻断重叠研究。2024 状态为 previously observed；2025 仍为
+`NOT_FETCHED`。本阶段 Provider calls、Backtest Run、Metrics 和生产交易事实增量均为
+0。详见
+[2025 Strict Holdout Pre-Registration 文档](docs/2025-strict-holdout-preregistration.md)。
+
 ## 质量检查
 
 运行测试：
@@ -450,7 +459,8 @@ M1-08A/B Tiingo Multi-Year Real-Market Dataset ✅
 M1-09 Corporate-Action Portfolio Accounting ✅
 M1-10A Real-Market Warmup Context Snapshot Extension ✅
 M1-10 First Governed Real-Market OOS Research ✅
-M1-11 Portfolio Position Sizing ▶
+M1-11 Portfolio Position Sizing ✅
+M1-12 2025 Strict Holdout Research Protocol Pre-Registration ▶
 ```
 
 本项目不承诺或宣传任何投资收益。
