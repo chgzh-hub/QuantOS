@@ -314,6 +314,7 @@ class BacktestResultService:
             curve=curve,
             execution_result=execution.result,
             corporate_action_events=execution.corporate_action_events,
+            position_sizing_decisions=execution.position_sizing_decisions,
         )
         try:
             await self._unit_of_work.persist_success(run, metrics, bundle.metadata)

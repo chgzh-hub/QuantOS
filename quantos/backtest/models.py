@@ -17,6 +17,7 @@ from quantos.core.enums import (
     BacktestRunStatus,
     CorporateActionAccountingMode,
     PositionSide,
+    PositionSizingMode,
     Timeframe,
 )
 from quantos.core.models import Order, Trade
@@ -48,6 +49,8 @@ class BacktestConfig(DomainModel):
     initial_cash: PositiveDecimal
     base_currency: str = "CNY"
     execution_mode: BacktestExecutionMode = BacktestExecutionMode.NEXT_BAR_CLOSE
+    position_sizing_mode: PositionSizingMode | None = None
+    position_sizing_version: Literal[1] | None = None
     corporate_action_accounting: CorporateActionAccountingMode = (
         CorporateActionAccountingMode.NONE
     )
@@ -66,6 +69,12 @@ class BacktestConfig(DomainModel):
 
     @model_validator(mode="after")
     def validate_range(self) -> Self:
+        if (self.position_sizing_mode is None) != (
+            self.position_sizing_version is None
+        ):
+            raise ValueError(
+                "position sizing mode and semantics version must be declared together"
+            )
         if (
             self.corporate_action_accounting
             is CorporateActionAccountingMode.EXPLICIT_RAW_ACTIONS

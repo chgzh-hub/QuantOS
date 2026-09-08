@@ -6,8 +6,10 @@ from quantos.strategy.research.benchmark import (
 )
 from quantos.strategy.research.registry import (
     BUY_AND_HOLD_CODE,
+    FULLY_INVESTED_BUY_AND_HOLD_CODE,
     RESEARCH_RUNTIME_VERSION,
     SIMPLE_TREND_FILTER_CODE,
+    TARGET_PERCENT_TREND_FILTER_CODE,
     register_research_strategies,
 )
 from quantos.strategy.research.specifications import (
@@ -15,6 +17,18 @@ from quantos.strategy.research.specifications import (
     SIMPLE_TREND_FILTER_HYPOTHESIS,
     buy_and_hold_specification,
     simple_trend_filter_specification,
+)
+from quantos.strategy.research.target_percent import (
+    FullyInvestedBuyAndHoldBenchmark,
+    FullyInvestedBuyAndHoldParameters,
+    SimpleTrendFilterTargetPercentParameters,
+    SimpleTrendFilterTargetPercentResearch,
+)
+from quantos.strategy.research.target_percent_specifications import (
+    FULLY_INVESTED_BUY_AND_HOLD_HYPOTHESIS,
+    TARGET_PERCENT_TREND_FILTER_HYPOTHESIS,
+    fully_invested_buy_and_hold_specification,
+    simple_trend_filter_target_percent_specification,
 )
 from quantos.strategy.research.trend_filter import (
     SimpleTrendFilterParameters,
@@ -24,14 +38,24 @@ from quantos.strategy.research.trend_filter import (
 __all__ = [
     "BUY_AND_HOLD_CODE",
     "BUY_AND_HOLD_HYPOTHESIS",
+    "FULLY_INVESTED_BUY_AND_HOLD_CODE",
+    "FULLY_INVESTED_BUY_AND_HOLD_HYPOTHESIS",
     "RESEARCH_RUNTIME_VERSION",
     "SIMPLE_TREND_FILTER_CODE",
     "SIMPLE_TREND_FILTER_HYPOTHESIS",
+    "TARGET_PERCENT_TREND_FILTER_CODE",
+    "TARGET_PERCENT_TREND_FILTER_HYPOTHESIS",
     "BuyAndHoldBenchmark",
     "BuyAndHoldParameters",
+    "FullyInvestedBuyAndHoldBenchmark",
+    "FullyInvestedBuyAndHoldParameters",
     "SimpleTrendFilterParameters",
     "SimpleTrendFilterResearch",
+    "SimpleTrendFilterTargetPercentParameters",
+    "SimpleTrendFilterTargetPercentResearch",
     "buy_and_hold_specification",
+    "fully_invested_buy_and_hold_specification",
     "register_research_strategies",
     "simple_trend_filter_specification",
+    "simple_trend_filter_target_percent_specification",
 ]

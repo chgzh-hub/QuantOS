@@ -134,6 +134,12 @@ from quantos.backtest.service import (
     BacktestService,
     GovernedBacktestExecution,
 )
+from quantos.backtest.sizing import (
+    POSITION_SIZING_VERSION,
+    BacktestTargetPercentRequest,
+    PositionSizingDecision,
+    TargetPercentPositionSizer,
+)
 from quantos.backtest.strategy import BacktestStrategy
 
 __all__ = [
@@ -230,6 +236,10 @@ __all__ = [
     "PortfolioAccounting",
     "ProportionalCommissionModel",
     "PerformanceAnalyzer",
+    "POSITION_SIZING_VERSION",
+    "PositionSizingDecision",
+    "TargetPercentPositionSizer",
+    "BacktestTargetPercentRequest",
     "PersistedBacktestResult",
     "PersistedBacktestRun",
     "PreparedBacktestData",

@@ -28,6 +28,7 @@ from quantos.backtest.performance_models import (
     EquityPoint,
     PersistedBacktestRun,
 )
+from quantos.backtest.sizing import PositionSizingDecision
 from quantos.data.snapshot.hashing import canonical_json_bytes
 
 _DECIMAL_TYPE = pa.decimal128(38, 18)
@@ -67,6 +68,7 @@ class BacktestArtifactStore:
         curve: EquityCurve,
         execution_result: BacktestRunResult | None = None,
         corporate_action_events: tuple[CorporateActionAppliedEvent, ...] = (),
+        position_sizing_decisions: tuple[PositionSizingDecision, ...] = (),
     ) -> BacktestArtifactBundle:
         if run.result_hash is None:
             raise BacktestArtifactError("Successful artifacts require result_hash.")
@@ -92,6 +94,7 @@ class BacktestArtifactStore:
                 curve,
                 execution_result,
                 corporate_action_events,
+                position_sizing_decisions,
             )
             equity_hash = self._sha256(equity_path)
             result_hash = self._sha256(result_path)
@@ -118,7 +121,7 @@ class BacktestArtifactStore:
                 artifact_type=BacktestArtifactType.RESULT_SUMMARY,
                 relative_path=(relative_root / "result.json").as_posix(),
                 content_hash=result_hash,
-                schema_version=3,
+                schema_version=(4 if position_sizing_decisions else 3),
                 record_count=1,
             ),
         )
@@ -240,6 +243,7 @@ class BacktestArtifactStore:
         curve: EquityCurve,
         execution_result: BacktestRunResult | None = None,
         corporate_action_events: tuple[CorporateActionAppliedEvent, ...] = (),
+        position_sizing_decisions: tuple[PositionSizingDecision, ...] = (),
     ) -> None:
         action_accounting = (
             None
@@ -261,7 +265,7 @@ class BacktestArtifactStore:
                 ],
             }
         )
-        document = {
+        document: dict[str, object] = {
             "analytics_version": metrics.analytics_version,
             "corporate_action_accounting": action_accounting,
             "config_hash": run.config_hash,
@@ -285,7 +289,7 @@ class BacktestArtifactStore:
             "metrics_hash": metrics.metrics_hash,
             "result_hash": run.result_hash,
             "run_id": str(run.run_id),
-            "schema_version": 3,
+            "schema_version": (4 if position_sizing_decisions else 3),
             "status": run.status.value,
             "strategy_code_hash": run.strategy_code_hash,
             "strategy_spec_hash": run.strategy_spec_hash,
@@ -295,6 +299,13 @@ class BacktestArtifactStore:
             "total_return": str(metrics.total_return),
             "max_drawdown": str(metrics.max_drawdown),
         }
+        if position_sizing_decisions:
+            document["position_sizing"] = {
+                "semantics_version": 1,
+                "decisions": [
+                    item.model_dump(mode="json") for item in position_sizing_decisions
+                ],
+            }
         try:
             path.write_bytes(canonical_json_bytes(document))
         except (OSError, TypeError, ValueError) as error:

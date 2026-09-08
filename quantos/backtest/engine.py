@@ -39,6 +39,10 @@ from quantos.backtest.performance_models import (
 )
 from quantos.backtest.portfolio import PortfolioAccounting
 from quantos.backtest.risk import BacktestRiskGate
+from quantos.backtest.sizing import (
+    BacktestTargetPercentRequest,
+    PositionSizingDecision,
+)
 from quantos.backtest.strategy import (
     BacktestStrategy,
     BacktestStrategyCapabilities,
@@ -46,6 +50,7 @@ from quantos.backtest.strategy import (
 from quantos.core.enums import (
     BacktestRunStatus,
     CorporateActionType,
+    OrderIntentType,
     OrderStatus,
     StrategyStatus,
 )
@@ -77,6 +82,7 @@ class BacktestExecution:
     signals: tuple[Signal, ...]
     order_intents: tuple[OrderIntent, ...]
     risk_decisions: tuple[RiskDecision, ...]
+    position_sizing_decisions: tuple[PositionSizingDecision, ...]
     orders: tuple[BacktestOrderRecord, ...]
     trades: tuple[BacktestTradeRecord, ...]
     final_portfolio: BacktestPortfolioSnapshot
@@ -160,6 +166,7 @@ class BacktestEngine:
         risk_gate = BacktestRiskGate(
             strategy_version=strategy_version,
             instruments=prepared.instruments,
+            position_sizing_mode=run_input.config.position_sizing_mode,
         )
         processed_bars = 0
         action_ledger.prepare(
@@ -222,7 +229,7 @@ class BacktestEngine:
             emits_order_intents=(
                 True if capabilities is None else capabilities.emits_order_intents
             ),
-            pending_orders_provider=lambda: simulator.pending,
+            pending_orders_provider=lambda: simulator.eligible_pending_orders,
         )
         instruments = {
             (item.symbol, item.exchange): item for item in prepared.instruments
@@ -266,10 +273,9 @@ class BacktestEngine:
                         if scheduled_action.action.action_type in {
                             CorporateActionType.SPLIT,
                             CorporateActionType.REVERSE_SPLIT,
-                        } and any(
-                            pending.order.symbol == scheduled_action.action.symbol
-                            and pending.exchange == scheduled_action.action.exchange
-                            for pending in simulator.pending
+                        } and simulator.has_pending(
+                            symbol=scheduled_action.action.symbol,
+                            exchange=scheduled_action.action.exchange,
                         ):
                             raise BacktestConfigurationError(
                                 "Pending order exists at a split boundary."
@@ -283,15 +289,39 @@ class BacktestEngine:
                 for bar in batch.bars:
                     collector.record_bar(bar)
                 for bar in batch.bars:
-                    for pending in simulator.eligible_orders(bar):
-                        outcome = simulator.execute(pending, bar, portfolio.snapshot())
-                        if outcome.trade is None:
-                            collector.record_event(
-                                "order_rejected", bar.symbol, bar.timestamp
+                    for pending in simulator.eligible_executions(bar):
+                        if isinstance(pending, BacktestTargetPercentRequest):
+                            portfolio.mark(bar)
+                            target_outcome = simulator.execute_target_percent(
+                                pending, bar, portfolio.snapshot()
                             )
+                            collector.record_event(
+                                f"position_sizing_{target_outcome.decision.status.value}",
+                                bar.symbol,
+                                bar.timestamp,
+                            )
+                            trade_record = target_outcome.trade
+                            rejected = (
+                                target_outcome.order is not None
+                                and target_outcome.order.order.status
+                                is OrderStatus.REJECTED
+                            )
+                        else:
+                            outcome = simulator.execute(
+                                pending, bar, portfolio.snapshot()
+                            )
+                            trade_record = outcome.trade
+                            rejected = (
+                                outcome.order.order.status is OrderStatus.REJECTED
+                            )
+                        if trade_record is None:
+                            if rejected:
+                                collector.record_event(
+                                    "order_rejected", bar.symbol, bar.timestamp
+                                )
                             continue
                         realized_event = portfolio.apply_trade(
-                            outcome.trade.trade, exchange=outcome.trade.exchange
+                            trade_record.trade, exchange=trade_record.exchange
                         )
                         if realized_event is not None:
                             collector.add_realized_pnl_event(realized_event)
@@ -337,14 +367,24 @@ class BacktestEngine:
                             raise RuntimeError(
                                 "A PASS risk decision did not resolve an Instrument."
                             )
-                        simulator.submit(
-                            intent,
-                            evaluation.decision,
-                            evaluation.instrument,
-                            run_input.config.timeframe,
-                        )
+                        if intent.intent_type is OrderIntentType.TARGET_PERCENT:
+                            simulator.submit_target_percent(
+                                intent,
+                                evaluation.decision,
+                                evaluation.instrument,
+                                run_input.config.timeframe,
+                            )
+                            event_type = "position_sizing_requested"
+                        else:
+                            simulator.submit(
+                                intent,
+                                evaluation.decision,
+                                evaluation.instrument,
+                                run_input.config.timeframe,
+                            )
+                            event_type = "order_created"
                         collector.record_event(
-                            "order_created", intent.symbol, intent.created_at
+                            event_type, intent.symbol, intent.created_at
                         )
                     processed_bars += 1
                 point_snapshot = portfolio.snapshot()
@@ -376,6 +416,12 @@ class BacktestEngine:
             collector.record_event(
                 "order_cancelled", cancelled.order.symbol, final_timestamp
             )
+        for cancelled_request in simulator.cancel_target_requests():
+            collector.record_event(
+                "position_sizing_request_cancelled",
+                cancelled_request.symbol,
+                final_timestamp,
+            )
         final_portfolio = portfolio.snapshot()
         context._finish(final_portfolio)
         checkpoint = collector.checkpoint()
@@ -398,6 +444,7 @@ class BacktestEngine:
             signals=collector.signals,
             order_intents=collector.order_intents,
             risk_decisions=collector.risk_decisions,
+            position_sizing_decisions=simulator.sizing_decisions,
             orders=simulator.orders,
             trades=simulator.trades,
             final_portfolio=final_portfolio,
@@ -540,6 +587,7 @@ class BacktestEngine:
             signals=collector.signals,
             order_intents=collector.order_intents,
             risk_decisions=collector.risk_decisions,
+            position_sizing_decisions=simulator.sizing_decisions,
             orders=simulator.orders,
             trades=simulator.trades,
             final_portfolio=portfolio,

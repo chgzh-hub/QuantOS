@@ -18,13 +18,14 @@ from quantos.backtest.models import (
     BacktestTradeRecord,
 )
 from quantos.backtest.performance_models import CorporateActionAppliedEvent
+from quantos.backtest.sizing import PositionSizingDecision
 from quantos.core.enums import CorporateActionAccountingMode
 from quantos.core.models import OrderIntent, RiskDecision, Signal
 from quantos.data.snapshot.hashing import canonical_json_bytes
 
 
 def backtest_config_document(config: BacktestConfig) -> dict[str, object]:
-    return {
+    document: dict[str, object] = {
         "adjustment": config.adjustment.value,
         "corporate_action_accounting": config.corporate_action_accounting.value,
         "corporate_action_accounting_version": CORPORATE_ACTION_ACCOUNTING_VERSION,
@@ -37,6 +38,10 @@ def backtest_config_document(config: BacktestConfig) -> dict[str, object]:
         "start": config.start.isoformat(),
         "timeframe": config.timeframe.value,
     }
+    if config.position_sizing_mode is not None:
+        document["position_sizing_mode"] = config.position_sizing_mode.value
+        document["position_sizing_version"] = config.position_sizing_version
+    return document
 
 
 def compute_backtest_config_hash(config: BacktestConfig) -> str:
@@ -190,6 +195,28 @@ def _corporate_action_summary(
     }
 
 
+def _position_sizing_summary(
+    decision: PositionSizingDecision,
+) -> dict[str, object]:
+    return {
+        "affordability_adjusted": decision.affordability_adjusted,
+        "current_quantity": str(decision.current_quantity),
+        "delta_quantity": str(decision.delta_quantity),
+        "lot_size": str(decision.lot_size),
+        "pre_trade_equity": str(decision.pre_trade_equity),
+        "reason": decision.reason,
+        "reference_price": str(decision.reference_price),
+        "sequence": decision.sequence,
+        "simulated_price": str(decision.simulated_price),
+        "sized_target_quantity": str(decision.sized_target_quantity),
+        "status": decision.status.value,
+        "target_notional": str(decision.target_notional),
+        "target_percent": str(decision.target_percent),
+        "timestamp": decision.timestamp.isoformat(),
+        "unconstrained_target_quantity": str(decision.unconstrained_target_quantity),
+    }
+
+
 def _portfolio_summary(snapshot: BacktestPortfolioSnapshot) -> dict[str, object]:
     return {
         "base_currency": snapshot.base_currency,
@@ -228,6 +255,7 @@ def compute_backtest_result_hash(
     final_portfolio: BacktestPortfolioSnapshot,
     processed_bars: int,
     corporate_action_events: Sequence[CorporateActionAppliedEvent] = (),
+    position_sizing_decisions: Sequence[PositionSizingDecision] = (),
 ) -> str:
     """Hash semantic output while excluding random IDs and wall-clock timestamps."""
     payload = {
@@ -242,4 +270,8 @@ def compute_backtest_result_hash(
         "signals": [_signal_summary(item) for item in signals],
         "trades": [_trade_summary(item) for item in trades],
     }
+    if position_sizing_decisions:
+        payload["position_sizing"] = [
+            _position_sizing_summary(item) for item in position_sizing_decisions
+        ]
     return hashlib.sha256(canonical_json_bytes(payload)).hexdigest()

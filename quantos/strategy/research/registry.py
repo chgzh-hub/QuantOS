@@ -4,6 +4,12 @@ from quantos.strategy.research.benchmark import (
     BuyAndHoldParameters,
     buy_and_hold_factory,
 )
+from quantos.strategy.research.target_percent import (
+    FullyInvestedBuyAndHoldParameters,
+    SimpleTrendFilterTargetPercentParameters,
+    fully_invested_buy_and_hold_factory,
+    simple_trend_filter_target_percent_factory,
+)
 from quantos.strategy.research.trend_filter import (
     SimpleTrendFilterParameters,
     simple_trend_filter_factory,
@@ -16,6 +22,8 @@ from quantos.strategy.runtime import (
 )
 
 BUY_AND_HOLD_CODE = "buy_and_hold_benchmark"
+FULLY_INVESTED_BUY_AND_HOLD_CODE = "fully_invested_buy_and_hold"
+TARGET_PERCENT_TREND_FILTER_CODE = "simple_trend_filter_target_percent"
 SIMPLE_TREND_FILTER_CODE = "simple_trend_filter"
 RESEARCH_RUNTIME_VERSION = "1.0.0"
 
@@ -38,9 +46,7 @@ def register_research_strategies(
                 emits_signals=True,
                 emits_order_intents=True,
             ),
-            history_requirement=StrategyHistoryRequirement(
-                minimum_history_bars=0
-            ),
+            history_requirement=StrategyHistoryRequirement(minimum_history_bars=0),
         )
     )
     registry.register(
@@ -57,9 +63,41 @@ def register_research_strategies(
                 emits_signals=True,
                 emits_order_intents=True,
             ),
-            history_requirement=StrategyHistoryRequirement(
-                minimum_history_bars=0
+            history_requirement=StrategyHistoryRequirement(minimum_history_bars=0),
+        )
+    )
+    registry.register(
+        StrategyRuntimeDefinition(
+            strategy_code=FULLY_INVESTED_BUY_AND_HOLD_CODE,
+            runtime_id=FULLY_INVESTED_BUY_AND_HOLD_CODE,
+            runtime_version=RESEARCH_RUNTIME_VERSION,
+            parameter_schema_version=1,
+            parameter_model=FullyInvestedBuyAndHoldParameters,
+            factory=fully_invested_buy_and_hold_factory,
+            capabilities=StrategyRuntimeCapabilities(
+                supports_history=False,
+                supports_indicators=False,
+                emits_signals=True,
+                emits_order_intents=True,
             ),
+            history_requirement=StrategyHistoryRequirement(minimum_history_bars=0),
+        )
+    )
+    registry.register(
+        StrategyRuntimeDefinition(
+            strategy_code=TARGET_PERCENT_TREND_FILTER_CODE,
+            runtime_id=TARGET_PERCENT_TREND_FILTER_CODE,
+            runtime_version=RESEARCH_RUNTIME_VERSION,
+            parameter_schema_version=1,
+            parameter_model=SimpleTrendFilterTargetPercentParameters,
+            factory=simple_trend_filter_target_percent_factory,
+            capabilities=StrategyRuntimeCapabilities(
+                supports_history=True,
+                supports_indicators=True,
+                emits_signals=True,
+                emits_order_intents=True,
+            ),
+            history_requirement=StrategyHistoryRequirement(minimum_history_bars=0),
         )
     )
     return registry

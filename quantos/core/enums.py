@@ -82,6 +82,23 @@ class OrderIntentType(StrEnum):
     TARGET_PERCENT = "target_percent"
 
 
+class PositionSizingMode(StrEnum):
+    """Explicit backtest position-sizing behavior identities."""
+
+    FIXED_QUANTITY = "fixed_quantity"
+    TARGET_PERCENT = "target_percent"
+
+
+class PositionSizingStatus(StrEnum):
+    """Terminal outcomes for one execution-time sizing request."""
+
+    EXECUTE = "execute"
+    NO_CHANGE = "no_change"
+    INSUFFICIENT_CAPITAL = "insufficient_capital"
+    LIQUIDATE = "liquidate"
+    REJECT = "reject"
+
+
 class RiskDecisionType(StrEnum):
     """Auditable outcomes produced by a future RiskEngine."""
 

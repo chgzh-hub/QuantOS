@@ -580,3 +580,21 @@ Two-round determinism requires distinct Run IDs but identical corresponding inpu
 Official frozen-Snapshot research is offline. Provider calls and Provider credentials are prohibited; database credentials may exist only in runtime configuration and must never enter output, files, artifacts, logs, or Git.
 
 Research Backtest persistence is allowed, but production signal, intent, risk, order, trade, position, and portfolio facts must remain unchanged. Results must not create rankings, scores, governance approval, recommendations, or live eligibility.
+
+## 38. Portfolio Target-Allocation Safety
+
+Portfolio-level return research must distinguish fixed-quantity execution from target-allocation execution; historical fixed-quantity results must not be silently reinterpreted as fully invested portfolio performance.
+
+TARGET_PERCENT intents must be sized only at the eligible execution Bar using then-current portfolio state, execution price, slippage, commission, and lot-size constraints; future fill prices must never be available to the strategy.
+
+Target allocation must remain long-only and cash-only in M1-11; leverage, margin, shorting, and borrowing are prohibited.
+
+Existing quantity-based strategy and benchmark runtime semantics must remain immutable; fully invested benchmark and target-percent strategy behavior require new runtime identities.
+
+A target of 100% does not authorize negative cash; sizing must round down to affordable legal quantity after execution costs.
+
+Dividend cash must not trigger automatic reinvestment or rebalance unless a future strategy explicitly requests it.
+
+2024 is already observed historical evidence and must not be reused as strictly unseen OOS after M1-10.
+
+M1-11 must not fetch or inspect 2025 strategy performance so that a future untouched holdout can be preserved.

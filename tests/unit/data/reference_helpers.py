@@ -18,6 +18,7 @@ def make_reference_instrument(
     symbol: str = "TEST_A",
     exchange: str = "TESTEX",
     instrument_id: UUID | None = None,
+    lot_size: Decimal = Decimal("100"),
     listing_date: date | None = date(2026, 1, 1),
     delisting_date: date | None = None,
 ) -> Instrument:
@@ -27,7 +28,7 @@ def make_reference_instrument(
         "name": f"{symbol} Synthetic Instrument",
         "asset_type": AssetType.STOCK,
         "currency": "CNY",
-        "lot_size": Decimal("100"),
+        "lot_size": lot_size,
         "tick_size": Decimal("0.01"),
         "listing_date": listing_date,
         "delisting_date": delisting_date,

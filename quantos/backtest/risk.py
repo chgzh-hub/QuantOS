@@ -9,6 +9,7 @@ from quantos.core.enums import (
     BacktestRiskRejectCode,
     OrderIntentType,
     OrderType,
+    PositionSizingMode,
     RiskDecisionType,
     Side,
 )
@@ -36,9 +37,11 @@ class BacktestRiskGate:
         *,
         strategy_version: StrategyVersion,
         instruments: tuple[Instrument, ...],
+        position_sizing_mode: PositionSizingMode | None = None,
     ) -> None:
         self._strategy_version = strategy_version
         self._instruments = instruments
+        self._position_sizing_mode = position_sizing_mode
 
     def evaluate(
         self,
@@ -55,7 +58,12 @@ class BacktestRiskGate:
         if len(matches) != 1:
             return self._reject(intent, timestamp, BacktestRiskRejectCode.OUT_OF_SCOPE)
         instrument = matches[0]
-        if intent.intent_type is not OrderIntentType.QUANTITY:
+        expected_intent = (
+            OrderIntentType.TARGET_PERCENT
+            if self._position_sizing_mode is PositionSizingMode.TARGET_PERCENT
+            else OrderIntentType.QUANTITY
+        )
+        if intent.intent_type is not expected_intent:
             return self._reject(
                 intent, timestamp, BacktestRiskRejectCode.UNSUPPORTED_INTENT_TYPE
             )
@@ -63,23 +71,28 @@ class BacktestRiskGate:
             return self._reject(
                 intent, timestamp, BacktestRiskRejectCode.UNSUPPORTED_ORDER_TYPE
             )
-        if intent.quantity is None or intent.quantity <= Decimal("0"):
+        if intent.intent_type is OrderIntentType.QUANTITY:
+            if intent.quantity is None or intent.quantity <= Decimal("0"):
+                return self._reject(
+                    intent, timestamp, BacktestRiskRejectCode.INVALID_QUANTITY
+                )
+            position = portfolio.get_position(intent.symbol, instrument.exchange)
+            if intent.side is Side.BUY:
+                if portfolio.cash <= Decimal("0"):
+                    return self._reject(
+                        intent, timestamp, BacktestRiskRejectCode.INSUFFICIENT_CASH
+                    )
+            elif position is None:
+                return self._reject(
+                    intent, timestamp, BacktestRiskRejectCode.SHORT_SELLING_NOT_ALLOWED
+                )
+            elif intent.quantity > position.quantity:
+                return self._reject(
+                    intent, timestamp, BacktestRiskRejectCode.INSUFFICIENT_POSITION
+                )
+        elif intent.target_percent is None:
             return self._reject(
                 intent, timestamp, BacktestRiskRejectCode.INVALID_QUANTITY
-            )
-        position = portfolio.get_position(intent.symbol, instrument.exchange)
-        if intent.side is Side.BUY:
-            if portfolio.cash <= Decimal("0"):
-                return self._reject(
-                    intent, timestamp, BacktestRiskRejectCode.INSUFFICIENT_CASH
-                )
-        elif position is None:
-            return self._reject(
-                intent, timestamp, BacktestRiskRejectCode.SHORT_SELLING_NOT_ALLOWED
-            )
-        elif intent.quantity > position.quantity:
-            return self._reject(
-                intent, timestamp, BacktestRiskRejectCode.INSUFFICIENT_POSITION
             )
         decision = RiskDecision(
             order_intent_id=intent.order_intent_id,

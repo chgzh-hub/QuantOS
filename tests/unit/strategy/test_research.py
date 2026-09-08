@@ -29,6 +29,8 @@ def test_research_registry_is_explicit_exact_and_freezable() -> None:
     assert {(item.runtime_id, item.runtime_version) for item in definitions} == {
         (BUY_AND_HOLD_CODE, RESEARCH_RUNTIME_VERSION),
         (SIMPLE_TREND_FILTER_CODE, RESEARCH_RUNTIME_VERSION),
+        ("fully_invested_buy_and_hold", RESEARCH_RUNTIME_VERSION),
+        ("simple_trend_filter_target_percent", RESEARCH_RUNTIME_VERSION),
     }
     assert definitions[0].history_requirement.minimum_history_bars == 0
     registry.freeze()

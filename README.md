@@ -362,6 +362,14 @@ calls 为 0，生产交易事实增量为 0。全部负面结果原样保留，�
 `2024 has now been observed` 已作为本地研究工件持久化。详见
 [First Governed Real-Market OOS Research 文档](docs/first-real-market-oos-research.md)。
 
+M1-11 增加 long-only、cash-only、single-asset 的 `TARGET_PERCENT` 仓位 sizing
+基础设施。目标比例只在下一根 eligible Bar 使用当时的 Portfolio Equity、实际模拟
+成交价、滑点、佣金与 lot size 转换为可执行数量；100% 目标允许合法现金余量，绝不
+借款或产生负现金。历史 quantity runtimes 保持不变，新行为使用独立 Benchmark 和
+Trend runtime identity。本阶段仅使用 synthetic fixture 验证，没有执行新的真实策略
+研究、Provider 调用或 2025 数据访问。详见
+[Portfolio Position Sizing 文档](docs/portfolio-position-sizing.md)。
+
 ## 质量检查
 
 运行测试：
@@ -442,6 +450,7 @@ M1-08A/B Tiingo Multi-Year Real-Market Dataset ✅
 M1-09 Corporate-Action Portfolio Accounting ✅
 M1-10A Real-Market Warmup Context Snapshot Extension ✅
 M1-10 First Governed Real-Market OOS Research ✅
+M1-11 Portfolio Position Sizing ▶
 ```
 
 本项目不承诺或宣传任何投资收益。

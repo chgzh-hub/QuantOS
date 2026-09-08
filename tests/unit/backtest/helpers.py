@@ -168,6 +168,7 @@ async def create_snapshot_fixture(
     bars: tuple[Bar, ...] | None = None,
     start: datetime = START,
     end: datetime = END,
+    lot_size: Decimal = Decimal("100"),
 ) -> SnapshotFixture:
     selected_bars = bars or (
         make_bar(),
@@ -179,6 +180,7 @@ async def create_snapshot_fixture(
             symbol=symbol,
             exchange=exchange,
             instrument_id=uuid4(),
+            lot_size=lot_size,
         )
         for symbol, exchange in identities
     )
@@ -233,8 +235,13 @@ def snapshot_fixture(
     bars: tuple[Bar, ...] | None = None,
     start: datetime = START,
     end: datetime = END,
+    lot_size: Decimal = Decimal("100"),
 ) -> SnapshotFixture:
-    return asyncio.run(create_snapshot_fixture(root, bars=bars, start=start, end=end))
+    return asyncio.run(
+        create_snapshot_fixture(
+            root, bars=bars, start=start, end=end, lot_size=lot_size
+        )
+    )
 
 
 class MemoryStrategyVersionRepository(StrategyVersionRepository):
