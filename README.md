@@ -379,6 +379,13 @@ execution、TARGET_PERCENT sizing、Corporate Action、Metrics、Qualification g
 0。详见
 [2025 Strict Holdout Pre-Registration 文档](docs/2025-strict-holdout-preregistration.md)。
 
+M1-13 仅在冻结协议完整性通过后，通过 Tiingo 获取固定 2025 SPY/ARCX
+raw/NONE 数据，使用权威 ARCX 日历验证完整 coverage，持久化至 DataHub，并绑定
+不可变 Holdout Dataset Snapshot。成功后状态只从 `NOT_FETCHED` 转为
+`FETCHED_NOT_EVALUATED`；本阶段不调用 Strategy、Benchmark、Backtest 或 Metrics，
+也不检查价格表现。详见
+[2025 Strict Holdout Dataset 文档](docs/2025-strict-holdout-dataset.md)。
+
 ## 质量检查
 
 运行测试：
@@ -460,7 +467,8 @@ M1-09 Corporate-Action Portfolio Accounting ✅
 M1-10A Real-Market Warmup Context Snapshot Extension ✅
 M1-10 First Governed Real-Market OOS Research ✅
 M1-11 Portfolio Position Sizing ✅
-M1-12 2025 Strict Holdout Research Protocol Pre-Registration ▶
+M1-12 2025 Strict Holdout Research Protocol Pre-Registration ✅
+M1-13 2025 Strict Holdout Dataset Acquisition / Qualification ▶
 ```
 
 本项目不承诺或宣传任何投资收益。

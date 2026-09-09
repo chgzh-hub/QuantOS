@@ -616,3 +616,24 @@ Fetching holdout market data changes state from NOT_FETCHED to FETCHED_NOT_EVALU
 Any behavioral code change after protocol freeze must trigger protocol integrity review before holdout execution.
 
 M1-12 must not fetch, inspect, summarize, or infer 2025 SPY market performance.
+
+
+
+
+## 40. Strict Holdout Dataset Acquisition Safety
+
+Holdout dataset acquisition must never invoke Strategy, Benchmark, Backtest, or performance analytics.
+
+A successfully acquired and qualified strict holdout transitions only from NOT_FETCHED to FETCHED_NOT_EVALUATED.
+
+Holdout market prices may be parsed for schema and integrity checks but must not be summarized into performance statistics before formal evaluation.
+
+Dataset eligibility must depend only on coverage, reference data, corporate-action support, integrity, reproducibility, warmup sufficiency, and frozen protocol compatibility.
+
+The frozen pre-registration protocol hash must not change when a future dataset Snapshot is bound to it.
+
+Ordinary research paths must remain blocked while a holdout is FETCHED_NOT_EVALUATED.
+
+Provider or date-range substitution after holdout acquisition failure is prohibited unless the protocol is formally invalidated and reviewed.
+
+Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not change during the dataset-acquisition milestone.
