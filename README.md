@@ -395,6 +395,12 @@ Observation 并把状态转为 `EVALUATED`。随后的一次 deterministic repla
 策略批准、投资建议或未来收益承诺。详见
 [2025 Strict Holdout Execution 文档](docs/2025-strict-holdout-execution.md)。
 
+M1-15 只对 M1-14 已观察正式事实进行离线 post-mortem：解释 exposure、cash state、
+SMA5 transitions、trade cycles、turnover、execution cost、dividend capture、月度事实与
+risk-return tradeoff。它不运行新 Backtest、不构造零成本反事实、不调参，也不改变
+2025 的 `EVALUATED` 状态、治理状态或历史哈希。详见
+[2025 Holdout Post-Mortem 文档](docs/2025-holdout-post-mortem.md)。
+
 ## 质量检查
 
 运行测试：
@@ -478,7 +484,8 @@ M1-10 First Governed Real-Market OOS Research ✅
 M1-11 Portfolio Position Sizing ✅
 M1-12 2025 Strict Holdout Research Protocol Pre-Registration ✅
 M1-13 2025 Strict Holdout Dataset Acquisition / Qualification ✅
-M1-14 2025 Strict Unseen Holdout Formal Execution ▶
+M1-14 2025 Strict Holdout Formal Execution ✅
+M1-15 2025 Holdout Post-Mortem / Performance Attribution ▶
 ```
 
 本项目不承诺或宣传任何投资收益。

@@ -655,3 +655,17 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - A holdout result, favorable or unfavorable, must not automatically alter Strategy governance or trading eligibility.
 
 - After formal 2025 evaluation, no alternative parameter, cost, sizing, benchmark, or date-range run may be presented as the original strict holdout.
+
+## 42. Post-Holdout Attribution Safety
+
+- Post-holdout attribution must use only the already-observed formal holdout facts and must not create alternate strategy runs on the same holdout.
+
+- Execution-cost attribution must distinguish accounting decomposition from a counterfactual zero-cost backtest.
+
+- Exposure, cash drag, turnover, dividend capture, and signal-transition analysis may explain observed results but must not be used to relabel 2025 as unseen.
+
+- Any parameter or strategy change motivated by the 2025 holdout must be tested only on a future independent research dataset, never revalidated as strict unseen on 2025.
+
+- Post-mortem analysis must report unfavorable and favorable attribution facts symmetrically and must not cherry-pick periods.
+
+- M1-15 must not create new Backtest Runs, Metrics, StrategyVersions, BenchmarkVersions, or Observation records.
