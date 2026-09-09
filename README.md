@@ -386,6 +386,15 @@ raw/NONE 数据，使用权威 ARCX 日历验证完整 coverage，持久化至 D
 也不检查价格表现。详见
 [2025 Strict Holdout Dataset 文档](docs/2025-strict-holdout-dataset.md)。
 
+M1-14 通过只绑定上述 Frozen Protocol 与 Bound Dataset 的专用授权执行正式
+2025 Strict Holdout。执行 Seal 在首个正式 Bar 前生成；Benchmark 完成后不会单独
+暴露表现，只有 Benchmark、Strategy、Metrics 与 Comparison 全部成功才创建唯一
+Observation 并把状态转为 `EVALUATED`。随后的一次 deterministic replay 仅验证
+可复现性，不是第二次 unseen OOS。整个流程只读取 Frozen Snapshot，Provider calls
+为 0，生产交易事实和 Strategy 治理状态均未改变。结果仅记录预注册事实，不构成
+策略批准、投资建议或未来收益承诺。详见
+[2025 Strict Holdout Execution 文档](docs/2025-strict-holdout-execution.md)。
+
 ## 质量检查
 
 运行测试：
@@ -468,7 +477,8 @@ M1-10A Real-Market Warmup Context Snapshot Extension ✅
 M1-10 First Governed Real-Market OOS Research ✅
 M1-11 Portfolio Position Sizing ✅
 M1-12 2025 Strict Holdout Research Protocol Pre-Registration ✅
-M1-13 2025 Strict Holdout Dataset Acquisition / Qualification ▶
+M1-13 2025 Strict Holdout Dataset Acquisition / Qualification ✅
+M1-14 2025 Strict Unseen Holdout Formal Execution ▶
 ```
 
 本项目不承诺或宣传任何投资收益。

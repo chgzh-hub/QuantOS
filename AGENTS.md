@@ -637,3 +637,21 @@ Ordinary research paths must remain blocked while a holdout is FETCHED_NOT_EVALU
 Provider or date-range substitution after holdout acquisition failure is prohibited unless the protocol is formally invalidated and reviewed.
 
 Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not change during the dataset-acquisition milestone.
+
+## 41. Strict Holdout Formal Execution Safety
+
+- A strict holdout must be executed only through an authorization bound to the exact frozen Protocol and Bound Dataset; ordinary research bypasses are prohibited.
+
+- No holdout performance value may be exposed between Benchmark completion and Strategy completion during the first formal sealed execution.
+
+- The holdout transitions to EVALUATED only after the complete pre-registered Benchmark, Strategy, Metrics, and Comparison workflow succeeds.
+
+- If evaluation begins and later fails, the interval must not revert to NOT_FETCHED or FETCHED_NOT_EVALUATED as though it remained untouched.
+
+- Deterministic replay after first evaluation is reproducibility validation, not a second unseen holdout experiment.
+
+- Holdout execution must not modify frozen Strategy, Benchmark, Sizing, Cost, Execution, Accounting, Analytics, or dataset semantics.
+
+- A holdout result, favorable or unfavorable, must not automatically alter Strategy governance or trading eligibility.
+
+- After formal 2025 evaluation, no alternative parameter, cost, sizing, benchmark, or date-range run may be presented as the original strict holdout.
