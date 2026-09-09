@@ -669,3 +669,17 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Post-mortem analysis must report unfavorable and favorable attribution facts symmetrically and must not cherry-pick periods.
 
 - M1-15 must not create new Backtest Runs, Metrics, StrategyVersions, BenchmarkVersions, or Observation records.
+
+## 43. Post-Holdout Hypothesis Safety
+
+- New hypotheses motivated by an evaluated holdout must not be validated on that same holdout.
+
+- Post-holdout strategy development must separate hypothesis generation from execution.
+
+- Future experiments should vary one principal behavioral mechanism at a time.
+
+- Reduced turnover or cost is a mechanism outcome, not automatic evidence of superior returns.
+
+- A future strict holdout must remain untouched until its own protocol is preregistered.
+
+- 2026 market data must not be fetched or inspected during M1-16.

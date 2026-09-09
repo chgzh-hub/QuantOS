@@ -401,6 +401,14 @@ risk-return tradeoff。它不运行新 Backtest、不构造零成本反事实、
 2025 的 `EVALUATED` 状态、治理状态或历史哈希。详见
 [2025 Holdout Post-Mortem 文档](docs/2025-holdout-post-mortem.md)。
 
+M1-16 将 M1-14/M1-15 已观察事实转化为 5 个彼此分离、可证伪且仍为
+`PROPOSED` 的未来研究假设，并用确定性 Ledger/Template 固定来源、允许与禁止的
+后续变更、独立数据要求和机制指标。2026 因历史 M1-07 已观察 2026-08 真实 smoke，
+登记为 `CONTAMINATED / PARTIALLY_EVALUATED`；2027 保留为
+`NOT_FETCHED / NOT_OBSERVED` 的下一完整年度 strict holdout candidate。本阶段不运行
+Backtest、不计算新 Metrics、不获取或读取 2026/2027 价格，也不创建 StrategyVersion。
+详见 [Post-Holdout Research Hypotheses 文档](docs/post-holdout-research-hypotheses.md)。
+
 ## 质量检查
 
 运行测试：
@@ -485,7 +493,8 @@ M1-11 Portfolio Position Sizing ✅
 M1-12 2025 Strict Holdout Research Protocol Pre-Registration ✅
 M1-13 2025 Strict Holdout Dataset Acquisition / Qualification ✅
 M1-14 2025 Strict Holdout Formal Execution ✅
-M1-15 2025 Holdout Post-Mortem / Performance Attribution ▶
+M1-15 2025 Holdout Post-Mortem / Performance Attribution ✅
+M1-16 Post-Holdout Research Hypotheses ▶
 ```
 
 本项目不承诺或宣传任何投资收益。
