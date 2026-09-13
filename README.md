@@ -449,6 +449,15 @@ non-increase 规则，因此唯一决定为 `MECHANISM_CONFIRMED`。经济结果
 授权。详见
 [Signal Persistence Validation Results](docs/signal-persistence-validation-results.md)。
 
+M1-22 仅从冻结的 M1-19 Development 与 M1-21 Validation Artifact 综合证据，
+没有运行 Strategy、Benchmark、Backtest 或 Metrics。Signal Persistence 机制在两个
+独立时期均为 3/3 supported，因此 replication 状态为 `REPLICATED`；但经济表现跨
+标的与时期混合、六组 fully invested Benchmark 回报均更高，且模型成本负担仍然
+显著，所以 strict-holdout readiness 为
+`DEFER_STRICT_HOLDOUT_PREREGISTRATION`。DEFER 不允许继续调整 Candidate 2，也不
+表示策略批准；2027 仍为 `NOT_FETCHED / NOT_OBSERVED`。详见
+[Signal Persistence Evidence Synthesis](docs/signal-persistence-evidence-synthesis.md)。
+
 ## 质量检查
 
 运行测试：
@@ -540,6 +549,7 @@ M1-18 Signal Persistence Development Protocol ✅
 M1-19 Signal Persistence Development Execution ✅
 M1-20 Signal Persistence Validation Protocol Freeze ✅
 M1-21 Signal Persistence Validation Execution ✅
+M1-22 Signal Persistence Evidence Synthesis & Strict-Holdout Readiness Review ✅
 ```
 
 本项目不承诺或宣传任何投资收益。

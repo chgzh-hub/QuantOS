@@ -751,3 +751,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Economic performance and benchmark comparison cannot override the preregistered Validation mechanism decision.
 - Development and Validation must never be combined post hoc to select a new best parameter.
 - Validation confirmation does not authorize strategy approval, production use or 2027 access.
+
+## 50. Evidence Synthesis and Strict-Holdout Readiness Safety
+
+- Development and Validation evidence must be synthesized from frozen artifacts, never by recombining their market data for post-hoc optimization.
+- Mechanism replication and economic attractiveness are separate judgments.
+- A replicated mechanism does not automatically justify consuming a future strict holdout.
+- Strict-holdout readiness must consider transaction costs, benchmark gap, cross-instrument consistency and remaining degrees of freedom.
+- Once Development and Validation have been observed, Candidate 2 must not be tuned further under the same hypothesis.
+- A DEFER decision must not be used as permission for hidden parameter optimization.
+- 2027 must remain untouched during evidence synthesis.
+- Strict-holdout readiness is not Strategy Approval, PAPER authorization or LIVE authorization.
