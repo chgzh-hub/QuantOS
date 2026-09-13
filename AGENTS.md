@@ -683,3 +683,26 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - A future strict holdout must remain untouched until its own protocol is preregistered.
 
 - 2026 market data must not be fetched or inspected during M1-16.
+
+## 44. Historical Provider Revision Safety
+
+- Historical provider data may be revised; a changed provider response must never overwrite an immutable previously observed fact.
+- Provider observations, revision conflicts, and reviewed canonical fact versions are distinct concepts.
+- A new provider value must not automatically win merely because it is newer.
+- Historical revisions require explicit review provenance and, when accepted, a new canonical version rather than mutation of the old version.
+- Existing Snapshots must continue to bind the exact historical corporate-action versions they originally used.
+- New Snapshots may bind a reviewed newer canonical version only explicitly.
+- Unresolved corporate-action revisions must block economic research qualification.
+- Issuer or similarly authoritative first-party evidence should be preferred when resolving historical fund distribution conflicts.
+
+
+## 45. Independent Research Dataset Foundation Safety
+
+- Independent hypothesis-research datasets must be acquired and qualified before any new post-holdout hypothesis is executed.
+- Development and Validation evaluation boundaries must remain distinct from technical warmup context.
+- Multi-instrument research universes must be predeclared as a complete set and must not be filtered based on observed performance.
+- Dataset qualification must use per-instrument, per-year coverage rather than only aggregate record counts.
+- Corporate-action components must be authoritative for every instrument, including explicit empty components.
+- 2027 must remain untouched during independent Development/Validation dataset acquisition.
+- Dataset acquisition must not invoke Strategy, Benchmark, Backtest, Metrics, or create new strategy governance versions.
+- Historical data contamination must be recorded truthfully and must never be relabeled as unseen.

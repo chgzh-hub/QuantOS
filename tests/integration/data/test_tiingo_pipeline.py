@@ -11,10 +11,7 @@ from quantos.data import HistoricalBarsRequest
 from quantos.data.adapters import ProviderInstrumentMappingRegistry, TiingoEodAdapter
 from quantos.data.real_market import RealDataSource, RealMarketDatasetRequest
 from quantos.data.real_market.qualification import RealMarketResearchRange
-from quantos.data.real_market.tiingo_service import (
-    TiingoMultiYearImportService,
-    TiingoResearchImportError,
-)
+from quantos.data.real_market.tiingo_service import TiingoMultiYearImportService
 from quantos.data.real_market.verification_scope import (
     SPY_KEY,
     live_spy_instrument,
@@ -24,6 +21,14 @@ from quantos.data.reference import (
     InstrumentReferenceService,
     LocalCorporateActionStore,
     LocalTradingCalendarStore,
+)
+from quantos.data.revision import (
+    HistoricalDataRevisionConflict,
+    HistoricalRevisionRegistry,
+    ReviewDecision,
+    VerificationEvidence,
+    VerificationSourceType,
+    review_revision,
 )
 from quantos.data.snapshot import (
     DatasetComponentType,
@@ -83,7 +88,9 @@ class Fixture:
             source="fixture:explicit-arcx-calendar",
         )
 
-    def service(self) -> TiingoMultiYearImportService:
+    def service(
+        self, revision_registry: HistoricalRevisionRegistry | None = None
+    ) -> TiingoMultiYearImportService:
         return TiingoMultiYearImportService(
             adapter=self.adapter,
             mappings=self.mappings,
@@ -91,6 +98,7 @@ class Fixture:
             calendar_store=self.calendar,
             bar_store=self.bars,
             action_store=self.actions,
+            revision_registry=revision_registry,
         )
 
 
@@ -147,16 +155,58 @@ def test_action_revision_conflict_fails_before_bar_reimport(tmp_path: Path) -> N
             research_range=fixture.research_range,
         )
         before = await fixture.bars.read_bars(bars_request())
+        actions_before = await fixture.actions.list_corporate_actions(
+            instrument_id=live_spy_instrument().instrument_id
+        )
         changed = tiingo_prices()
         changed[1]["divCash"] = "0.30"
         fixture.transport.prices = changed
 
-        with pytest.raises(TiingoResearchImportError, match="conflicts"):
+        with pytest.raises(
+            HistoricalDataRevisionConflict, match="explicit review"
+        ) as caught:
             await fixture.service().import_dataset(
                 request=fixture.request,
                 research_range=fixture.research_range,
             )
         assert await fixture.bars.read_bars(bars_request()) == before
+        staged = caught.value.registry
+        assert staged is not None
+        conflict = staged.conflicts[0]
+        old_observation = next(
+            item
+            for item in staged.observations
+            if item.observation_id == conflict.old_observation_id
+        )
+        evidence = VerificationEvidence.create(
+            source_name="fixture issuer",
+            source_type=VerificationSourceType.ISSUER,
+            source_location="https://issuer.test/official.xlsx",
+            document_identity="fixture official distribution",
+            document_as_of="fixture-v1",
+            retrieved_at=datetime(2026, 9, 12, tzinfo=timezone.utc),
+            logical_action_id=conflict.logical_action_id,
+            verified_fields=old_observation.observed_fields,
+            source_document_hash="1" * 64,
+        )
+        reviewed = review_revision(
+            staged,
+            conflict_id=conflict.conflict_id,
+            decision=ReviewDecision.CONFIRM_EXISTING,
+            evidence=(evidence,),
+            reviewed_by="human:test",
+            reviewed_at=datetime(2026, 9, 12, tzinfo=timezone.utc),
+            rationale="Fixture issuer evidence confirms the frozen fact.",
+        )
+        resumed = await fixture.service(reviewed).import_dataset(
+            request=fixture.request, research_range=fixture.research_range
+        )
+        assert resumed.actions_skipped == 2
+        assert len(resumed.revision_bindings) == 1
+        assert resumed.revision_bindings[0].canonical_version == 1
+        assert await fixture.actions.list_corporate_actions(
+            instrument_id=live_spy_instrument().instrument_id
+        ) == actions_before
 
     asyncio.run(scenario())
 

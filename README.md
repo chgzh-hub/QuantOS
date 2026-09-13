@@ -409,6 +409,17 @@ M1-16 将 M1-14/M1-15 已观察事实转化为 5 个彼此分离、可证伪且�
 Backtest、不计算新 Metrics、不获取或读取 2026/2027 价格，也不创建 StrategyVersion。
 详见 [Post-Holdout Research Hypotheses 文档](docs/post-holdout-research-hypotheses.md)。
 
+
+M1-17 使用固定 Tiingo Provider、`SPY/ARCX`、`QQQ/XNAS`、`IWM/ARCX` 完成
+2009-12 至 2021-12 的 raw/NONE 数据获取和 39 个 Instrument-year coverage 门禁。
+Development 与 Validation 各自拥有带 context-only warmup 的不可变 Snapshot；新
+Validation Snapshot 通过 companion binding 显式选择已审核的 SPY 2021-12-17
+canonical v2，旧 Parquet 与旧 Snapshot 仍保持 v1。Foundation Binding 同时固定
+M1-16 Ledger、两个 Snapshot、Qualification、Revision Registry 和两个 revision
+binding 的哈希。本阶段未运行 Strategy、Benchmark、Backtest 或 Metrics；2027 仍为
+`NOT_FETCHED / NOT_OBSERVED`。详见
+[Independent Research Dataset Foundation 文档](docs/independent-research-dataset-foundation.md)。
+
 ## 质量检查
 
 运行测试：

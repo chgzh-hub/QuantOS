@@ -8,7 +8,7 @@ import json
 import math
 import os
 from collections.abc import Mapping
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Protocol, Self
 from urllib.error import HTTPError, URLError
@@ -38,6 +38,10 @@ TIINGO_SOURCE_ID = "tiingo:eod:v1"
 
 class TiingoDataProviderError(DataProviderError):
     """Safe Tiingo failure that never contains credentials, URLs, or payloads."""
+
+    def __init__(self, message: str, *, http_status: int | None = None) -> None:
+        self.http_status = http_status
+        super().__init__(message)
 
 
 class TiingoJsonTransport(Protocol):
@@ -73,7 +77,12 @@ class TiingoUrllibJsonTransport:
             return json.loads(raw)
         except TiingoDataProviderError:
             raise
-        except (HTTPError, OSError, URLError, UnicodeDecodeError, json.JSONDecodeError):
+        except HTTPError as error:
+            raise TiingoDataProviderError(
+                "Tiingo request failed with a provider HTTP status.",
+                http_status=error.code,
+            ) from None
+        except (OSError, URLError, UnicodeDecodeError, json.JSONDecodeError):
             raise TiingoDataProviderError("Tiingo request failed safely.") from None
 
 
@@ -478,7 +487,7 @@ class TiingoEodAdapter(DataSourceAdapter):
         query = urlencode(
             {
                 "startDate": request.start.date().isoformat(),
-                "endDate": (request.end.date()).isoformat(),
+                "endDate": (request.end.date() - timedelta(days=1)).isoformat(),
                 "resampleFreq": "daily",
             }
         )
