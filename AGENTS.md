@@ -762,3 +762,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - A DEFER decision must not be used as permission for hidden parameter optimization.
 - 2027 must remain untouched during evidence synthesis.
 - Strict-holdout readiness is not Strategy Approval, PAPER authorization or LIVE authorization.
+
+## 51. Hypothesis Closure and Holding Constraint Readiness Safety
+
+- A deferred strict-holdout decision must close further tuning of the evaluated candidate under the same hypothesis.
+- A replicated mechanism with mixed economics may be archived without consuming a future strict holdout.
+- New post-holdout hypotheses must remain mechanistically independent unless a combination hypothesis is explicitly preregistered.
+- Holding Constraint research may alter only exit eligibility through a preregistered minimum holding mechanism.
+- Holding Constraint must not silently inherit Signal Persistence behavior.
+- Market datasets previously observed under another hypothesis must be labeled as cross-hypothesis observed rather than globally unseen.
+- Cross-hypothesis dataset reuse is allowed only for preregistered Development research with explicit contamination disclosure.
+- 2027 remains globally untouched and protected.

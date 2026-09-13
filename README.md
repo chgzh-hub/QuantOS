@@ -458,6 +458,16 @@ M1-22 仅从冻结的 M1-19 Development 与 M1-21 Validation Artifact 综合证�
 表示策略批准；2027 仍为 `NOT_FETCHED / NOT_OBSERVED`。详见
 [Signal Persistence Evidence Synthesis](docs/signal-persistence-evidence-synthesis.md)。
 
+M1-23 已将 Hypothesis 1 正式归档为
+`MECHANISM_REPLICATED_STRICT_HOLDOUT_DEFERRED`：Candidate 2 在原假设下冻结，
+Candidate 3 仍不允许执行，StrategyVersion 仍为 `TESTING`，且没有消耗 2027。
+Hypothesis 2 `Holding Constraint` 已建立独立机制与污染披露边界，状态仅为
+`READY_FOR_DEVELOPMENT_PROTOCOL_FREEZE`；尚未选择候选参数、创建新
+StrategyVersion 或执行任何研究。详见
+[Signal Persistence Research Closure](docs/signal-persistence-research-closure.md)
+和
+[Holding Constraint Research Readiness](docs/holding-constraint-research-readiness.md)。
+
 ## 质量检查
 
 运行测试：
@@ -550,6 +560,7 @@ M1-19 Signal Persistence Development Execution ✅
 M1-20 Signal Persistence Validation Protocol Freeze ✅
 M1-21 Signal Persistence Validation Execution ✅
 M1-22 Signal Persistence Evidence Synthesis & Strict-Holdout Readiness Review ✅
+M1-23 Hypothesis 1 Closure & Holding Constraint Research Readiness Freeze ✅
 ```
 
 本项目不承诺或宣传任何投资收益。
