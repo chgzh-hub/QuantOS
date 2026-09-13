@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 from datetime import date, datetime
 from typing import Any, Literal, Self, cast
-from uuid import UUID, uuid5
+from uuid import UUID, uuid4, uuid5
 
 from pydantic import Field, model_validator
 
@@ -18,7 +18,8 @@ from quantos.research.hypothesis_development_protocol import ProtocolRange
 
 SIGNAL_PERSISTENCE_VALIDATION_PROTOCOL_VERSION: Literal[1] = 1
 VALIDATION_SEAL_VERSION: Literal[1] = 1
-VALIDATION_AUTHORIZATION_VERSION: Literal[1] = 1
+VALIDATION_EXECUTION_AUTHORIZATION_VERSION: Literal[1] = 1
+VALIDATION_AUTHORIZATION_VERSION = VALIDATION_EXECUTION_AUTHORIZATION_VERSION
 VALIDATION_PROTOCOL_NAMESPACE = UUID("e95ed5fe-a605-4741-9587-f59c6c43d701")
 
 HYPOTHESIS_HASH = (
@@ -57,6 +58,13 @@ STRATEGY_SPEC_HASH = (
 )
 STRATEGY_CODE_HASH = (
     "ba29aeebb51723ee9f2a5c18b9a151f2ed95b819bb22d8824799f3cc09a3a2fb"
+)
+BENCHMARK_VERSION_ID = UUID("491fb4ce-fa52-4018-964d-43b77c5b13de")
+BENCHMARK_SPEC_HASH = (
+    "f054e4f42e33ad92b5b42efcd16b28bae1025e24e8cce2e083cce5d18d22bcdb"
+)
+BENCHMARK_CODE_HASH = (
+    "10b8009676314b5d8ed7967b374dc21dfa787c3883fc39dcd508001f1ef1d106"
 )
 
 MECHANISM_METRICS = (
@@ -434,15 +442,46 @@ def compute_validation_seal_hash(seal: ValidationProtocolSeal) -> str:
 
 
 class ValidationExecutionAuthorization(DomainModel):
-    """Future M1-21 exact authorization model; M1-20 creates no instance."""
+    """Exact one-purpose authorization created before Validation observation."""
 
-    authorization_version: Literal[1] = VALIDATION_AUTHORIZATION_VERSION
-    authorized_at: UtcDateTime
-    protocol_hash: Sha256Hex
-    seal_hash: Sha256Hex
+    authorization_id: UUID
+    authorization_version: Literal[1] = VALIDATION_EXECUTION_AUTHORIZATION_VERSION
+    created_at: UtcDateTime
+    hypothesis_hash: Sha256Hex
+    development_evaluation_hash: Sha256Hex
+    validation_protocol_hash: Sha256Hex
+    validation_seal_hash: Sha256Hex
     validation_snapshot_hash: Sha256Hex
-    allowed_confirmation_bars: tuple[Literal[2], Literal[1]]
+    strategy_version_id: UUID
+    strategy_spec_hash: Sha256Hex
+    strategy_code_hash: Sha256Hex
+    benchmark_version_id: UUID
+    benchmark_spec_hash: Sha256Hex
+    benchmark_code_hash: Sha256Hex
+    selected_parameter_hash: Sha256Hex
+    comparator_parameter_hash: Sha256Hex
+    allowed_universe: tuple[
+        ValidationInstrument, ValidationInstrument, ValidationInstrument
+    ]
+    evaluation_range: ProtocolRange
+    selected_run_matrix: tuple[
+        ValidationStrategyRunLock,
+        ValidationStrategyRunLock,
+        ValidationStrategyRunLock,
+    ]
+    comparator_run_matrix: tuple[
+        ValidationStrategyRunLock,
+        ValidationStrategyRunLock,
+        ValidationStrategyRunLock,
+    ]
+    benchmark_run_matrix: tuple[
+        ValidationInstrument, ValidationInstrument, ValidationInstrument
+    ]
+    candidate_3_status: Literal["NOT_AUTHORIZED_FOR_VALIDATION"]
+    provider_access: Literal["PROHIBITED"]
+    year_2027_access: Literal["PROHIBITED"]
     purpose: Literal["SIGNAL_PERSISTENCE_VALIDATION_EXECUTION"]
+    code_provenance: str = Field(min_length=1)
     authorization_hash: Sha256Hex
 
     @classmethod
@@ -451,18 +490,48 @@ class ValidationExecutionAuthorization(DomainModel):
         protocol: SignalPersistenceValidationProtocol,
         seal: ValidationProtocolSeal,
         *,
-        authorized_at: datetime,
+        created_at: datetime,
+        code_provenance: str,
     ) -> ValidationExecutionAuthorization:
-        if authorized_at < seal.sealed_at:
+        if created_at < seal.sealed_at:
             raise ValueError("Validation authorization cannot predate the seal.")
+        selected = tuple(
+            item
+            for item in protocol.future_strategy_run_matrix
+            if item.role == "SELECTED_VALIDATION"
+        )
+        comparator = tuple(
+            item
+            for item in protocol.future_strategy_run_matrix
+            if item.role == "FIXED_BASELINE_COMPARATOR"
+        )
         values: dict[str, object] = {
-            "authorization_version": 1,
-            "authorized_at": authorized_at,
-            "protocol_hash": protocol.protocol_hash,
-            "seal_hash": seal.seal_hash,
+            "authorization_id": uuid4(),
+            "authorization_version": VALIDATION_EXECUTION_AUTHORIZATION_VERSION,
+            "created_at": created_at,
+            "hypothesis_hash": protocol.hypothesis_hash,
+            "development_evaluation_hash": protocol.development_evaluation_hash,
+            "validation_protocol_hash": protocol.protocol_hash,
+            "validation_seal_hash": seal.seal_hash,
             "validation_snapshot_hash": protocol.validation_snapshot_hash,
-            "allowed_confirmation_bars": (2, 1),
+            "strategy_version_id": protocol.strategy_version_id,
+            "strategy_spec_hash": protocol.strategy_spec_hash,
+            "strategy_code_hash": protocol.strategy_code_hash,
+            "benchmark_version_id": BENCHMARK_VERSION_ID,
+            "benchmark_spec_hash": BENCHMARK_SPEC_HASH,
+            "benchmark_code_hash": BENCHMARK_CODE_HASH,
+            "selected_parameter_hash": protocol.selected_parameter_hash,
+            "comparator_parameter_hash": protocol.comparator_parameter_hash,
+            "allowed_universe": protocol.universe,
+            "evaluation_range": protocol.validation_range,
+            "selected_run_matrix": selected,
+            "comparator_run_matrix": comparator,
+            "benchmark_run_matrix": protocol.future_benchmark_instruments,
+            "candidate_3_status": protocol.candidate_3_status,
+            "provider_access": "PROHIBITED",
+            "year_2027_access": "PROHIBITED",
             "purpose": "SIGNAL_PERSISTENCE_VALIDATION_EXECUTION",
+            "code_provenance": code_provenance,
         }
         provisional = cls.model_construct(
             **cast(Any, values), authorization_hash="0" * 64
@@ -478,6 +547,26 @@ class ValidationExecutionAuthorization(DomainModel):
 
     @model_validator(mode="after")
     def validate_authorization(self) -> Self:
+        if (
+            self.hypothesis_hash != HYPOTHESIS_HASH
+            or self.development_evaluation_hash != DEVELOPMENT_EVALUATION_HASH
+            or self.validation_snapshot_hash != VALIDATION_SNAPSHOT_HASH
+            or self.strategy_version_id != STRATEGY_VERSION_ID
+            or self.strategy_spec_hash != STRATEGY_SPEC_HASH
+            or self.strategy_code_hash != STRATEGY_CODE_HASH
+            or self.benchmark_version_id != BENCHMARK_VERSION_ID
+            or self.benchmark_spec_hash != BENCHMARK_SPEC_HASH
+            or self.benchmark_code_hash != BENCHMARK_CODE_HASH
+            or self.selected_parameter_hash != SELECTED_PARAMETER_HASH
+            or self.comparator_parameter_hash != COMPARATOR_PARAMETER_HASH
+            or self.allowed_universe != VALIDATION_UNIVERSE
+            or self.benchmark_run_matrix != VALIDATION_UNIVERSE
+            or tuple(item.confirmation_bars for item in self.selected_run_matrix)
+            != (2, 2, 2)
+            or tuple(item.confirmation_bars for item in self.comparator_run_matrix)
+            != (1, 1, 1)
+        ):
+            raise ValueError("Validation authorization scope changed.")
         if self.authorization_hash != compute_validation_authorization_hash(self):
             raise ValueError("Validation authorization hash is inconsistent.")
         return self
@@ -487,12 +576,57 @@ def compute_validation_authorization_hash(
     authorization: ValidationExecutionAuthorization,
 ) -> str:
     return _sha256(
-        authorization.model_dump(mode="json", exclude={"authorization_hash"})
+        authorization.model_dump(
+            mode="json",
+            exclude={"authorization_id", "created_at", "authorization_hash"},
+        )
     )
 
 
 class SignalPersistenceValidationAccessGuard:
     """Require exact protocol, seal, authorization, Snapshot, and range identities."""
+
+    @staticmethod
+    def _require_frozen_authority(
+        *,
+        protocol: SignalPersistenceValidationProtocol,
+        seal: ValidationProtocolSeal,
+        authorization: ValidationExecutionAuthorization,
+    ) -> None:
+        if (
+            protocol.protocol_hash != compute_validation_protocol_hash(protocol)
+            or seal.seal_hash != compute_validation_seal_hash(seal)
+            or authorization.authorization_hash
+            != compute_validation_authorization_hash(authorization)
+            or authorization.validation_protocol_hash != protocol.protocol_hash
+            or authorization.validation_seal_hash != seal.seal_hash
+            or authorization.validation_snapshot_hash
+            != protocol.validation_snapshot_hash
+            or authorization.hypothesis_hash != protocol.hypothesis_hash
+            or authorization.development_evaluation_hash
+            != protocol.development_evaluation_hash
+            or authorization.strategy_version_id != STRATEGY_VERSION_ID
+            or authorization.strategy_spec_hash != STRATEGY_SPEC_HASH
+            or authorization.strategy_code_hash != STRATEGY_CODE_HASH
+            or authorization.benchmark_version_id != BENCHMARK_VERSION_ID
+            or authorization.benchmark_spec_hash != BENCHMARK_SPEC_HASH
+            or authorization.benchmark_code_hash != BENCHMARK_CODE_HASH
+            or authorization.selected_parameter_hash
+            != protocol.selected_parameter_hash
+            or authorization.comparator_parameter_hash
+            != protocol.comparator_parameter_hash
+            or authorization.candidate_3_status != protocol.candidate_3_status
+            or authorization.allowed_universe != protocol.universe
+            or authorization.evaluation_range != protocol.validation_range
+            or authorization.provider_access != "PROHIBITED"
+            or authorization.year_2027_access != "PROHIBITED"
+            or authorization.purpose
+            != "SIGNAL_PERSISTENCE_VALIDATION_EXECUTION"
+            or authorization.created_at < seal.sealed_at
+        ):
+            raise ResearchProtocolError(
+                "Validation execution authorization identity differs."
+            )
 
     @staticmethod
     def require_validation_access(
@@ -503,6 +637,9 @@ class SignalPersistenceValidationAccessGuard:
         snapshot_hash: str,
         range_: ProtocolRange,
         confirmation_bars: int,
+        role: str,
+        instrument: ValidationInstrument,
+        access_source: str,
     ) -> None:
         if confirmation_bars == 3:
             raise ResearchProtocolError(
@@ -510,6 +647,17 @@ class SignalPersistenceValidationAccessGuard:
             )
         if confirmation_bars not in (2, 1):
             raise ResearchProtocolError("Validation parameter is not authorized.")
+        expected_role = (
+            "SELECTED_VALIDATION"
+            if confirmation_bars == 2
+            else "FIXED_BASELINE_COMPARATOR"
+        )
+        if role != expected_role:
+            raise ResearchProtocolError(
+                "Validation parameter is not authorized for the requested role."
+            )
+        if access_source != "SNAPSHOT_ONLY":
+            raise ResearchProtocolError("Provider access is prohibited in Validation.")
         if seal is None:
             raise ResearchProtocolError("Validation access requires a protocol seal.")
         if authorization is None:
@@ -521,6 +669,8 @@ class SignalPersistenceValidationAccessGuard:
         )
         if range_ != exact_range:
             raise ResearchProtocolError("Validation range identity differs.")
+        if instrument not in protocol.universe:
+            raise ResearchProtocolError("Validation universe identity differs.")
         if snapshot_hash != protocol.validation_snapshot_hash:
             raise ResearchProtocolError("Validation Snapshot identity differs.")
         if (
@@ -530,17 +680,44 @@ class SignalPersistenceValidationAccessGuard:
             or seal.first_validation_strategy_bar_consumed
         ):
             raise ResearchProtocolError("Validation seal identity differs.")
-        if (
-            authorization.protocol_hash != protocol.protocol_hash
-            or authorization.seal_hash != seal.seal_hash
-            or authorization.validation_snapshot_hash
-            != protocol.validation_snapshot_hash
-            or confirmation_bars not in authorization.allowed_confirmation_bars
-            or authorization.authorized_at < seal.sealed_at
+        SignalPersistenceValidationAccessGuard._require_frozen_authority(
+            protocol=protocol, seal=seal, authorization=authorization
+        )
+        matrix = (
+            authorization.selected_run_matrix
+            if role == "SELECTED_VALIDATION"
+            else authorization.comparator_run_matrix
+        )
+        if not any(
+            item.instrument == instrument
+            and item.confirmation_bars == confirmation_bars
+            for item in matrix
         ):
-            raise ResearchProtocolError(
-                "Validation execution authorization identity differs."
-            )
+            raise ResearchProtocolError("Validation run matrix identity differs.")
+
+    @staticmethod
+    def require_benchmark_access(
+        *,
+        protocol: SignalPersistenceValidationProtocol,
+        seal: ValidationProtocolSeal,
+        authorization: ValidationExecutionAuthorization,
+        snapshot_hash: str,
+        range_: ProtocolRange,
+        instrument: ValidationInstrument,
+        access_source: str,
+    ) -> None:
+        if access_source != "SNAPSHOT_ONLY":
+            raise ResearchProtocolError("Provider access is prohibited in Validation.")
+        SignalPersistenceValidationAccessGuard._require_frozen_authority(
+            protocol=protocol, seal=seal, authorization=authorization
+        )
+        if (
+            range_ != protocol.validation_range
+            or snapshot_hash != protocol.validation_snapshot_hash
+            or seal.protocol_hash != protocol.protocol_hash
+            or instrument not in authorization.benchmark_run_matrix
+        ):
+            raise ResearchProtocolError("Validation Benchmark authorization differs.")
 
 
 class ValidationMechanismFacts(DomainModel):

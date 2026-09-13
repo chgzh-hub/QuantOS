@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from quantos.research.signal_persistence_validation_models import (
         SignalPersistenceValidationProtocol,
         ValidationExecutionAuthorization,
+        ValidationInstrument,
         ValidationProtocolSeal,
     )
 
@@ -228,6 +229,9 @@ class ValidationAccessGuard:
         snapshot_hash: str,
         range_: ProtocolRange,
         confirmation_bars: int,
+        role: str,
+        instrument: ValidationInstrument,
+        access_source: str,
     ) -> None:
         """Delegate to the exact-identity M1-20 guard without a bypass flag."""
         from quantos.research.signal_persistence_validation_models import (
@@ -241,6 +245,9 @@ class ValidationAccessGuard:
             snapshot_hash=snapshot_hash,
             range_=range_,
             confirmation_bars=confirmation_bars,
+            role=role,
+            instrument=instrument,
+            access_source=access_source,
         )
 
 

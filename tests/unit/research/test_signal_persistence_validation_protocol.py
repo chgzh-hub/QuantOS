@@ -28,6 +28,7 @@ from quantos.research.signal_persistence_validation_models import (
     SignalPersistenceValidationAccessGuard,
     SignalPersistenceValidationProtocol,
     ValidationExecutionAuthorization,
+    ValidationInstrument,
     ValidationMechanismFacts,
     ValidationProtocolSeal,
     instrument_mechanism_supported,
@@ -53,7 +54,7 @@ def _authorization() -> ValidationExecutionAuthorization:
     protocol = _protocol()
     seal = ValidationProtocolSeal.create(protocol, sealed_at=SEALED_AT)
     return ValidationExecutionAuthorization.create(
-        protocol, seal, authorized_at=AUTHORIZED_AT
+        protocol, seal, created_at=AUTHORIZED_AT, code_provenance="git:test"
     )
 
 
@@ -65,6 +66,11 @@ def _require(
     snapshot_hash: str = VALIDATION_SNAPSHOT_HASH,
     range_: ProtocolRange = VALIDATION_RANGE,
     confirmation_bars: int = 2,
+    role: str = "SELECTED_VALIDATION",
+    instrument: ValidationInstrument = ValidationInstrument(
+        symbol="SPY", exchange="ARCX"
+    ),
+    access_source: str = "SNAPSHOT_ONLY",
 ) -> None:
     frozen = protocol or _protocol()
     SignalPersistenceValidationAccessGuard.require_validation_access(
@@ -74,6 +80,9 @@ def _require(
         snapshot_hash=snapshot_hash,
         range_=range_,
         confirmation_bars=confirmation_bars,
+        role=role,
+        instrument=instrument,
+        access_source=access_source,
     )
 
 
@@ -106,7 +115,7 @@ def test_protocol_requires_exact_validation_snapshot() -> None:
     assert protocol.validation_snapshot_hash == VALIDATION_SNAPSHOT_HASH
     seal = ValidationProtocolSeal.create(protocol, sealed_at=SEALED_AT)
     authorization = ValidationExecutionAuthorization.create(
-        protocol, seal, authorized_at=AUTHORIZED_AT
+        protocol, seal, created_at=AUTHORIZED_AT, code_provenance="git:test"
     )
     _require(protocol=protocol, seal=seal, authorization=authorization)
 
@@ -115,7 +124,7 @@ def test_development_snapshot_is_rejected_as_validation() -> None:
     protocol = _protocol()
     seal = ValidationProtocolSeal.create(protocol, sealed_at=SEALED_AT)
     authorization = ValidationExecutionAuthorization.create(
-        protocol, seal, authorized_at=AUTHORIZED_AT
+        protocol, seal, created_at=AUTHORIZED_AT, code_provenance="git:test"
     )
     with pytest.raises(ResearchProtocolError, match="Snapshot"):
         _require(
@@ -139,8 +148,8 @@ def test_post_seal_without_authorization_is_rejected() -> None:
 @pytest.mark.parametrize(
     ("field", "message"),
     [
-        ("protocol_hash", "authorization"),
-        ("seal_hash", "authorization"),
+        ("validation_protocol_hash", "authorization"),
+        ("validation_seal_hash", "authorization"),
         ("validation_snapshot_hash", "authorization"),
     ],
 )
@@ -150,7 +159,7 @@ def test_wrong_authorization_identities_are_rejected(
     protocol = _protocol()
     seal = ValidationProtocolSeal.create(protocol, sealed_at=SEALED_AT)
     authorization = ValidationExecutionAuthorization.create(
-        protocol, seal, authorized_at=AUTHORIZED_AT
+        protocol, seal, created_at=AUTHORIZED_AT, code_provenance="git:test"
     ).model_copy(update={field: "0" * 64})
     with pytest.raises(ResearchProtocolError, match=message):
         _require(protocol=protocol, seal=seal, authorization=authorization)
@@ -192,7 +201,7 @@ def test_candidate_3_rescue_is_rejected() -> None:
     protocol = _protocol()
     seal = ValidationProtocolSeal.create(protocol, sealed_at=SEALED_AT)
     authorization = ValidationExecutionAuthorization.create(
-        protocol, seal, authorized_at=AUTHORIZED_AT
+        protocol, seal, created_at=AUTHORIZED_AT, code_provenance="git:test"
     )
     with pytest.raises(ResearchProtocolError, match="Candidate 3"):
         _require(
@@ -200,6 +209,7 @@ def test_candidate_3_rescue_is_rejected() -> None:
             seal=seal,
             authorization=authorization,
             confirmation_bars=3,
+            role="SELECTED_VALIDATION",
         )
 
 

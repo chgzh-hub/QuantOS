@@ -740,3 +740,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Validation economic performance must not override the preregistered mechanism criterion.
 - Validation access requires exact protocol, seal, and Snapshot identities; generic bypass flags are prohibited.
 - Validation results do not automatically approve a strategy or authorize 2027 access.
+
+## 49. Hypothesis Validation Execution Safety
+
+- Validation execution requires an immutable execution authorization bound to the exact protocol, seal, snapshot, candidate, comparator and universe.
+- Validation execution permanently consumes the reserved Validation observation state for that hypothesis.
+- A fixed baseline comparator is mechanism evidence only and must never reopen candidate selection.
+- Replays must not create a second logical Validation observation.
+- Candidate 3 remains unauthorized even if the selected candidate fails Validation.
+- Economic performance and benchmark comparison cannot override the preregistered Validation mechanism decision.
+- Development and Validation must never be combined post hoc to select a new best parameter.
+- Validation confirmation does not authorize strategy approval, production use or 2027 access.

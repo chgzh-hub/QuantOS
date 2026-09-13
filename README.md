@@ -440,6 +440,15 @@ Strategy、Benchmark 或 Metrics，StrategyVersion 仍为 `TESTING`，2027 仍�
 `NOT_FETCHED / NOT_OBSERVED`。详见
 [Signal Persistence Validation Protocol](docs/signal-persistence-validation-protocol.md)。
 
+M1-21 在不可变 execution authorization 写入并重新验证后，才首次消费 2018–2021
+Validation 策略 Bar。固定的 Candidate 2、Comparator 1 与 Benchmark 三证券矩阵共
+9 runs，并以同一完整矩阵完成一次确定性 replay；3/3 证券均满足预注册的四项机制
+non-increase 规则，因此唯一决定为 `MECHANISM_CONFIRMED`。经济结果仅作描述，未
+参与机制判断；Candidate 3、Provider、2027、生产交易事实与治理状态均未改变。
+2018–2021 现在永久登记为该假设的已观察 Validation，但这不构成策略批准或交易
+授权。详见
+[Signal Persistence Validation Results](docs/signal-persistence-validation-results.md)。
+
 ## 质量检查
 
 运行测试：
@@ -530,6 +539,7 @@ M1-17 Independent Research Dataset Foundation ✅
 M1-18 Signal Persistence Development Protocol ✅
 M1-19 Signal Persistence Development Execution ✅
 M1-20 Signal Persistence Validation Protocol Freeze ✅
+M1-21 Signal Persistence Validation Execution ✅
 ```
 
 本项目不承诺或宣传任何投资收益。
