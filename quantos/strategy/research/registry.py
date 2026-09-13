@@ -4,6 +4,14 @@ from quantos.strategy.research.benchmark import (
     BuyAndHoldParameters,
     buy_and_hold_factory,
 )
+from quantos.strategy.research.signal_persistence import (
+    PersistentTrendFilterParameters,
+    persistent_trend_filter_factory,
+)
+from quantos.strategy.research.signal_persistence_specification import (
+    PERSISTENT_TREND_FILTER_CODE,
+    PERSISTENT_TREND_FILTER_VERSION,
+)
 from quantos.strategy.research.target_percent import (
     FullyInvestedBuyAndHoldParameters,
     SimpleTrendFilterTargetPercentParameters,
@@ -91,6 +99,23 @@ def register_research_strategies(
             parameter_schema_version=1,
             parameter_model=SimpleTrendFilterTargetPercentParameters,
             factory=simple_trend_filter_target_percent_factory,
+            capabilities=StrategyRuntimeCapabilities(
+                supports_history=True,
+                supports_indicators=True,
+                emits_signals=True,
+                emits_order_intents=True,
+            ),
+            history_requirement=StrategyHistoryRequirement(minimum_history_bars=0),
+        )
+    )
+    registry.register(
+        StrategyRuntimeDefinition(
+            strategy_code=PERSISTENT_TREND_FILTER_CODE,
+            runtime_id=PERSISTENT_TREND_FILTER_CODE,
+            runtime_version=PERSISTENT_TREND_FILTER_VERSION,
+            parameter_schema_version=1,
+            parameter_model=PersistentTrendFilterParameters,
+            factory=persistent_trend_filter_factory,
             capabilities=StrategyRuntimeCapabilities(
                 supports_history=True,
                 supports_indicators=True,

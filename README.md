@@ -505,7 +505,9 @@ M1-12 2025 Strict Holdout Research Protocol Pre-Registration ✅
 M1-13 2025 Strict Holdout Dataset Acquisition / Qualification ✅
 M1-14 2025 Strict Holdout Formal Execution ✅
 M1-15 2025 Holdout Post-Mortem / Performance Attribution ✅
-M1-16 Post-Holdout Research Hypotheses ▶
+M1-16 Post-Holdout Research Hypotheses ✅
+M1-17 Independent Research Dataset Foundation ✅
+M1-18 Signal Persistence Development Protocol ▶
 ```
 
 本项目不承诺或宣传任何投资收益。

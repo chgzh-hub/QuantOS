@@ -12,6 +12,15 @@ from quantos.strategy.research.registry import (
     TARGET_PERCENT_TREND_FILTER_CODE,
     register_research_strategies,
 )
+from quantos.strategy.research.signal_persistence import (
+    PersistentTrendFilterParameters,
+    PersistentTrendFilterResearch,
+)
+from quantos.strategy.research.signal_persistence_specification import (
+    PERSISTENT_TREND_FILTER_CODE,
+    PERSISTENT_TREND_FILTER_VERSION,
+    persistent_trend_filter_specification,
+)
 from quantos.strategy.research.specifications import (
     BUY_AND_HOLD_HYPOTHESIS,
     SIMPLE_TREND_FILTER_HYPOTHESIS,
@@ -51,6 +60,11 @@ __all__ = [
     "FullyInvestedBuyAndHoldParameters",
     "SimpleTrendFilterParameters",
     "SimpleTrendFilterResearch",
+    "PersistentTrendFilterParameters",
+    "PersistentTrendFilterResearch",
+    "PERSISTENT_TREND_FILTER_CODE",
+    "PERSISTENT_TREND_FILTER_VERSION",
+    "persistent_trend_filter_specification",
     "SimpleTrendFilterTargetPercentParameters",
     "SimpleTrendFilterTargetPercentResearch",
     "buy_and_hold_specification",

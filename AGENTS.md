@@ -706,3 +706,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - 2027 must remain untouched during independent Development/Validation dataset acquisition.
 - Dataset acquisition must not invoke Strategy, Benchmark, Backtest, Metrics, or create new strategy governance versions.
 - Historical data contamination must be recorded truthfully and must never be relabeled as unseen.
+
+## 46. Hypothesis Development Protocol Safety
+
+- A post-holdout hypothesis must have an immutable Development protocol before any Development strategy execution.
+- Signal-persistence research may vary only the preregistered confirmation mechanism; SMA period, target allocation, costs, execution, accounting and benchmark remain fixed.
+- Validation data must remain inaccessible during Development experimentation.
+- Candidate sets must be frozen before Development results are observed and must not be expanded afterward.
+- Candidate selection for Validation must prioritize the preregistered mechanism criteria rather than highest observed return.
+- Multi-instrument Development results must be reported per instrument and may not select a candidate based on one favored symbol.
+- A smaller behavioral change should be preferred when multiple candidates satisfy the same preregistered mechanism objective.
+- 2027 remains protected and untouched.
