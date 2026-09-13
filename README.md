@@ -432,6 +432,14 @@ M1-18 在打开 Development 策略结果前冻结 Signal Persistence 假设、�
 `VALIDATION_RESERVED_UNOPENED`，2027 仍为 `NOT_FETCHED / NOT_OBSERVED`。详见
 [Signal Persistence Development Results](docs/signal-persistence-development-results.md)。
 
+M1-20 在消费任何 2018–2021 Validation 策略 Bar 之前，仅为 Development 已选定的
+`confirmation_bars=2` 冻结不可变 Validation Protocol 并创建 `SEALED_UNOPENED`
+语义的 Seal。`confirmation_bars=1` 只作为预注册的固定机制 comparator，不能重新
+参与候选选择；Candidate 3 明确禁止作为救援候选。当前尚未执行任何 Validation
+Strategy、Benchmark 或 Metrics，StrategyVersion 仍为 `TESTING`，2027 仍保持
+`NOT_FETCHED / NOT_OBSERVED`。详见
+[Signal Persistence Validation Protocol](docs/signal-persistence-validation-protocol.md)。
+
 ## 质量检查
 
 运行测试：
@@ -521,6 +529,7 @@ M1-16 Post-Holdout Research Hypotheses ✅
 M1-17 Independent Research Dataset Foundation ✅
 M1-18 Signal Persistence Development Protocol ✅
 M1-19 Signal Persistence Development Execution ✅
+M1-20 Signal Persistence Validation Protocol Freeze ✅
 ```
 
 本项目不承诺或宣传任何投资收益。

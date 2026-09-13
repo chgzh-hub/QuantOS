@@ -729,3 +729,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Validation strategy Bars must remain inaccessible until a separate Validation protocol is frozen.
 - A Development-selected candidate remains `TESTING`; selection does not approve trading or grant live eligibility.
 - Provider calls, Snapshot mutation, production facts, and access to 2027 are prohibited during offline Development execution.
+
+## 48. Hypothesis Validation Protocol Safety
+
+- A Development-selected candidate must have an immutable Validation protocol before Validation market data is consumed by a strategy.
+- Validation is confirmation, not a second parameter-selection stage.
+- Only the Development-selected candidate may enter Validation.
+- A preregistered baseline comparator may be executed solely for mechanism comparison and must never reopen candidate selection.
+- A rejected Development candidate must not be used as a Validation rescue candidate.
+- Validation economic performance must not override the preregistered mechanism criterion.
+- Validation access requires exact protocol, seal, and Snapshot identities; generic bypass flags are prohibited.
+- Validation results do not automatically approve a strategy or authorize 2027 access.

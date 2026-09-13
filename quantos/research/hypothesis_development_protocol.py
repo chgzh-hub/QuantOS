@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from datetime import date
-from typing import Literal, Self
+from typing import TYPE_CHECKING, Literal, Self
 from uuid import UUID, uuid5
 
 from pydantic import Field, model_validator
@@ -14,6 +14,13 @@ from quantos.core.models.strategy import Sha256Hex
 from quantos.core.types import NonEmptyStr
 from quantos.data.snapshot.hashing import canonical_json_bytes
 from quantos.research.exceptions import ResearchProtocolError
+
+if TYPE_CHECKING:
+    from quantos.research.signal_persistence_validation_models import (
+        SignalPersistenceValidationProtocol,
+        ValidationExecutionAuthorization,
+        ValidationProtocolSeal,
+    )
 
 HYPOTHESIS_DEVELOPMENT_PROTOCOL_VERSION: Literal[1] = 1
 PROTOCOL_NAMESPACE = UUID("85a1b4e8-fcbc-48b0-b477-cb67ea82ae9a")
@@ -211,6 +218,30 @@ class ValidationAccessGuard:
             raise ResearchProtocolError(
                 "Development snapshot identity is not authorized."
             )
+
+    @staticmethod
+    def require_validation_access(
+        *,
+        protocol: SignalPersistenceValidationProtocol,
+        seal: ValidationProtocolSeal | None,
+        authorization: ValidationExecutionAuthorization | None,
+        snapshot_hash: str,
+        range_: ProtocolRange,
+        confirmation_bars: int,
+    ) -> None:
+        """Delegate to the exact-identity M1-20 guard without a bypass flag."""
+        from quantos.research.signal_persistence_validation_models import (
+            SignalPersistenceValidationAccessGuard,
+        )
+
+        SignalPersistenceValidationAccessGuard.require_validation_access(
+            protocol=protocol,
+            seal=seal,
+            authorization=authorization,
+            snapshot_hash=snapshot_hash,
+            range_=range_,
+            confirmation_bars=confirmation_bars,
+        )
 
 
 def protocol_document(protocol: HypothesisDevelopmentProtocol) -> dict[str, object]:
