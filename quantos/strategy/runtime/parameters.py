@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
@@ -99,8 +100,32 @@ class StrategyParameterBinder:
         self,
         specification: StrategySpecification,
         definition: StrategyRuntimeDefinition,
+        overrides: Mapping[str, object] | None = None,
     ) -> BoundStrategyParameters:
         declared = {item.name: item for item in specification.parameters}
+        requested = dict(overrides or {})
+        if any(_is_sensitive(name) for name in requested):
+            raise StrategyParameterBindingError(
+                "Credentials and secrets are forbidden as strategy parameters."
+            )
+        if set(requested) - set(declared):
+            raise StrategyParameterBindingError(
+                "A runtime override targets an undeclared parameter."
+            )
+        try:
+            declared = {
+                name: ParameterSpec.model_validate(
+                    {
+                        **parameter.model_dump(),
+                        "value": requested.get(name, parameter.value),
+                    }
+                )
+                for name, parameter in declared.items()
+            }
+        except ValidationError:
+            raise StrategyParameterBindingError(
+                "Runtime parameter override violates the frozen specification."
+            ) from None
         expected = set(definition.parameter_model.model_fields)
         supplied = set(declared)
         if any(_is_sensitive(name) for name in supplied):

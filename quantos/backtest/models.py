@@ -39,6 +39,18 @@ from quantos.core.types import (
 BACKTEST_INPUT_HASH_VERSION: Literal[4] = 4
 
 
+class BacktestInstrumentScope(DomainModel):
+    """One explicit instrument boundary for an independent-capital run."""
+
+    symbol: NonEmptyStr
+    exchange: NonEmptyStr
+
+    @field_validator("symbol", "exchange")
+    @classmethod
+    def normalize_identity(cls, value: str) -> str:
+        return value.strip().upper()
+
+
 class BacktestConfig(DomainModel):
     """Behavioral inputs for a next-eligible-Bar-close simulation."""
 
@@ -54,6 +66,7 @@ class BacktestConfig(DomainModel):
     corporate_action_accounting: CorporateActionAccountingMode = (
         CorporateActionAccountingMode.NONE
     )
+    instrument_scope: BacktestInstrumentScope | None = None
     seed: int = 0
     execution_costs: ExecutionCostConfig = Field(
         default_factory=ExecutionCostConfig.zero

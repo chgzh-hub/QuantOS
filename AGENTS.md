@@ -717,3 +717,15 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Multi-instrument Development results must be reported per instrument and may not select a candidate based on one favored symbol.
 - A smaller behavioral change should be preferred when multiple candidates satisfy the same preregistered mechanism objective.
 - 2027 remains protected and untouched.
+
+## 47. Hypothesis Development Execution Safety
+
+- Development execution must bind the exact frozen Protocol, Foundation, Snapshot, StrategyVersion, candidate set, costs, execution, sizing, and corporate-action identities.
+- Each instrument and candidate must use independent capital; cross-instrument portfolio sharing is prohibited unless separately preregistered.
+- Candidate mechanism comparisons must use the same-instrument candidate-1 baseline and the preregistered non-increase rules.
+- Return, Sharpe, CAGR, drawdown, or benchmark outperformance must not override the mechanism-based candidate decision.
+- Deterministic replay is reproducibility evidence and must not be described as a second logical observation.
+- Once Development results are opened, the interval must remain recorded as observed for that hypothesis.
+- Validation strategy Bars must remain inaccessible until a separate Validation protocol is frozen.
+- A Development-selected candidate remains `TESTING`; selection does not approve trading or grant live eligibility.
+- Provider calls, Snapshot mutation, production facts, and access to 2027 are prohibited during offline Development execution.

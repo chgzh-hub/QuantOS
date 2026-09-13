@@ -111,6 +111,7 @@ class CorporateActionLedger:
         snapshot: DatasetSnapshot,
         store: DatasetSnapshotStore,
         mode: CorporateActionAccountingMode,
+        instrument_identity: tuple[str, str] | None = None,
     ) -> "CorporateActionLedger":
         if mode is CorporateActionAccountingMode.NONE:
             return cls.none()
@@ -143,15 +144,25 @@ class CorporateActionLedger:
         ordered_components = tuple(
             sorted(components, key=lambda item: (item.relative_path, item.content_hash))
         )
-        component_hash = _hash(
-            {
-                "accounting_version": CORPORATE_ACTION_ACCOUNTING_VERSION,
-                "components": [
-                    _component_document(item) for item in ordered_components
-                ],
-                "mode": mode.value,
+        component_document: dict[str, object] = {
+            "accounting_version": CORPORATE_ACTION_ACCOUNTING_VERSION,
+            "components": [
+                _component_document(item) for item in ordered_components
+            ],
+            "mode": mode.value,
+        }
+        if instrument_identity is not None:
+            if instrument_identity not in {
+                (item.symbol, item.exchange) for item in snapshot.scope.instruments
+            }:
+                raise CorporateActionSnapshotError(
+                    "Corporate Action instrument scope is outside the Snapshot."
+                )
+            component_document["instrument_scope"] = {
+                "exchange": instrument_identity[1],
+                "symbol": instrument_identity[0],
             }
-        )
+        component_hash = _hash(component_document)
         codec = CorporateActionParquetCodec()
         loaded: list[CorporateAction] = []
         try:
@@ -166,13 +177,23 @@ class CorporateActionLedger:
                 "Frozen Corporate Action component could not be decoded."
             ) from error
         actions = _validate_and_select_actions(tuple(loaded), snapshot)
+        if instrument_identity is not None:
+            actions = tuple(
+                item
+                for item in actions
+                if (item.symbol, item.exchange) == instrument_identity
+            )
         return cls(
             provenance=CorporateActionProvenance(
                 mode=mode,
                 accounting_version=CORPORATE_ACTION_ACCOUNTING_VERSION,
                 component_hash=component_hash,
                 component_count=len(components),
-                source_record_count=sum(item.record_count for item in components),
+                source_record_count=(
+                    len(actions)
+                    if instrument_identity is not None
+                    else sum(item.record_count for item in components)
+                ),
             ),
             actions=actions,
         )

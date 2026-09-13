@@ -1,5 +1,6 @@
 """Governed application boundary for synchronous backtest runs."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 
@@ -71,11 +72,13 @@ class BacktestService:
         strategy_version_id: UUID,
         dataset_snapshot_id: UUID,
         config: BacktestConfig,
+        parameter_overrides: Mapping[str, object] | None = None,
     ) -> BacktestRunInput:
         prepared = await self._prepare(
             strategy_version_id=strategy_version_id,
             dataset_snapshot_id=dataset_snapshot_id,
             config=config,
+            parameter_overrides=parameter_overrides,
         )
         return prepared.run_input
 
@@ -85,11 +88,13 @@ class BacktestService:
         strategy_version_id: UUID,
         dataset_snapshot_id: UUID,
         config: BacktestConfig,
+        parameter_overrides: Mapping[str, object] | None = None,
     ) -> BacktestRunResult:
         governed = await self.execute_strategy_version(
             strategy_version_id=strategy_version_id,
             dataset_snapshot_id=dataset_snapshot_id,
             config=config,
+            parameter_overrides=parameter_overrides,
         )
         return governed.execution.result
 
@@ -99,12 +104,14 @@ class BacktestService:
         strategy_version_id: UUID,
         dataset_snapshot_id: UUID,
         config: BacktestConfig,
+        parameter_overrides: Mapping[str, object] | None = None,
     ) -> GovernedBacktestExecution:
         """Expose persistence facts without accepting a caller-owned Strategy."""
         prepared = await self._prepare(
             strategy_version_id=strategy_version_id,
             dataset_snapshot_id=dataset_snapshot_id,
             config=config,
+            parameter_overrides=parameter_overrides,
         )
         provider = SnapshotDataProvider(dataset_snapshot_id, self._snapshot_store)
         execution = await BacktestEngine(
@@ -131,6 +138,7 @@ class BacktestService:
         strategy_version_id: UUID,
         dataset_snapshot_id: UUID,
         config: BacktestConfig,
+        parameter_overrides: Mapping[str, object] | None = None,
     ) -> _PreparedGovernedRun:
         version = await self._strategy_versions.get_by_id(strategy_version_id)
         if version is None:
@@ -148,6 +156,7 @@ class BacktestService:
             strategy=strategy,
             strategy_version=version,
             specification=specification,
+            parameter_overrides=parameter_overrides,
         )
         snapshot = self._require_snapshot(dataset_snapshot_id)
         validate_config_scope(config, snapshot)
@@ -155,6 +164,14 @@ class BacktestService:
             snapshot=snapshot,
             store=self._snapshot_store,
             mode=config.corporate_action_accounting,
+            instrument_identity=(
+                None
+                if config.instrument_scope is None
+                else (
+                    config.instrument_scope.symbol,
+                    config.instrument_scope.exchange,
+                )
+            ),
         )
         run_input = self._build_input(
             version, snapshot, config, runtime, corporate_action_ledger

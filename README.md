@@ -420,6 +420,18 @@ binding 的哈希。本阶段未运行 Strategy、Benchmark、Backtest 或 Metri
 `NOT_FETCHED / NOT_OBSERVED`。详见
 [Independent Research Dataset Foundation 文档](docs/independent-research-dataset-foundation.md)。
 
+M1-18 在打开 Development 策略结果前冻结 Signal Persistence 假设、候选集
+`confirmation_bars ∈ {1,2,3}`、完整三证券 Universe、成本、执行、企业行动、
+机制指标与选择规则。M1-19 随后仅从冻结 Development Snapshot 离线执行 9 个
+独立策略实验和 3 个经济上下文 Benchmark，并完成同规模确定性重放。候选 2 与 3
+均在三个证券上满足 transitions、short-cycle ratio、turnover、cost 不增加；依照
+预注册的较小行为变化规则选中 `confirmation_bars=2` 作为可能进入 Validation 的
+候选。该选择不基于收益或 Sharpe，不批准策略，也没有打开 2018–2021 Validation
+行情。Development 现已登记为
+`OBSERVED_FOR_SIGNAL_PERSISTENCE_DEVELOPMENT`；Validation 仍为
+`VALIDATION_RESERVED_UNOPENED`，2027 仍为 `NOT_FETCHED / NOT_OBSERVED`。详见
+[Signal Persistence Development Results](docs/signal-persistence-development-results.md)。
+
 ## 质量检查
 
 运行测试：
@@ -507,7 +519,8 @@ M1-14 2025 Strict Holdout Formal Execution ✅
 M1-15 2025 Holdout Post-Mortem / Performance Attribution ✅
 M1-16 Post-Holdout Research Hypotheses ✅
 M1-17 Independent Research Dataset Foundation ✅
-M1-18 Signal Persistence Development Protocol ▶
+M1-18 Signal Persistence Development Protocol ✅
+M1-19 Signal Persistence Development Execution ✅
 ```
 
 本项目不承诺或宣传任何投资收益。

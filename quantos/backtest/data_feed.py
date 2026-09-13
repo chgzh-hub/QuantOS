@@ -55,7 +55,15 @@ class BacktestDataFeed:
 
         instruments: list[Instrument] = []
         grouped: dict[str, list[str]] = {}
-        for key in snapshot.scope.instruments:
+        scoped_keys = snapshot.scope.instruments
+        if config.instrument_scope is not None:
+            scoped_keys = tuple(
+                key
+                for key in scoped_keys
+                if key.symbol == config.instrument_scope.symbol
+                and key.exchange == config.instrument_scope.exchange
+            )
+        for key in scoped_keys:
             grouped.setdefault(key.exchange, []).append(key.symbol)
             instrument = await self._provider.get_instrument(key.symbol, key.exchange)
             if instrument is None:
@@ -158,3 +166,13 @@ def validate_config_scope(config: BacktestConfig, snapshot: DatasetSnapshot) -> 
         raise BacktestConfigurationError(
             "Backtest time range must be contained by Dataset Snapshot scope."
         )
+    if config.instrument_scope is not None:
+        allowed = {(item.symbol, item.exchange) for item in snapshot.scope.instruments}
+        requested = (
+            config.instrument_scope.symbol,
+            config.instrument_scope.exchange,
+        )
+        if requested not in allowed:
+            raise BacktestConfigurationError(
+                "Backtest instrument scope is outside Dataset Snapshot scope."
+            )

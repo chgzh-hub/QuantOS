@@ -1,5 +1,7 @@
 """Governed deterministic construction of fresh strategy instances."""
 
+from collections.abc import Mapping
+
 from quantos.core.models import Strategy, StrategySpecification, StrategyVersion
 from quantos.core.strategy_hashing import hash_strategy_specification
 from quantos.strategy.runtime.exceptions import (
@@ -36,6 +38,7 @@ class StrategyRuntimeFactory:
         strategy: Strategy,
         strategy_version: StrategyVersion,
         specification: StrategySpecification,
+        parameter_overrides: Mapping[str, object] | None = None,
     ) -> CreatedStrategyRuntime:
         if strategy.strategy_id != strategy_version.strategy_id:
             raise StrategyRuntimeBindingError(
@@ -79,7 +82,9 @@ class StrategyRuntimeFactory:
             raise StrategyRuntimeBindingError(
                 "Runtime parameter schema version does not match the specification."
             )
-        bound = self._binder.bind(specification, definition)
+        bound = self._binder.bind(
+            specification, definition, overrides=parameter_overrides
+        )
         instance = definition.factory(bound.parameters)
         for callback in ("on_start", "on_bar", "on_finish"):
             if not callable(getattr(instance, callback, None)):

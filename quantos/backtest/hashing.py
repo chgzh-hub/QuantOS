@@ -41,6 +41,11 @@ def backtest_config_document(config: BacktestConfig) -> dict[str, object]:
     if config.position_sizing_mode is not None:
         document["position_sizing_mode"] = config.position_sizing_mode.value
         document["position_sizing_version"] = config.position_sizing_version
+    if config.instrument_scope is not None:
+        document["instrument_scope"] = {
+            "exchange": config.instrument_scope.exchange,
+            "symbol": config.instrument_scope.symbol,
+        }
     return document
 
 
