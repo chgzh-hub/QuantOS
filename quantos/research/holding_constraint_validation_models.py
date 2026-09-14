@@ -21,7 +21,10 @@ from quantos.research.holding_constraint_readiness_models import (
 
 HOLDING_CONSTRAINT_VALIDATION_PROTOCOL_VERSION: Literal[1] = 1
 HOLDING_CONSTRAINT_VALIDATION_SEAL_VERSION: Literal[1] = 1
-HOLDING_CONSTRAINT_VALIDATION_AUTHORIZATION_VERSION: Literal[1] = 1
+HOLDING_CONSTRAINT_VALIDATION_EXECUTION_AUTHORIZATION_VERSION: Literal[1] = 1
+HOLDING_CONSTRAINT_VALIDATION_AUTHORIZATION_VERSION = (
+    HOLDING_CONSTRAINT_VALIDATION_EXECUTION_AUTHORIZATION_VERSION
+)
 PROTOCOL_NAMESPACE = UUID("db6528e2-9939-4f05-8bd0-dd7e82bd27d7")
 
 HYPOTHESIS_1_CLOSURE_HASH = (
@@ -51,6 +54,12 @@ CANDIDATE_3_PARAMETER_HASH = (
 EXECUTION_COST_HASH = "62610d477ccd0d90910d7a69837a8f4c1257a252685900814f417d9e7a8cd133"
 SPY_CANONICAL_V2_HASH = (
     "0b44401739408c82d7dded112a88c4ff553b7326ce444ff6db7c85ce3ed20ec1"
+)
+FROZEN_VALIDATION_PROTOCOL_HASH = (
+    "12476a1528d0f31822873c6bcbba7766d697f93064f348da47478c9c5a9efc7e"
+)
+FROZEN_VALIDATION_SEAL_HASH = (
+    "94d8969ec54791e86bee52d297cd9f3d1de0945fd691b38e7b6c0145a272118b"
 )
 STRATEGY_VERSION_ID = UUID("18f5c6e1-7c79-45d1-a973-75feeaf8b9ac")
 STRATEGY_SPEC_HASH = "06324dcb12796e623de39bfeac0098a4ade8d53b4bf6593c880c459879588ac1"
@@ -525,19 +534,24 @@ def compute_seal_hash(seal: HoldingConstraintValidationSeal) -> str:
 
 
 class HoldingConstraintValidationExecutionAuthorization(DomainModel):
-    """Future exact execution grant; M1-26 defines but never creates one."""
+    """Exact immutable grant required before M1-27 can consume Validation data."""
 
     authorization_id: UUID
     authorization_version: Literal[1] = (
         HOLDING_CONSTRAINT_VALIDATION_AUTHORIZATION_VERSION
     )
     created_at: UtcDateTime
-    protocol_hash: Sha256Hex
-    seal_hash: Sha256Hex
+    hypothesis_hash: Sha256Hex
+    readiness_hash: Sha256Hex
+    development_protocol_hash: Sha256Hex
+    development_evaluation_hash: Sha256Hex
+    validation_protocol_hash: Sha256Hex
+    validation_seal_hash: Sha256Hex
     validation_snapshot_hash: Sha256Hex
     strategy_version_id: UUID
     selected_parameter_hash: Sha256Hex
     comparator_parameter_hash: Sha256Hex
+    candidate_3_parameter_hash: Sha256Hex
     universe: tuple[ValidationInstrument, ValidationInstrument, ValidationInstrument]
     validation_range: ProtocolRange
     selected_matrix: tuple[
@@ -554,9 +568,13 @@ class HoldingConstraintValidationExecutionAuthorization(DomainModel):
         ValidationInstrument, ValidationInstrument, ValidationInstrument
     ]
     candidate_3_status: Literal["NOT_AUTHORIZED_FOR_VALIDATION"]
+    execution_cost_hash: Sha256Hex
+    execution_identity: Literal["NEXT_BAR_CLOSE / TARGET_PERCENT_V1"]
     provider_access: Literal["PROHIBITED"]
+    signal_persistence_access: Literal["PROHIBITED"]
     year_2027_access: Literal["PROHIBITED"]
     purpose: Literal["HOLDING_CONSTRAINT_VALIDATION_EXECUTION"]
+    code_provenance: str = Field(min_length=1)
     authorization_hash: Sha256Hex
 
     @classmethod
@@ -566,6 +584,7 @@ class HoldingConstraintValidationExecutionAuthorization(DomainModel):
         seal: HoldingConstraintValidationSeal,
         *,
         created_at: datetime,
+        code_provenance: str,
     ) -> HoldingConstraintValidationExecutionAuthorization:
         if created_at < seal.sealed_at:
             raise ValueError("Execution authorization cannot predate the seal.")
@@ -583,21 +602,30 @@ class HoldingConstraintValidationExecutionAuthorization(DomainModel):
             "authorization_id": uuid4(),
             "authorization_version": 1,
             "created_at": created_at,
-            "protocol_hash": protocol.protocol_hash,
-            "seal_hash": seal.seal_hash,
+            "hypothesis_hash": protocol.hypothesis_hash,
+            "readiness_hash": protocol.readiness_hash,
+            "development_protocol_hash": protocol.development_protocol_hash,
+            "development_evaluation_hash": protocol.development_evaluation_hash,
+            "validation_protocol_hash": protocol.protocol_hash,
+            "validation_seal_hash": seal.seal_hash,
             "validation_snapshot_hash": protocol.validation_snapshot_hash,
             "strategy_version_id": protocol.strategy_version_id,
             "selected_parameter_hash": protocol.selected_candidate.parameter_hash,
             "comparator_parameter_hash": protocol.comparator.parameter_hash,
+            "candidate_3_parameter_hash": protocol.candidate_3.parameter_hash,
             "universe": protocol.universe,
             "validation_range": protocol.validation_range,
             "selected_matrix": selected,
             "comparator_matrix": comparator,
             "benchmark_matrix": protocol.future_benchmark_instruments,
             "candidate_3_status": protocol.candidate_3.role,
+            "execution_cost_hash": protocol.execution_cost_hash,
+            "execution_identity": "NEXT_BAR_CLOSE / TARGET_PERCENT_V1",
             "provider_access": "PROHIBITED",
+            "signal_persistence_access": "PROHIBITED",
             "year_2027_access": "PROHIBITED",
             "purpose": "HOLDING_CONSTRAINT_VALIDATION_EXECUTION",
+            "code_provenance": code_provenance,
         }
         provisional = cls.model_construct(
             **cast(Any, values), authorization_hash="0" * 64
@@ -609,10 +637,16 @@ class HoldingConstraintValidationExecutionAuthorization(DomainModel):
     @model_validator(mode="after")
     def validate_authorization(self) -> Self:
         if (
-            self.validation_snapshot_hash != VALIDATION_SNAPSHOT_HASH
+            self.hypothesis_hash != HYPOTHESIS_HASH
+            or self.readiness_hash != READINESS_HASH
+            or self.development_protocol_hash != DEVELOPMENT_PROTOCOL_HASH
+            or self.development_evaluation_hash != DEVELOPMENT_EVALUATION_HASH
+            or self.validation_snapshot_hash != VALIDATION_SNAPSHOT_HASH
             or self.strategy_version_id != STRATEGY_VERSION_ID
             or self.selected_parameter_hash != SELECTED_PARAMETER_HASH
             or self.comparator_parameter_hash != COMPARATOR_PARAMETER_HASH
+            or self.candidate_3_parameter_hash != CANDIDATE_3_PARAMETER_HASH
+            or self.execution_cost_hash != EXECUTION_COST_HASH
             or self.universe != VALIDATION_UNIVERSE
             or self.benchmark_matrix != VALIDATION_UNIVERSE
             or tuple(item.minimum_holding_bars for item in self.selected_matrix)
@@ -676,8 +710,8 @@ class HoldingConstraintValidationAccessGuard:
             or seal.seal_hash != compute_seal_hash(seal)
             or authorization.authorization_hash
             != compute_authorization_hash(authorization)
-            or authorization.protocol_hash != protocol.protocol_hash
-            or authorization.seal_hash != seal.seal_hash
+            or authorization.validation_protocol_hash != protocol.protocol_hash
+            or authorization.validation_seal_hash != seal.seal_hash
             or snapshot_hash != protocol.validation_snapshot_hash
             or authorization.validation_snapshot_hash != snapshot_hash
             or strategy_version_id != protocol.strategy_version_id
@@ -686,6 +720,8 @@ class HoldingConstraintValidationAccessGuard:
             != protocol.selected_candidate.parameter_hash
             or authorization.comparator_parameter_hash
             != protocol.comparator.parameter_hash
+            or authorization.candidate_3_parameter_hash
+            != protocol.candidate_3.parameter_hash
             or instrument not in protocol.universe
             or authorization.universe != protocol.universe
             or range_ != protocol.validation_range
@@ -702,7 +738,11 @@ class HoldingConstraintValidationAccessGuard:
             or seal.protocol_state != "VALIDATION_PROTOCOL_SEALED_UNOPENED"
             or seal.first_validation_strategy_bar_consumed
             or authorization.candidate_3_status != "NOT_AUTHORIZED_FOR_VALIDATION"
+            or authorization.execution_cost_hash != protocol.execution_cost_hash
+            or authorization.execution_identity
+            != "NEXT_BAR_CLOSE / TARGET_PERCENT_V1"
             or authorization.provider_access != "PROHIBITED"
+            or authorization.signal_persistence_access != "PROHIBITED"
             or authorization.year_2027_access != "PROHIBITED"
             or authorization.purpose != "HOLDING_CONSTRAINT_VALIDATION_EXECUTION"
         ):
@@ -717,6 +757,56 @@ class HoldingConstraintValidationAccessGuard:
             for item in matrix
         ):
             raise ResearchProtocolError("Validation run matrix identity differs.")
+
+    @staticmethod
+    def require_benchmark_access(
+        *,
+        protocol: HoldingConstraintValidationProtocol,
+        seal: HoldingConstraintValidationSeal,
+        authorization: HoldingConstraintValidationExecutionAuthorization,
+        snapshot_hash: str,
+        strategy_version_id: UUID,
+        instrument: ValidationInstrument,
+        range_: ProtocolRange,
+        access_source: str,
+    ) -> None:
+        if access_source != "SNAPSHOT_ONLY":
+            raise ResearchProtocolError("Provider access is prohibited in Validation.")
+        if (
+            protocol.protocol_hash != compute_protocol_hash(protocol)
+            or seal.seal_hash != compute_seal_hash(seal)
+            or authorization.authorization_hash
+            != compute_authorization_hash(authorization)
+            or authorization.validation_protocol_hash != protocol.protocol_hash
+            or authorization.validation_seal_hash != seal.seal_hash
+            or snapshot_hash != protocol.validation_snapshot_hash
+            or authorization.validation_snapshot_hash != snapshot_hash
+            or strategy_version_id != protocol.benchmark_version_id
+            or strategy_version_id != BENCHMARK_VERSION_ID
+            or authorization.strategy_version_id != protocol.strategy_version_id
+            or authorization.selected_parameter_hash
+            != protocol.selected_candidate.parameter_hash
+            or authorization.comparator_parameter_hash
+            != protocol.comparator.parameter_hash
+            or authorization.candidate_3_parameter_hash
+            != protocol.candidate_3.parameter_hash
+            or authorization.universe != protocol.universe
+            or authorization.benchmark_matrix != protocol.future_benchmark_instruments
+            or instrument not in authorization.benchmark_matrix
+            or range_ != protocol.validation_range
+            or authorization.validation_range != range_
+            or seal.protocol_hash != protocol.protocol_hash
+            or seal.validation_snapshot_hash != protocol.validation_snapshot_hash
+            or seal.protocol_state != "VALIDATION_PROTOCOL_SEALED_UNOPENED"
+            or seal.first_validation_strategy_bar_consumed
+            or authorization.candidate_3_status != "NOT_AUTHORIZED_FOR_VALIDATION"
+            or authorization.execution_cost_hash != protocol.execution_cost_hash
+            or authorization.provider_access != "PROHIBITED"
+            or authorization.signal_persistence_access != "PROHIBITED"
+            or authorization.year_2027_access != "PROHIBITED"
+            or authorization.purpose != "HOLDING_CONSTRAINT_VALIDATION_EXECUTION"
+        ):
+            raise ResearchProtocolError("Validation benchmark authorization differs.")
 
 
 class ValidationMechanismFacts(DomainModel):

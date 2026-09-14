@@ -494,6 +494,15 @@ Metrics。Holding Constraint Validation 仍为
 `NOT_FETCHED / NOT_OBSERVED`。详见
 [Holding Constraint Validation Protocol](docs/holding-constraint-validation-protocol.md)。
 
+M1-27 在精确 Authorization 写盘并复读后，首次执行 Holding Constraint 的
+2018–2021 hypothesis-specific Validation。固定 Candidate 2、Comparator 0 与
+Benchmark 的 3+3+3 formal matrix 及完整 replay 均一致；SPY、QQQ、IWM 为 3/3
+mechanism supported，结论为 `MECHANISM_CONFIRMED`。该区间现永久登记为
+`OBSERVED_FOR_HOLDING_CONSTRAINT_VALIDATION`，但并非 globally unseen strict
+holdout。经济证据仅作描述，Candidate 3 与 Signal Persistence 均未执行；这不是
+Strategy Approval、PAPER/LIVE readiness，也未开始 2027。详见
+[Holding Constraint Validation Results](docs/holding-constraint-validation-results.md)。
+
 ## 质量检查
 
 运行测试：
@@ -590,6 +599,7 @@ M1-23 Hypothesis 1 Closure & Holding Constraint Research Readiness Freeze ✅
 M1-24 Holding Constraint Development Protocol Freeze ✅
 M1-25 Holding Constraint Development Execution ✅
 M1-26 Holding Constraint Validation Protocol Freeze ✅
+M1-27 Holding Constraint Validation Execution ✅
 ```
 
 本项目不承诺或宣传任何投资收益。

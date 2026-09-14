@@ -61,7 +61,10 @@ def _authorization(
     frozen = protocol or _protocol()
     frozen_seal = seal or _seal(frozen)
     return HoldingConstraintValidationExecutionAuthorization.create(
-        frozen, frozen_seal, created_at=AUTHORIZED_AT
+        frozen,
+        frozen_seal,
+        created_at=AUTHORIZED_AT,
+        code_provenance="git:test",
     )
 
 

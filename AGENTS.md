@@ -806,3 +806,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Validation average holding duration decreasing relative to baseline is an implementation anomaly.
 - Economic performance cannot override the preregistered Holding Constraint Validation mechanism decision.
 - Holding Constraint Validation must not introduce Signal Persistence or any unregistered combination mechanism.
+
+## 55. Holding Constraint Validation Execution Safety
+
+- Holding Constraint Validation execution requires immutable authorization bound to the exact protocol, seal, snapshot, candidate, comparator and universe.
+- The Validation observation becomes permanently consumed for Holding Constraint once formal strategy evaluation begins.
+- Candidate 3 remains unauthorized even if Candidate 2 fails Validation.
+- Raw SMA regime transitions must remain invariant between the comparator and selected Validation runs.
+- An average holding decrease under Candidate 2 blocks normal Validation interpretation as an implementation anomaly.
+- Economic performance and Benchmark comparison cannot override the preregistered mechanism decision.
+- Signal Persistence or any combination mechanism must not be introduced during Holding Constraint Validation.
+- Replay must not create a second logical Validation observation.
