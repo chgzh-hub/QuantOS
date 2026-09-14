@@ -4,6 +4,14 @@ from quantos.strategy.research.benchmark import (
     BuyAndHoldParameters,
     buy_and_hold_factory,
 )
+from quantos.strategy.research.holding_constraint import (
+    HoldingConstraintParameters,
+    holding_constraint_factory,
+)
+from quantos.strategy.research.holding_constraint_specification import (
+    HOLDING_CONSTRAINT_CODE,
+    HOLDING_CONSTRAINT_VERSION,
+)
 from quantos.strategy.research.signal_persistence import (
     PersistentTrendFilterParameters,
     persistent_trend_filter_factory,
@@ -40,6 +48,23 @@ def register_research_strategies(
     registry: StrategyRuntimeRegistry,
 ) -> StrategyRuntimeRegistry:
     """Register trusted code explicitly; callers decide when to freeze."""
+    registry.register(
+        StrategyRuntimeDefinition(
+            strategy_code=HOLDING_CONSTRAINT_CODE,
+            runtime_id=HOLDING_CONSTRAINT_CODE,
+            runtime_version=HOLDING_CONSTRAINT_VERSION,
+            parameter_schema_version=1,
+            parameter_model=HoldingConstraintParameters,
+            factory=holding_constraint_factory,
+            capabilities=StrategyRuntimeCapabilities(
+                supports_history=True,
+                supports_indicators=True,
+                emits_signals=True,
+                emits_order_intents=True,
+            ),
+            history_requirement=StrategyHistoryRequirement(minimum_history_bars=0),
+        )
+    )
     registry.register(
         StrategyRuntimeDefinition(
             strategy_code=BUY_AND_HOLD_CODE,

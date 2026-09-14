@@ -33,6 +33,7 @@ def test_research_registry_is_explicit_exact_and_freezable() -> None:
         ("fully_invested_buy_and_hold", RESEARCH_RUNTIME_VERSION),
         (PERSISTENT_TREND_FILTER_CODE, RESEARCH_RUNTIME_VERSION),
         ("simple_trend_filter_target_percent", RESEARCH_RUNTIME_VERSION),
+        ("simple_trend_filter_min_holding_target_percent", RESEARCH_RUNTIME_VERSION),
     }
     assert definitions[0].history_requirement.minimum_history_bars == 0
     registry.freeze()

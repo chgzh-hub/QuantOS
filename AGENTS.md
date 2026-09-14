@@ -773,3 +773,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Market datasets previously observed under another hypothesis must be labeled as cross-hypothesis observed rather than globally unseen.
 - Cross-hypothesis dataset reuse is allowed only for preregistered Development research with explicit contamination disclosure.
 - 2027 remains globally untouched and protected.
+
+## 52. Holding Constraint Development Protocol Safety
+
+- Holding Constraint must remain independent from Signal Persistence unless a future combination hypothesis is explicitly preregistered.
+- The only variable allowed in Holding Constraint Development is minimum_holding_bars.
+- Holding counters begin only after a filled entry and count formal post-entry evaluation bars.
+- Warmup and entry-execution bars do not count toward minimum holding.
+- Suppressed exits are discarded, not queued for later execution.
+- Holding Constraint Development candidates are frozen to the preregistered bounded set before real-market execution.
+- Cross-hypothesis observed datasets must not be described as globally unseen.
+- Future 2027 protection means no premature future-data request or observation; it does not imply that 2027 data presently exists.

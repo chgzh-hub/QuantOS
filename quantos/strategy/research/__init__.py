@@ -4,6 +4,16 @@ from quantos.strategy.research.benchmark import (
     BuyAndHoldBenchmark,
     BuyAndHoldParameters,
 )
+from quantos.strategy.research.holding_constraint import (
+    HoldingConstraintParameters,
+    HoldingConstraintTrendFilterResearch,
+)
+from quantos.strategy.research.holding_constraint_specification import (
+    HOLDING_CONSTRAINT_CODE,
+    HOLDING_CONSTRAINT_HYPOTHESIS,
+    HOLDING_CONSTRAINT_VERSION,
+    holding_constraint_specification,
+)
 from quantos.strategy.research.registry import (
     BUY_AND_HOLD_CODE,
     FULLY_INVESTED_BUY_AND_HOLD_CODE,
@@ -49,6 +59,9 @@ __all__ = [
     "BUY_AND_HOLD_HYPOTHESIS",
     "FULLY_INVESTED_BUY_AND_HOLD_CODE",
     "FULLY_INVESTED_BUY_AND_HOLD_HYPOTHESIS",
+    "HOLDING_CONSTRAINT_CODE",
+    "HOLDING_CONSTRAINT_HYPOTHESIS",
+    "HOLDING_CONSTRAINT_VERSION",
     "RESEARCH_RUNTIME_VERSION",
     "SIMPLE_TREND_FILTER_CODE",
     "SIMPLE_TREND_FILTER_HYPOTHESIS",
@@ -58,6 +71,8 @@ __all__ = [
     "BuyAndHoldParameters",
     "FullyInvestedBuyAndHoldBenchmark",
     "FullyInvestedBuyAndHoldParameters",
+    "HoldingConstraintParameters",
+    "HoldingConstraintTrendFilterResearch",
     "SimpleTrendFilterParameters",
     "SimpleTrendFilterResearch",
     "PersistentTrendFilterParameters",
@@ -69,6 +84,7 @@ __all__ = [
     "SimpleTrendFilterTargetPercentResearch",
     "buy_and_hold_specification",
     "fully_invested_buy_and_hold_specification",
+    "holding_constraint_specification",
     "register_research_strategies",
     "simple_trend_filter_specification",
     "simple_trend_filter_target_percent_specification",
