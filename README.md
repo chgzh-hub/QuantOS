@@ -484,6 +484,16 @@ Strategy runs、3 个 Benchmark runs，并完成同规模 deterministic replay�
 `NOT_FETCHED / NOT_OBSERVED`。详见
 [Holding Constraint Development Results](docs/holding-constraint-development-results.md)。
 
+M1-26 在任何 Holding Constraint Validation Strategy Bar 被消费前，冻结了
+Candidate 2、Candidate 0 固定 comparator、三证券矩阵、机制判定、异常规则和精确
+访问身份，并完成不可变 Protocol 与 `VALIDATION_PROTOCOL_SEALED_UNOPENED` Seal
+的落盘复读。Candidate 3 仍禁止作为救援候选；本阶段没有创建 execution
+authorization，没有执行 Validation Strategy、Comparator、Benchmark、Backtest 或
+Metrics。Holding Constraint Validation 仍为
+`NOT_EXECUTED_FOR_HOLDING_CONSTRAINT`，2027 仍为
+`NOT_FETCHED / NOT_OBSERVED`。详见
+[Holding Constraint Validation Protocol](docs/holding-constraint-validation-protocol.md)。
+
 ## 质量检查
 
 运行测试：
@@ -579,6 +589,7 @@ M1-22 Signal Persistence Evidence Synthesis & Strict-Holdout Readiness Review �
 M1-23 Hypothesis 1 Closure & Holding Constraint Research Readiness Freeze ✅
 M1-24 Holding Constraint Development Protocol Freeze ✅
 M1-25 Holding Constraint Development Execution ✅
+M1-26 Holding Constraint Validation Protocol Freeze ✅
 ```
 
 本项目不承诺或宣传任何投资收益。

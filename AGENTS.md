@@ -795,3 +795,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Candidate expansion after Development observation is prohibited.
 - Signal Persistence must not be introduced as a rescue mechanism.
 - Development replay must not create a second logical research observation.
+
+## 54. Holding Constraint Validation Protocol Safety
+
+- Holding Constraint Validation must be preregistered and sealed before any hypothesis-specific Validation strategy data is consumed.
+- Only the Development-selected minimum_holding_bars=2 candidate may enter Validation.
+- minimum_holding_bars=0 is a fixed comparator, not a reopened candidate.
+- Candidate 3 must not be used as a rescue candidate.
+- Raw SMA regime transitions must remain invariant between comparator and selected Holding Constraint runs.
+- Validation average holding duration decreasing relative to baseline is an implementation anomaly.
+- Economic performance cannot override the preregistered Holding Constraint Validation mechanism decision.
+- Holding Constraint Validation must not introduce Signal Persistence or any unregistered combination mechanism.
