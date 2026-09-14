@@ -475,6 +475,15 @@ runtime、唯一变量 `minimum_holding_bars`、候选集 `{0,2,3}`、off-by-one
 Benchmark 或 Metrics，2027 仍为 `NOT_FETCHED / NOT_OBSERVED`。详见
 [Holding Constraint Development Protocol](docs/holding-constraint-development-protocol.md)。
 
+M1-25 按冻结协议从唯一 Development Snapshot 离线完成 9 个 Holding Constraint
+Strategy runs、3 个 Benchmark runs，并完成同规模 deterministic replay。Candidate 2
+在 SPY、QQQ、IWM 均满足五项机制标准；Candidate 3 在 SPY、QQQ 满足，但 IWM
+执行成本高于 Candidate 0。两者都通过 2/3 门槛，因此严格按较小行为变化规则选择
+`minimum_holding_bars=2`。选择不由收益或 Sharpe 覆盖，StrategyVersion 仍为
+`TESTING`；Holding Constraint Validation 尚未执行，2027 仍为
+`NOT_FETCHED / NOT_OBSERVED`。详见
+[Holding Constraint Development Results](docs/holding-constraint-development-results.md)。
+
 ## 质量检查
 
 运行测试：
@@ -569,6 +578,7 @@ M1-21 Signal Persistence Validation Execution ✅
 M1-22 Signal Persistence Evidence Synthesis & Strict-Holdout Readiness Review ✅
 M1-23 Hypothesis 1 Closure & Holding Constraint Research Readiness Freeze ✅
 M1-24 Holding Constraint Development Protocol Freeze ✅
+M1-25 Holding Constraint Development Execution ✅
 ```
 
 本项目不承诺或宣传任何投资收益。

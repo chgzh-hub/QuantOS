@@ -784,3 +784,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Holding Constraint Development candidates are frozen to the preregistered bounded set before real-market execution.
 - Cross-hypothesis observed datasets must not be described as globally unseen.
 - Future 2027 protection means no premature future-data request or observation; it does not imply that 2027 data presently exists.
+
+## 53. Holding Constraint Development Execution Safety
+
+- Holding Constraint Development selection must use only the preregistered mechanism criteria against Candidate 0.
+- Raw SMA regime transitions must remain invariant across Holding Constraint candidates on the same data.
+- Average holding duration decreasing under a positive minimum holding constraint is an implementation anomaly.
+- Suppressed exit count is mechanism evidence, not a standalone success criterion.
+- Development return or Sharpe must never override Holding Constraint mechanism selection.
+- Candidate expansion after Development observation is prohibited.
+- Signal Persistence must not be introduced as a rescue mechanism.
+- Development replay must not create a second logical research observation.
