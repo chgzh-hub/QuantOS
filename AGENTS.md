@@ -839,3 +839,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Candidate parameters for a new hypothesis must be frozen before that hypothesis's real-market Development execution.
 - Ambiguous hypothesis semantics must result in NOT_READY rather than silent assumption.
 - Future 2027 protection means preserving future data, not attempting to access nonexistent future market observations.
+
+## 58. Exposure Control Semantic Resolution Safety
+
+- Exposure Control v1 changes only the fixed OFF-regime target exposure.
+- ON-regime target remains 100%.
+- Raw SMA5 regime semantics must remain unchanged.
+- Exposure Control v1 must not use volatility, drawdown, PnL, or other dynamic inputs.
+- Exposure Control must remain independent from Signal Persistence and Holding Constraint.
+- The initial OFF regime uses the same frozen OFF-state target mapping; the mechanism is not path-dependent.
+- M1-29 `NOT_READY` remains a historical fact and must be amended, never overwritten.
+- Nonzero exposure candidates must be preregistered before real-market Development execution.

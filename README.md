@@ -521,6 +521,16 @@ readiness 严格判定为 `NOT_READY`。未选择候选参数，未执行 Exposu
 访问 2027。详见 [Holding Constraint Research Closure](docs/holding-constraint-research-closure.md)
 与 [Exposure Control Research Readiness](docs/exposure-control-research-readiness.md)。
 
+M1-30 保留 M1-29 的 `NOT_READY` 作为不可变历史事实，并通过明确标记为
+architecture-approved supplement 的规范解决 Exposure Control 六项歧义。唯一变化维度
+为固定的 `off_state_target_percent`：SMA5 ON 仍映射 100%，OFF 映射该固定比例；
+不引入 Signal Persistence、Holding Constraint、波动率或其它动态输入。本阶段未选择
+任何非零 candidate，未执行真实研究，重新评估结果为
+`READY_FOR_DEVELOPMENT_PROTOCOL_FREEZE`，这只表示可以进入协议冻结设计，不表示
+Development 已执行。详见
+[Exposure Control Semantic Specification](docs/exposure-control-semantic-specification.md)
+与 [Exposure Control Readiness Amendment](docs/exposure-control-readiness-amendment.md)。
+
 ## 质量检查
 
 运行测试：
