@@ -817,3 +817,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Economic performance and Benchmark comparison cannot override the preregistered mechanism decision.
 - Signal Persistence or any combination mechanism must not be introduced during Holding Constraint Validation.
 - Replay must not create a second logical Validation observation.
+
+## 56. Holding Constraint Evidence Synthesis Safety
+
+- Holding Constraint Development and Validation evidence must be synthesized from frozen artifacts only.
+- Mechanism replication and economic attractiveness are separate judgments.
+- A replicated Holding Constraint mechanism does not automatically justify consuming a future strict holdout.
+- Candidate 2 must not be tuned further after both Development and Validation have been observed.
+- Holding Constraint and Signal Persistence must not be combined post hoc without a new preregistered hypothesis.
+- Cross-hypothesis observed datasets must remain explicitly labeled as observed.
+- Future 2027 protection means preserving a future potentially clean evaluation period, not attempting to obtain nonexistent future market data.
+- Future-holdout readiness does not imply Strategy Approval, PAPER or LIVE authorization.

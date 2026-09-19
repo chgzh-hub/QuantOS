@@ -503,6 +503,15 @@ holdout。经济证据仅作描述，Candidate 3 与 Signal Persistence 均未�
 Strategy Approval、PAPER/LIVE readiness，也未开始 2027。详见
 [Holding Constraint Validation Results](docs/holding-constraint-validation-results.md)。
 
+M1-28 仅综合冻结的 M1-25 Development 与 M1-27 Validation Artifact，没有运行
+Strategy、Benchmark、Replay、Backtest 或 Metrics。Holding Constraint Candidate 2
+在两个独立时期均为 3/3 mechanism supported，因此 replication 为 `REPLICATED`；
+但经济证据跨期、跨标的和指标混合，6/6 fully invested Benchmark 回报更高，且绝对
+交易成本负担仍然显著，所以 future strict-holdout readiness 为
+`DEFER_FUTURE_STRICT_HOLDOUT_PREREGISTRATION`。Candidate 2 现已冻结且不得继续
+调参；这不构成策略批准或 PAPER/LIVE 授权，也没有开始或访问 2027。详见
+[Holding Constraint Evidence Synthesis](docs/holding-constraint-evidence-synthesis.md)。
+
 ## 质量检查
 
 运行测试：
@@ -600,6 +609,7 @@ M1-24 Holding Constraint Development Protocol Freeze ✅
 M1-25 Holding Constraint Development Execution ✅
 M1-26 Holding Constraint Validation Protocol Freeze ✅
 M1-27 Holding Constraint Validation Execution ✅
+M1-28 Holding Constraint Evidence Synthesis & Future-Holdout Readiness Review ✅
 ```
 
 本项目不承诺或宣传任何投资收益。
