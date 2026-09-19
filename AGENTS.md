@@ -828,3 +828,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Cross-hypothesis observed datasets must remain explicitly labeled as observed.
 - Future 2027 protection means preserving a future potentially clean evaluation period, not attempting to obtain nonexistent future market data.
 - Future-holdout readiness does not imply Strategy Approval, PAPER or LIVE authorization.
+
+## 57. Holding Constraint Closure and Exposure Control Readiness Safety
+
+- A future-holdout DEFER decision freezes the evaluated Holding Constraint candidate under the same hypothesis.
+- A replicated mechanism with mixed economics may be formally closed without consuming a future strict holdout.
+- Hypothesis 3 must be loaded from the authoritative Research Hypothesis Ledger; missing mechanism details must not be invented.
+- Exposure Control must remain independent from Signal Persistence and Holding Constraint unless a separate combination hypothesis is preregistered.
+- Previously observed market datasets must be labeled as multi-hypothesis observed.
+- Candidate parameters for a new hypothesis must be frozen before that hypothesis's real-market Development execution.
+- Ambiguous hypothesis semantics must result in NOT_READY rather than silent assumption.
+- Future 2027 protection means preserving future data, not attempting to access nonexistent future market observations.

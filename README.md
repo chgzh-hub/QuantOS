@@ -512,6 +512,15 @@ Strategy、Benchmark、Replay、Backtest 或 Metrics。Holding Constraint Candid
 调参；这不构成策略批准或 PAPER/LIVE 授权，也没有开始或访问 2027。详见
 [Holding Constraint Evidence Synthesis](docs/holding-constraint-evidence-synthesis.md)。
 
+M1-29 已将 Hypothesis 2 `Holding Constraint` 正式封存为
+`MECHANISM_REPLICATED_FUTURE_HOLDOUT_DEFERRED`：Candidate 2 冻结，Candidate 3
+仍不允许执行，StrategyVersion 保持 `TESTING`，未来 strict holdout 仍为 DEFER。
+随后从 M1-16 正式 Ledger 加载第三顺位 `Exposure Control`；Ledger 尚未定义唯一
+控制变量、固定/动态 exposure、ON/OFF target 及 entry/exit/signal 语义，因此
+readiness 严格判定为 `NOT_READY`。未选择候选参数，未执行 Exposure Control，也未
+访问 2027。详见 [Holding Constraint Research Closure](docs/holding-constraint-research-closure.md)
+与 [Exposure Control Research Readiness](docs/exposure-control-research-readiness.md)。
+
 ## 质量检查
 
 运行测试：
@@ -610,6 +619,7 @@ M1-25 Holding Constraint Development Execution ✅
 M1-26 Holding Constraint Validation Protocol Freeze ✅
 M1-27 Holding Constraint Validation Execution ✅
 M1-28 Holding Constraint Evidence Synthesis & Future-Holdout Readiness Review ✅
+M1-29 Hypothesis 2 Closure & Exposure Control Research Readiness Freeze ✅
 ```
 
 本项目不承诺或宣传任何投资收益。
