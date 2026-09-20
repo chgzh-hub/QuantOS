@@ -1,4 +1,4 @@
-"""Explicit registration of the two reviewed M1-01 research runtimes."""
+"""Explicit registration of reviewed research-only runtimes."""
 
 from quantos.strategy.research.benchmark import (
     BuyAndHoldParameters,
@@ -38,6 +38,14 @@ from quantos.strategy.research.trend_filter import (
     SimpleTrendFilterParameters,
     simple_trend_filter_factory,
 )
+from quantos.strategy.research.turnover_control import (
+    TurnoverControlParameters,
+    turnover_control_factory,
+)
+from quantos.strategy.research.turnover_control_specification import (
+    TURNOVER_CONTROL_CODE,
+    TURNOVER_CONTROL_VERSION,
+)
 from quantos.strategy.runtime import (
     StrategyHistoryRequirement,
     StrategyRuntimeCapabilities,
@@ -56,6 +64,23 @@ def register_research_strategies(
     registry: StrategyRuntimeRegistry,
 ) -> StrategyRuntimeRegistry:
     """Register trusted code explicitly; callers decide when to freeze."""
+    registry.register(
+        StrategyRuntimeDefinition(
+            strategy_code=TURNOVER_CONTROL_CODE,
+            runtime_id=TURNOVER_CONTROL_CODE,
+            runtime_version=TURNOVER_CONTROL_VERSION,
+            parameter_schema_version=1,
+            parameter_model=TurnoverControlParameters,
+            factory=turnover_control_factory,
+            capabilities=StrategyRuntimeCapabilities(
+                supports_history=True,
+                supports_indicators=True,
+                emits_signals=True,
+                emits_order_intents=True,
+            ),
+            history_requirement=StrategyHistoryRequirement(minimum_history_bars=0),
+        )
+    )
     registry.register(
         StrategyRuntimeDefinition(
             strategy_code=EXPOSURE_CONTROL_CODE,

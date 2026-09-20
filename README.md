@@ -575,6 +575,16 @@ candidate、未创建 runtime、未执行真实研究，计算后的 readiness �
 与
 [Turnover Control Readiness Amendment](docs/turnover-control-readiness-amendment.md)。
 
+M1-35 已冻结 Turnover Control Development Protocol：独立 runtime
+`simple_trend_filter_turnover_hysteresis_target_percent@1.0.0` 只改变
+`turnover_hysteresis_band_bps`，formal candidates 严格为 `{0, 25, 50}` bps。
+Ledger 支持要求逐标的同时满足严格 turnover 降低与严格 execution-cost 降低，
+且至少 2/3 标的支持；如果 25 与 50 都通过，必须选择较小结构变化 25，收益、
+Sharpe、CAGR、回撤以及更低 turnover/cost 排名均不得覆盖该规则。当前仅为
+`TURNOVER_CONTROL_DEVELOPMENT_RESERVED`，真实 Turnover Control Development
+尚未执行。详见
+[Turnover Control Development Protocol](docs/turnover-control-development-protocol.md)。
+
 ## 质量检查
 
 运行测试：
@@ -679,6 +689,7 @@ M1-31 Exposure Control Development Protocol Freeze ✅
 M1-32 Exposure Control Preregistered Development Execution ✅
 M1-33 Hypothesis 3 Closure & Hypothesis 4 Research Readiness Freeze ✅
 M1-34 Turnover Control Semantic Resolution & Readiness Amendment ✅
+M1-35 Turnover Control Development Protocol Freeze ✅
 ```
 
 本项目不承诺或宣传任何投资收益。

@@ -902,3 +902,16 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Turnover Control must remain independent from Signal Persistence, Holding Constraint and Exposure Control.
 - M1-33 NOT_READY remains historical and must be amended, never overwritten.
 - Nonzero hysteresis candidates must be preregistered before real Development.
+
+## 63. Turnover Control Development Protocol Safety
+
+- Turnover Control Development changes only turnover_hysteresis_band_bps.
+- Formal candidates are exactly 0, 25 and 50 bps.
+- Zero-band runtime must reproduce the baseline raw regime sequence exactly.
+- Turnover Control may use previous regime state only; no counters, cooldown, cost state or portfolio state.
+- Ledger support requires both strict turnover reduction and strict execution-cost reduction.
+- Economic return, CAGR, Sharpe and drawdown must not become post-hoc claim criteria.
+- If both nonzero candidates pass, 25 bps must be selected.
+- Lower turnover or cost ranking must not override the smaller-change rule.
+- Candidate expansion after Development observation is prohibited.
+- Future 2027 remains protected.

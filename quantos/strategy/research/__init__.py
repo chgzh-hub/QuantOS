@@ -64,6 +64,17 @@ from quantos.strategy.research.trend_filter import (
     SimpleTrendFilterParameters,
     SimpleTrendFilterResearch,
 )
+from quantos.strategy.research.turnover_control import (
+    FORMAL_TURNOVER_CONTROL_CANDIDATES,
+    TurnoverControlParameters,
+    TurnoverControlTrendFilterResearch,
+)
+from quantos.strategy.research.turnover_control_specification import (
+    TURNOVER_CONTROL_CODE,
+    TURNOVER_CONTROL_HYPOTHESIS,
+    TURNOVER_CONTROL_VERSION,
+    turnover_control_specification,
+)
 
 __all__ = [
     "BUY_AND_HOLD_CODE",
@@ -88,6 +99,13 @@ __all__ = [
     "ExposureControlTrendFilterResearch",
     "FullyInvestedBuyAndHoldBenchmark",
     "FullyInvestedBuyAndHoldParameters",
+    "FORMAL_TURNOVER_CONTROL_CANDIDATES",
+    "TURNOVER_CONTROL_CODE",
+    "TURNOVER_CONTROL_HYPOTHESIS",
+    "TURNOVER_CONTROL_VERSION",
+    "TurnoverControlParameters",
+    "TurnoverControlTrendFilterResearch",
+    "turnover_control_specification",
     "HoldingConstraintParameters",
     "HoldingConstraintTrendFilterResearch",
     "SimpleTrendFilterParameters",
