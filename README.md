@@ -564,6 +564,17 @@ Validation 为 `NOT_AUTHORIZED_NO_DEVELOPMENT_CANDIDATE`。随后从 M1-16
 [Exposure Control Research Closure](docs/exposure-control-research-closure.md)
 与 [Turnover Control Research Readiness](docs/turnover-control-research-readiness.md)。
 
+M1-34 保留 M1-33 的 `NOT_READY` 为不可变历史，并通过
+`M1-34_ARCHITECTURE_APPROVED_SEMANTIC_SUPPLEMENT` 定义 Turnover Control v1：
+`turnover_hysteresis_band_bps` 是唯一变化维度，控制 SMA5 周围对称 hysteresis
+band 的 raw regime transition eligibility。0 bps 必须逐 bar 复现原始 SMA5
+regime；ON/OFF target 仍为 1/0，execution 保持不变。当前未选择任何非零
+candidate、未创建 runtime、未执行真实研究，计算后的 readiness 为
+`READY_FOR_DEVELOPMENT_PROTOCOL_FREEZE`。详见
+[Turnover Control Semantic Specification](docs/turnover-control-semantic-specification.md)
+与
+[Turnover Control Readiness Amendment](docs/turnover-control-readiness-amendment.md)。
+
 ## 质量检查
 
 运行测试：
@@ -667,6 +678,7 @@ M1-30 Exposure Control Semantic Resolution & Readiness Amendment ✅
 M1-31 Exposure Control Development Protocol Freeze ✅
 M1-32 Exposure Control Preregistered Development Execution ✅
 M1-33 Hypothesis 3 Closure & Hypothesis 4 Research Readiness Freeze ✅
+M1-34 Turnover Control Semantic Resolution & Readiness Amendment ✅
 ```
 
 本项目不承诺或宣传任何投资收益。

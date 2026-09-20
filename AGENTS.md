@@ -889,3 +889,16 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Previously observed Development data must now be labeled as observed by Hypotheses 1, 2 and 3.
 - Ambiguous new-hypothesis semantics must result in NOT_READY.
 - Future 2027 remains protected and must not be accessed.
+
+## 62. Turnover Control Semantic Resolution Safety
+
+- Turnover Control v1 is a symmetric SMA5 hysteresis mechanism.
+- The only control variable is turnover_hysteresis_band_bps.
+- Turnover Control changes raw regime transition eligibility, not position sizing or execution.
+- OFF→ON requires price strictly above the upper hysteresis threshold.
+- ON→OFF occurs at or below the lower hysteresis threshold.
+- A zero-width hysteresis band must exactly reproduce the original SMA5 baseline regime sequence.
+- Turnover Control may depend on previous regime state but must not use counters, cooldowns, holding age, cost estimates or portfolio state.
+- Turnover Control must remain independent from Signal Persistence, Holding Constraint and Exposure Control.
+- M1-33 NOT_READY remains historical and must be amended, never overwritten.
+- Nonzero hysteresis candidates must be preregistered before real Development.
