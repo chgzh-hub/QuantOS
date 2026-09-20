@@ -22,6 +22,7 @@ from quantos.core.enums import CorporateActionType, PositionSide, Side
 from quantos.core.models import Bar, Trade
 
 ZERO = Decimal("0")
+COST_BASIS_QUANTUM = Decimal("0.000000000000000001")
 
 
 @dataclass(slots=True)
@@ -30,6 +31,7 @@ class _PositionState:
     exchange: str
     quantity: Decimal
     average_price: Decimal
+    cost_basis: Decimal
 
 
 class CashLedger:
@@ -135,17 +137,17 @@ class PortfolioAccounting:
             if required_cash > self._cash.current_cash:
                 raise BacktestAccountingError("Simulated cash is insufficient.")
             old_quantity = ZERO if current is None else current.quantity
-            old_average = ZERO if current is None else current.average_price
+            old_cost_basis = ZERO if current is None else current.cost_basis
             new_quantity = old_quantity + quantity
-            new_average = (
-                old_quantity * old_average + notional + trade.commission
-            ) / new_quantity
+            new_cost_basis = old_cost_basis + notional + trade.commission
+            new_average = new_cost_basis / new_quantity
             self._cash.debit(required_cash)
             self._positions[key] = _PositionState(
                 symbol=trade.symbol,
                 exchange=exchange,
                 quantity=new_quantity,
                 average_price=new_average,
+                cost_basis=new_cost_basis,
             )
         else:
             if current is None or quantity > current.quantity:
@@ -153,7 +155,14 @@ class PortfolioAccounting:
                     "Simulated long position is insufficient for SELL."
                 )
             net_proceeds = notional - trade.commission
-            realized = net_proceeds - current.average_price * quantity
+            sold_cost_basis = (
+                current.cost_basis
+                if quantity == current.quantity
+                else (current.cost_basis * quantity / current.quantity).quantize(
+                    COST_BASIS_QUANTUM
+                )
+            )
+            realized = net_proceeds - sold_cost_basis
             remaining = current.quantity - quantity
             self._cash.credit(net_proceeds)
             self._realized_pnl += realized
@@ -172,6 +181,9 @@ class PortfolioAccounting:
                 del self._positions[key]
             else:
                 current.quantity = remaining
+                current.cost_basis -= sold_cost_basis
+                current.average_price = current.cost_basis / remaining
+        self._marks.setdefault(key, trade.price)
         self._timestamp = trade.timestamp
         self._validate_invariants()
         return realized_event
@@ -206,7 +218,7 @@ class PortfolioAccounting:
             split_factor = action.ratio_numerator / action.ratio_denominator
             if current is not None:
                 current.quantity *= split_factor
-                current.average_price /= split_factor
+                current.average_price = current.cost_basis / current.quantity
                 if key in self._marks:
                     self._marks[key] /= split_factor
         else:
@@ -254,7 +266,7 @@ class PortfolioAccounting:
         positions: list[BacktestPositionSnapshot] = []
         for key, state in sorted(self._positions.items()):
             mark = self._marks.get(key, state.average_price)
-            unrealized = (mark - state.average_price) * state.quantity
+            unrealized = mark * state.quantity - state.cost_basis
             positions.append(
                 BacktestPositionSnapshot(
                     symbol=state.symbol,

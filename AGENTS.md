@@ -863,3 +863,18 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Return ranking, Sharpe, or CAGR must not override the preregistered candidate selection rule.
 - Exposure Control must not inherit Signal Persistence or Holding Constraint.
 - Future 2027 remains protected and untouched.
+
+## 60. Exposure Control Development Execution Safety
+
+- Exposure Control Development execution must use exactly the preregistered `{0, 0.25, 0.50}` set.
+- Candidate selection is based on the frozen opportunity-cost and risk-preservation tradeoff, not return ranking.
+- Candidate risk preservation requires both volatility and max drawdown boundaries relative to the fully invested benchmark.
+- Raw SMA regime and ON/OFF bar sequences must be invariant across candidates.
+- Exposure-mapping monotonicity violations are implementation anomalies.
+- Turnover, cost, Sharpe, CAGR and dividends are descriptive and must not become post-hoc selection conditions.
+- If both nonzero candidates pass, 0.25 must be selected.
+- Candidate expansion after Development observation is prohibited.
+- Exposure Control Development replay must not create a second logical observation.
+- The authorized PortfolioAccounting precision fix is a pre-execution defect correction that preserves Accounting v1 semantics.
+- The M1-32 provenance correction must remain append-only and linked to the untouched original Evaluation hash.
+- A provenance correction must not repeat formal runs, rewrite persisted research rows or create another logical observation.

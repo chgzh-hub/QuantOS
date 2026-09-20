@@ -540,6 +540,20 @@ Return、Sharpe、CAGR 不得覆盖该规则。当前仅为
 `EXPOSURE_CONTROL_DEVELOPMENT_RESERVED`，真实 Exposure Control Development 尚未
 执行。详见 [Exposure Control Development Protocol](docs/exposure-control-development-protocol.md)。
 
+M1-32 已按冻结协议完成 Exposure Control Development：正式矩阵为 SPY、QQQ、IWM
+乘以 `{0, 0.25, 0.50}`，另有三个 fully invested Benchmark，并完成确定性 Replay。
+0.25 的跨标的 tradeoff 支持为 0/3，0.50 为 1/3，均未达到至少 2/3 的预注册
+门槛，因此选择结果为 `NONE`。Exposure Control Validation 仍为
+`NOT_EXECUTED_FOR_EXPOSURE_CONTROL`，不得因收益、Sharpe 或 CAGR 排名覆盖该结论；
+本结果不构成 Strategy Approval 或 PAPER/LIVE 授权。详见
+[Exposure Control Development Results](docs/exposure-control-development-results.md)。
+
+M1-32 执行前暴露的 Decimal 成本基础精度缺陷已按明确授权登记为前置缺陷修复；
+Accounting v1 语义、候选集合、选择规则与正式结果均未改变。原 Evaluation Artifact
+保持逐字节不变，并通过追加式 provenance amendment 绑定实际执行的
+`PortfolioAccounting` 源码哈希；该修正没有重复正式 Run、重写数据库研究记录或增加
+逻辑 Observation。
+
 ## 质量检查
 
 运行测试：
@@ -639,6 +653,9 @@ M1-26 Holding Constraint Validation Protocol Freeze ✅
 M1-27 Holding Constraint Validation Execution ✅
 M1-28 Holding Constraint Evidence Synthesis & Future-Holdout Readiness Review ✅
 M1-29 Hypothesis 2 Closure & Exposure Control Research Readiness Freeze ✅
+M1-30 Exposure Control Semantic Resolution & Readiness Amendment ✅
+M1-31 Exposure Control Development Protocol Freeze ✅
+M1-32 Exposure Control Preregistered Development Execution ✅
 ```
 
 本项目不承诺或宣传任何投资收益。

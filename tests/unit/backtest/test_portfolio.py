@@ -117,6 +117,39 @@ def test_partial_sell_preserves_average_cost_and_realizes_pnl() -> None:
     assert realized_event.realized_pnl == Decimal("40")
 
 
+def test_partial_sell_preserves_exact_cost_basis_with_repeating_allocation() -> None:
+    accounting = PortfolioAccounting(Decimal("10000"), "USD")
+    accounting.apply_trade(
+        trade(
+            Side.BUY,
+            Decimal("7"),
+            Decimal("100.05"),
+            commission=Decimal("0.30015"),
+        ),
+        exchange="TESTEX",
+    )
+    accounting.mark(bar(Decimal("100")))
+
+    realized_event = accounting.apply_trade(
+        trade(
+            Side.SELL,
+            Decimal("2"),
+            Decimal("101.95"),
+            commission=Decimal("0.10195"),
+        ),
+        exchange="TESTEX",
+    )
+    snapshot = accounting.mark(bar(Decimal("102")))
+
+    assert realized_event is not None
+    assert snapshot.equity - snapshot.initial_cash == (
+        snapshot.realized_pnl + snapshot.unrealized_pnl + snapshot.dividend_income
+    )
+    position = snapshot.get_position("TEST_A", "TESTEX")
+    assert position is not None
+    assert position.quantity == Decimal("5")
+
+
 def test_buy_does_not_create_realized_pnl_event() -> None:
     accounting = PortfolioAccounting(Decimal("1000"), "CNY")
 
