@@ -850,3 +850,16 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - The initial OFF regime uses the same frozen OFF-state target mapping; the mechanism is not path-dependent.
 - M1-29 `NOT_READY` remains a historical fact and must be amended, never overwritten.
 - Nonzero exposure candidates must be preregistered before real-market Development execution.
+
+## 59. Exposure Control Development Protocol Safety
+
+- Exposure Control Development changes only `off_state_target_percent`.
+- Formal candidates are frozen before real-market Development.
+- Raw SMA5 regime sequences must remain invariant across Exposure Control candidates.
+- Exposure Control mechanism integrity and risk/opportunity-cost tradeoff support are separate judgments.
+- Opportunity-cost support requires candidate total return not below the frozen baseline on that instrument.
+- Risk preservation requires both volatility and max drawdown no worse than the fully invested benchmark under the preregistered definitions.
+- If multiple candidates pass, the smaller OFF-state exposure change must be preferred.
+- Return ranking, Sharpe, or CAGR must not override the preregistered candidate selection rule.
+- Exposure Control must not inherit Signal Persistence or Holding Constraint.
+- Future 2027 remains protected and untouched.

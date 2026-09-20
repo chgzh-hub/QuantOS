@@ -531,6 +531,15 @@ Development 已执行。详见
 [Exposure Control Semantic Specification](docs/exposure-control-semantic-specification.md)
 与 [Exposure Control Readiness Amendment](docs/exposure-control-readiness-amendment.md)。
 
+M1-31 已冻结 Exposure Control Development Protocol：独立 runtime
+`simple_trend_filter_exposure_control_target_percent@1.0.0` 只改变固定的
+`off_state_target_percent`，formal candidates 为 `{0, 0.25, 0.50}`，并以
+机会成本不劣于 Candidate 0、波动率与最大回撤不劣于 fully invested Benchmark
+作为预注册 tradeoff 判断。若 0.25 与 0.50 都通过，必须选择较小变化 0.25；
+Return、Sharpe、CAGR 不得覆盖该规则。当前仅为
+`EXPOSURE_CONTROL_DEVELOPMENT_RESERVED`，真实 Exposure Control Development 尚未
+执行。详见 [Exposure Control Development Protocol](docs/exposure-control-development-protocol.md)。
+
 ## 质量检查
 
 运行测试：

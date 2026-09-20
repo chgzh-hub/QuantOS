@@ -4,6 +4,17 @@ from quantos.strategy.research.benchmark import (
     BuyAndHoldBenchmark,
     BuyAndHoldParameters,
 )
+from quantos.strategy.research.exposure_control import (
+    FORMAL_EXPOSURE_CONTROL_CANDIDATES,
+    ExposureControlParameters,
+    ExposureControlTrendFilterResearch,
+)
+from quantos.strategy.research.exposure_control_specification import (
+    EXPOSURE_CONTROL_CODE,
+    EXPOSURE_CONTROL_HYPOTHESIS,
+    EXPOSURE_CONTROL_VERSION,
+    exposure_control_specification,
+)
 from quantos.strategy.research.holding_constraint import (
     HoldingConstraintParameters,
     HoldingConstraintTrendFilterResearch,
@@ -57,6 +68,10 @@ from quantos.strategy.research.trend_filter import (
 __all__ = [
     "BUY_AND_HOLD_CODE",
     "BUY_AND_HOLD_HYPOTHESIS",
+    "EXPOSURE_CONTROL_CODE",
+    "EXPOSURE_CONTROL_HYPOTHESIS",
+    "EXPOSURE_CONTROL_VERSION",
+    "FORMAL_EXPOSURE_CONTROL_CANDIDATES",
     "FULLY_INVESTED_BUY_AND_HOLD_CODE",
     "FULLY_INVESTED_BUY_AND_HOLD_HYPOTHESIS",
     "HOLDING_CONSTRAINT_CODE",
@@ -69,6 +84,8 @@ __all__ = [
     "TARGET_PERCENT_TREND_FILTER_HYPOTHESIS",
     "BuyAndHoldBenchmark",
     "BuyAndHoldParameters",
+    "ExposureControlParameters",
+    "ExposureControlTrendFilterResearch",
     "FullyInvestedBuyAndHoldBenchmark",
     "FullyInvestedBuyAndHoldParameters",
     "HoldingConstraintParameters",
@@ -83,6 +100,7 @@ __all__ = [
     "SimpleTrendFilterTargetPercentParameters",
     "SimpleTrendFilterTargetPercentResearch",
     "buy_and_hold_specification",
+    "exposure_control_specification",
     "fully_invested_buy_and_hold_specification",
     "holding_constraint_specification",
     "register_research_strategies",
