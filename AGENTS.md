@@ -878,3 +878,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - The authorized PortfolioAccounting precision fix is a pre-execution defect correction that preserves Accounting v1 semantics.
 - The M1-32 provenance correction must remain append-only and linked to the untouched original Evaluation hash.
 - A provenance correction must not repeat formal runs, rewrite persisted research rows or create another logical observation.
+
+## 61. Exposure Control Closure and Turnover Control Readiness Safety
+
+- Exposure Control Development selected NONE; no Exposure Control candidate is authorized for Validation.
+- Failed Development tradeoff criteria must not be relaxed after observing results.
+- Exposure Control candidates must not be expanded or rescued post hoc.
+- A new hypothesis must be loaded from the authoritative Research Hypothesis Ledger before semantic design.
+- Hypothesis 4 must not be inferred from its name or from observed turnover/cost results.
+- Previously observed Development data must now be labeled as observed by Hypotheses 1, 2 and 3.
+- Ambiguous new-hypothesis semantics must result in NOT_READY.
+- Future 2027 remains protected and must not be accessed.

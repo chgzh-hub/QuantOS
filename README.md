@@ -554,6 +554,16 @@ Accounting v1 语义、候选集合、选择规则与正式结果均未改变。
 `PortfolioAccounting` 源码哈希；该修正没有重复正式 Run、重写数据库研究记录或增加
 逻辑 Observation。
 
+M1-33 已正式封存 Hypothesis 3 `Exposure Control`：M1-32 的
+Selected Candidate 保持 `NONE`，两个非零候选均被冻结，Exposure Control
+Validation 为 `NOT_AUTHORIZED_NO_DEVELOPMENT_CANDIDATE`。随后从 M1-16
+权威 Ledger 加载第四顺位 `Turnover Control`。Ledger 只定义了高层方向，未定义
+唯一控制变量、受控对象、entry/exit/target 语义或 signal/execution 层边界，
+因此 readiness 严格判定为 `NOT_READY`；未选择候选值、未执行真实研究、未访问
+2027。详见
+[Exposure Control Research Closure](docs/exposure-control-research-closure.md)
+与 [Turnover Control Research Readiness](docs/turnover-control-research-readiness.md)。
+
 ## 质量检查
 
 运行测试：
@@ -656,6 +666,7 @@ M1-29 Hypothesis 2 Closure & Exposure Control Research Readiness Freeze ✅
 M1-30 Exposure Control Semantic Resolution & Readiness Amendment ✅
 M1-31 Exposure Control Development Protocol Freeze ✅
 M1-32 Exposure Control Preregistered Development Execution ✅
+M1-33 Hypothesis 3 Closure & Hypothesis 4 Research Readiness Freeze ✅
 ```
 
 本项目不承诺或宣传任何投资收益。
