@@ -585,6 +585,16 @@ Sharpe、CAGR、回撤以及更低 turnover/cost 排名均不得覆盖该规则�
 尚未执行。详见
 [Turnover Control Development Protocol](docs/turnover-control-development-protocol.md)。
 
+M1-36 已按冻结协议完成 Turnover Control Development：正式矩阵为
+SPY、QQQ、IWM × `{0, 25, 50}` bps，另有三个 fully invested Benchmark，
+并完成确定性 Replay。25 与 50 均在 3/3 标的上同时严格降低 turnover 与
+execution cost；按预注册 smaller-change rule，Selected Candidate 为 `25` bps。
+收益、Sharpe、CAGR、回撤、Benchmark 表现及 50 的更大 turnover/cost 降幅均未
+覆盖该选择规则。Turnover Control Validation 仍为
+`NOT_EXECUTED_FOR_TURNOVER_CONTROL`，不构成 Strategy Approval 或 PAPER/LIVE
+授权。详见
+[Turnover Control Development Results](docs/turnover-control-development-results.md)。
+
 ## 质量检查
 
 运行测试：
@@ -690,6 +700,7 @@ M1-32 Exposure Control Preregistered Development Execution ✅
 M1-33 Hypothesis 3 Closure & Hypothesis 4 Research Readiness Freeze ✅
 M1-34 Turnover Control Semantic Resolution & Readiness Amendment ✅
 M1-35 Turnover Control Development Protocol Freeze ✅
+M1-36 Turnover Control Development Execution ✅
 ```
 
 本项目不承诺或宣传任何投资收益。

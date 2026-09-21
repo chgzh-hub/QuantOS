@@ -915,3 +915,18 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Lower turnover or cost ranking must not override the smaller-change rule.
 - Candidate expansion after Development observation is prohibited.
 - Future 2027 remains protected.
+
+## 64. Turnover Control Development Execution Safety
+
+- M1-36 executes only the frozen M1-35 Turnover Control Development Protocol.
+- Candidate 0 is the sole formal comparator for 25 and 50 bps.
+- Turnover and execution cost must both be strictly lower than Candidate 0.
+- Equality on either criterion is failure.
+- Benchmark performance cannot affect the H4 claim.
+- Economic performance cannot override claim or selection.
+- If both candidates pass, 25 bps must be selected.
+- A mechanism implementation anomaly must block normal selection rather than be recorded as NONE.
+- Replay must not create a second logical observation.
+- Development results must not be used to add new candidates.
+- Turnover Control Validation remains unauthorized until a separate protocol freeze.
+- Future 2027 must remain unobserved.
