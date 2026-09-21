@@ -595,6 +595,15 @@ execution cost；按预注册 smaller-change rule，Selected Candidate 为 `25` 
 授权。详见
 [Turnover Control Development Results](docs/turnover-control-development-results.md)。
 
+M1-37 已冻结 Turnover Control Validation Protocol：Validation candidate set
+严格为 `{0, 25}`，其中 0 是固定 comparator，Development-selected 25 bps 是唯一
+非零 candidate；Development 同样通过 3/3 的 Candidate 50 明确为
+`NOT_AUTHORIZED_FOR_VALIDATION`，不得用于 rescue。Validation Snapshot 绑定
+2018–2021 hypothesis-specific、multi-hypothesis-observed 数据。当前状态为
+`VALIDATION_PROTOCOL_SEALED_UNOPENED`，authorization 尚未签发，Validation
+Strategy/Benchmark runs 与 observation 均为 0。详见
+[Turnover Control Validation Protocol](docs/turnover-control-validation-protocol.md)。
+
 ## 质量检查
 
 运行测试：
@@ -701,6 +710,7 @@ M1-33 Hypothesis 3 Closure & Hypothesis 4 Research Readiness Freeze ✅
 M1-34 Turnover Control Semantic Resolution & Readiness Amendment ✅
 M1-35 Turnover Control Development Protocol Freeze ✅
 M1-36 Turnover Control Development Execution ✅
+M1-37 Turnover Control Validation Protocol Freeze ✅
 ```
 
 本项目不承诺或宣传任何投资收益。

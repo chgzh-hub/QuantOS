@@ -930,3 +930,18 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Development results must not be used to add new candidates.
 - Turnover Control Validation remains unauthorized until a separate protocol freeze.
 - Future 2027 must remain unobserved.
+
+## 65. Turnover Control Validation Protocol Safety
+
+- Turnover Control Validation may use only Candidate 25 and Candidate 0.
+- Candidate 50 is not authorized for Validation and cannot be used as a rescue candidate.
+- Validation is hypothesis-specific because the 2018–2021 dataset was already observed by earlier hypotheses.
+- Validation must not be described as globally unseen or strict holdout.
+- Candidate 25 must strictly lower both turnover and execution cost relative to Candidate 0.
+- Equality on either criterion is failure.
+- Benchmark and economic performance cannot affect the H4 Validation claim.
+- At least 2 of 3 instruments are required for MECHANISM_CONFIRMED.
+- Implementation anomalies block the Validation conclusion.
+- Authorization must be issued before first H4 Validation performance observation.
+- Replay does not consume another logical observation.
+- Future 2027 remains protected.
