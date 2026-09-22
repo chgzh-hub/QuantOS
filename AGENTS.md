@@ -978,3 +978,17 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Ambiguous H5 semantics must result in NOT_READY.
 - No H5 candidate may be selected before protocol freeze.
 - Future 2027 remains protected.
+
+
+## 69. Economic Carry Semantic Resolution Safety
+
+- Economic Carry v1 uses exit-only continuity grace.
+- Entry remains the baseline immediate entry.
+- Economic Carry must not depend on position age.
+- Runtime must be blind to dividends and all corporate-action dates and amounts.
+- Dividend entitlement is measured only after the strategy path is frozen.
+- H5 must never target ex-dates or optimize dividend income.
+- Baseline grace 0 must reproduce the original SMA5 strategy.
+- Positive grace candidates must be preregistered without dividend-event alignment.
+- M1-40 NOT_READY remains immutable history.
+- Future 2027 remains protected.
