@@ -711,6 +711,10 @@ M1-34 Turnover Control Semantic Resolution & Readiness Amendment ✅
 M1-35 Turnover Control Development Protocol Freeze ✅
 M1-36 Turnover Control Development Execution ✅
 M1-37 Turnover Control Validation Protocol Freeze ✅
+M1-38 Turnover Control Validation Execution ✅
 ```
+
+M1-38 的冻结结论为 `MECHANISM_CONFIRMED`（3/3 instruments）。这是特定假设下的
+研究机制证据，不是 Strategy Approval，也不授权 PAPER 或 LIVE。
 
 本项目不承诺或宣传任何投资收益。

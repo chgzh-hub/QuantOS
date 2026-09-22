@@ -945,3 +945,19 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Authorization must be issued before first H4 Validation performance observation.
 - Replay does not consume another logical observation.
 - Future 2027 remains protected.
+
+## 66. Turnover Control Validation Execution Safety
+
+- M1-38 may execute only the sealed M1-37 Turnover Control Validation Protocol.
+- Validation authorization must be issued before the first H4 Validation performance observation.
+- Authorization is single-use for the one formal Validation observation.
+- Any result-affecting code change after authorization invalidates the authorization and blocks execution.
+- Candidate 25 is the only nonzero Validation candidate.
+- Candidate 50 must remain completely unobserved for H4 Validation and cannot be used as rescue.
+- Candidate 25 must strictly lower both turnover and execution cost relative to Candidate 0.
+- Equality on either criterion is Validation failure.
+- At least 2 of 3 instruments are required for MECHANISM_CONFIRMED.
+- Economic performance and Benchmark results cannot affect the H4 Validation outcome.
+- Replay uses the existing observation and does not consume a second authorization.
+- The 2018–2021 result is hypothesis-specific Validation, not a global strict holdout.
+- Future 2027 remains protected.
