@@ -969,3 +969,12 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Candidate 25 is frozen after Development and Validation evidence synthesis.
 - Candidate 50 cannot be rescued or authorized post hoc under H4.
 - Future 2027 strict holdout remains deferred and protected.
+
+## 68. Turnover Control Closure and Economic Carry Readiness Safety
+
+- H4 is formally closed as replicated with future holdout deferred.
+- Candidate 25 is frozen and Candidate 50 cannot be rescued.
+- H5 identity and semantics must come from the authoritative Ledger.
+- Ambiguous H5 semantics must result in NOT_READY.
+- No H5 candidate may be selected before protocol freeze.
+- Future 2027 remains protected.

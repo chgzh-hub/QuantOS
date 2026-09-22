@@ -713,6 +713,7 @@ M1-36 Turnover Control Development Execution ✅
 M1-37 Turnover Control Validation Protocol Freeze ✅
 M1-38 Turnover Control Validation Execution ✅
 M1-39 Turnover Control Evidence Synthesis & Research Decision ✅
+M1-40 Turnover Control Closure & Hypothesis 5 Readiness ✅
 ```
 
 M1-38 的冻结结论为 `MECHANISM_CONFIRMED`（3/3 instruments）。这是特定假设下的
@@ -726,5 +727,14 @@ hypothesis-specific Validation 均获 3/3 支持，正式机制状态为
 Candidate 50 不得 rescue；未来 2027 strict holdout 继续保持未获取、未观察并延后
 预注册。详见
 [Turnover Control Evidence Synthesis](docs/turnover-control-evidence-synthesis.md)。
+
+M1-40 已正式关闭 Hypothesis 4，保持
+`MECHANISM_REPLICATED_FUTURE_HOLDOUT_DEFERRED`，并冻结 Candidate 25、禁止
+Candidate 50 rescue。权威 Ledger 第五项为 `Economic Carry`，但 Ledger 尚未定义
+可执行的 holding-continuity 变量、控制层与状态转换，因此 readiness fail-closed 为
+`NOT_READY`，未选择任何候选。下一步必须先完成 Hypothesis 5 Semantic Resolution
+& Readiness Amendment，不能直接冻结 Development Protocol。详见
+[Turnover Control Research Closure](docs/turnover-control-research-closure.md) 和
+[Economic Carry Research Readiness](docs/economic-carry-research-readiness.md)。
 
 本项目不承诺或宣传任何投资收益。
