@@ -4,6 +4,17 @@ from quantos.strategy.research.benchmark import (
     BuyAndHoldBenchmark,
     BuyAndHoldParameters,
 )
+from quantos.strategy.research.economic_carry import (
+    FORMAL_ECONOMIC_CARRY_CANDIDATES,
+    EconomicCarryParameters,
+    EconomicCarryTrendFilterResearch,
+)
+from quantos.strategy.research.economic_carry_specification import (
+    ECONOMIC_CARRY_CODE,
+    ECONOMIC_CARRY_HYPOTHESIS,
+    ECONOMIC_CARRY_VERSION,
+    economic_carry_specification,
+)
 from quantos.strategy.research.exposure_control import (
     FORMAL_EXPOSURE_CONTROL_CANDIDATES,
     ExposureControlParameters,
@@ -79,9 +90,15 @@ from quantos.strategy.research.turnover_control_specification import (
 __all__ = [
     "BUY_AND_HOLD_CODE",
     "BUY_AND_HOLD_HYPOTHESIS",
+    "ECONOMIC_CARRY_CODE",
+    "ECONOMIC_CARRY_HYPOTHESIS",
+    "ECONOMIC_CARRY_VERSION",
+    "EconomicCarryParameters",
+    "EconomicCarryTrendFilterResearch",
     "EXPOSURE_CONTROL_CODE",
     "EXPOSURE_CONTROL_HYPOTHESIS",
     "EXPOSURE_CONTROL_VERSION",
+    "FORMAL_ECONOMIC_CARRY_CANDIDATES",
     "FORMAL_EXPOSURE_CONTROL_CANDIDATES",
     "FULLY_INVESTED_BUY_AND_HOLD_CODE",
     "FULLY_INVESTED_BUY_AND_HOLD_HYPOTHESIS",
@@ -118,6 +135,7 @@ __all__ = [
     "SimpleTrendFilterTargetPercentParameters",
     "SimpleTrendFilterTargetPercentResearch",
     "buy_and_hold_specification",
+    "economic_carry_specification",
     "exposure_control_specification",
     "fully_invested_buy_and_hold_specification",
     "holding_constraint_specification",

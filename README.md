@@ -714,6 +714,8 @@ M1-37 Turnover Control Validation Protocol Freeze ✅
 M1-38 Turnover Control Validation Execution ✅
 M1-39 Turnover Control Evidence Synthesis & Research Decision ✅
 M1-40 Turnover Control Closure & Hypothesis 5 Readiness ✅
+M1-41 Economic Carry Semantic Resolution & Readiness Amendment ✅
+M1-42 Economic Carry Development Protocol Freeze ✅
 ```
 
 M1-38 的冻结结论为 `MECHANISM_CONFIRMED`（3/3 instruments）。这是特定假设下的
@@ -736,5 +738,17 @@ Candidate 50 rescue。权威 Ledger 第五项为 `Economic Carry`，但 Ledger �
 & Readiness Amendment，不能直接冻结 Development Protocol。详见
 [Turnover Control Research Closure](docs/turnover-control-research-closure.md) 和
 [Economic Carry Research Readiness](docs/economic-carry-research-readiness.md)。
+
+M1-41 已通过 architecture-approved supplement 将 Economic Carry 定义为只作用于
+exit 的 continuity grace，并保持 runtime 对 Corporate Action 完全盲。M1-40
+`NOT_READY` 保留为不可变历史；追加式 readiness 现为
+`READY_FOR_DEVELOPMENT_PROTOCOL_FREEZE`。
+
+M1-42 已冻结 Economic Carry Development Protocol：候选集严格为 `{0,1,2}`，
+未来矩阵为 SPY、QQQ、IWM 各三个 grace candidate，共九个独立 Strategy runs，
+且不新增正式 Benchmark run。正式 claim 只看 dividend entitlement event count 是否
+严格高于 grace0 baseline；income、return 与其它经济指标不得覆盖。当前只新增一个
+`TESTING` StrategyVersion，真实 Development、Validation 与 2027 访问均为零。详见
+[Economic Carry Development Protocol](docs/economic-carry-development-protocol.md)。
 
 本项目不承诺或宣传任何投资收益。

@@ -4,6 +4,14 @@ from quantos.strategy.research.benchmark import (
     BuyAndHoldParameters,
     buy_and_hold_factory,
 )
+from quantos.strategy.research.economic_carry import (
+    EconomicCarryParameters,
+    economic_carry_factory,
+)
+from quantos.strategy.research.economic_carry_specification import (
+    ECONOMIC_CARRY_CODE,
+    ECONOMIC_CARRY_VERSION,
+)
 from quantos.strategy.research.exposure_control import (
     ExposureControlParameters,
     exposure_control_factory,
@@ -64,6 +72,23 @@ def register_research_strategies(
     registry: StrategyRuntimeRegistry,
 ) -> StrategyRuntimeRegistry:
     """Register trusted code explicitly; callers decide when to freeze."""
+    registry.register(
+        StrategyRuntimeDefinition(
+            strategy_code=ECONOMIC_CARRY_CODE,
+            runtime_id=ECONOMIC_CARRY_CODE,
+            runtime_version=ECONOMIC_CARRY_VERSION,
+            parameter_schema_version=1,
+            parameter_model=EconomicCarryParameters,
+            factory=economic_carry_factory,
+            capabilities=StrategyRuntimeCapabilities(
+                supports_history=True,
+                supports_indicators=True,
+                emits_signals=True,
+                emits_order_intents=True,
+            ),
+            history_requirement=StrategyHistoryRequirement(minimum_history_bars=0),
+        )
+    )
     registry.register(
         StrategyRuntimeDefinition(
             strategy_code=TURNOVER_CONTROL_CODE,

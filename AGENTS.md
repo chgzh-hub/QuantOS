@@ -992,3 +992,15 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Positive grace candidates must be preregistered without dividend-event alignment.
 - M1-40 NOT_READY remains immutable history.
 - Future 2027 remains protected.
+
+
+## 70. Economic Carry Development Protocol Safety
+
+- H5 Development candidates are exactly grace 0, 1 and 2.
+- Candidate values must never be derived from dividend-event alignment.
+- Runtime remains blind to all Corporate Action facts.
+- H5 primary criterion is strict increase in dividend entitlement event count.
+- Dividend income and returns cannot override the mechanism criterion.
+- If grace 1 and grace 2 both pass, grace 1 must be selected.
+- H5 Development does not require new benchmark runs.
+- Future 2027 remains protected.
