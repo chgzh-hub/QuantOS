@@ -961,3 +961,11 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Replay uses the existing observation and does not consume a second authorization.
 - The 2018–2021 result is hypothesis-specific Validation, not a global strict holdout.
 - Future 2027 remains protected.
+
+## 67. Turnover Control Evidence Synthesis Safety
+
+- H4 mechanism is replicated across Development and hypothesis-specific Validation.
+- Mechanism confirmation must not be interpreted as Benchmark superiority or Strategy Approval.
+- Candidate 25 is frozen after Development and Validation evidence synthesis.
+- Candidate 50 cannot be rescued or authorized post hoc under H4.
+- Future 2027 strict holdout remains deferred and protected.

@@ -712,9 +712,19 @@ M1-35 Turnover Control Development Protocol Freeze ✅
 M1-36 Turnover Control Development Execution ✅
 M1-37 Turnover Control Validation Protocol Freeze ✅
 M1-38 Turnover Control Validation Execution ✅
+M1-39 Turnover Control Evidence Synthesis & Research Decision ✅
 ```
 
 M1-38 的冻结结论为 `MECHANISM_CONFIRMED`（3/3 instruments）。这是特定假设下的
 研究机制证据，不是 Strategy Approval，也不授权 PAPER 或 LIVE。
+
+M1-39 已完成 Turnover Control 证据综合。Candidate 25 bps 在 Development 与
+hypothesis-specific Validation 均获 3/3 支持，正式机制状态为
+`MECHANISM_REPLICATED`。六组 Candidate 25 总回报均高于同组 Candidate 0，
+但六组 fully invested Benchmark 总回报也均更高，因此经济状态为
+`ECONOMICALLY_POSITIVE_VS_BASELINE_BUT_BENCHMARK_LAGGING`。Candidate 25 已冻结，
+Candidate 50 不得 rescue；未来 2027 strict holdout 继续保持未获取、未观察并延后
+预注册。详见
+[Turnover Control Evidence Synthesis](docs/turnover-control-evidence-synthesis.md)。
 
 本项目不承诺或宣传任何投资收益。
