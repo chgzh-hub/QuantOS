@@ -1004,3 +1004,17 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - If grace 1 and grace 2 both pass, grace 1 must be selected.
 - H5 Development does not require new benchmark runs.
 - Future 2027 remains protected.
+
+## 71. Economic Carry Development Execution Safety
+
+- M1-43 executes only the frozen M1-42 Economic Carry Development Protocol.
+- Formal Development candidates are exactly grace 0, 1 and 2.
+- Corporate Action facts may enter accounting only after the Strategy position path is frozen.
+- A strict increase in dividend entitlement event count over Candidate 0 is the sole primary claim criterion.
+- Equality with Candidate 0 is ordinary non-support; a count below Candidate 0 is an implementation or accounting anomaly.
+- Formal Benchmark runs are not required and cannot affect the H5 claim.
+- If grace 1 and grace 2 both pass, grace 1 must be selected.
+- Post-result candidate expansion is prohibited.
+- Replay verifies the existing observation and must not create a second logical observation.
+- H5 Validation remains unauthorized until a separate immutable protocol is frozen.
+- Future 2027 remains protected and unobserved.

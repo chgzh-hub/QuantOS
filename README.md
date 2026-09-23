@@ -716,6 +716,7 @@ M1-39 Turnover Control Evidence Synthesis & Research Decision ✅
 M1-40 Turnover Control Closure & Hypothesis 5 Readiness ✅
 M1-41 Economic Carry Semantic Resolution & Readiness Amendment ✅
 M1-42 Economic Carry Development Protocol Freeze ✅
+M1-43 Economic Carry Development Execution ✅
 ```
 
 M1-38 的冻结结论为 `MECHANISM_CONFIRMED`（3/3 instruments）。这是特定假设下的
@@ -750,5 +751,11 @@ M1-42 已冻结 Economic Carry Development Protocol：候选集严格为 `{0,1,2
 严格高于 grace0 baseline；income、return 与其它经济指标不得覆盖。当前只新增一个
 `TESTING` StrategyVersion，真实 Development、Validation 与 2027 访问均为零。详见
 [Economic Carry Development Protocol](docs/economic-carry-development-protocol.md)。
+
+M1-43 已按冻结协议完成一次正式 Development observation 与一次确定性 Replay。
+Grace 1 和 Grace 2 均在 SPY、QQQ、IWM 获得 3/3 mechanism support；依据预注册的
+smaller-change rule 选择 Grace 1。未发现实现或会计异常，Replay 完整通过；未访问
+Validation 或 2027，也未新增 Benchmark。详见
+[Economic Carry Development Results](docs/economic-carry-development-results.md)。
 
 本项目不承诺或宣传任何投资收益。
