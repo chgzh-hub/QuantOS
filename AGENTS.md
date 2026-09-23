@@ -1018,3 +1018,17 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Replay verifies the existing observation and must not create a second logical observation.
 - H5 Validation remains unauthorized until a separate immutable protocol is frozen.
 - Future 2027 remains protected and unobserved.
+
+## 72. Economic Carry Validation Protocol Safety
+
+- Economic Carry Validation may use only grace 0 and grace 1.
+- Grace 2 is not authorized for Validation and cannot be used as rescue.
+- Validation is hypothesis-specific, not a strict or globally unseen holdout.
+- Runtime must remain blind to all Corporate Action facts.
+- Entitlement event count must strictly increase for Validation support.
+- Equality is ordinary Validation non-support.
+- Entitlement below the comparator is an accounting or mechanism anomaly.
+- H5 Validation requires no new Benchmark runs.
+- One-time authorization must precede the first Validation performance observation.
+- Replay verifies the original observation and creates no second observation.
+- Future 2027 remains protected and unobserved.
