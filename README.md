@@ -718,6 +718,8 @@ M1-41 Economic Carry Semantic Resolution & Readiness Amendment ✅
 M1-42 Economic Carry Development Protocol Freeze ✅
 M1-43 Economic Carry Development Execution ✅
 M1-44 Economic Carry Validation Protocol Freeze ✅
+M1-45 Economic Carry Validation Execution ⛔ FAIL-CLOSED
+M1-45R Economic Carry Validation Failure Recovery ✅
 ```
 
 M1-38 的冻结结论为 `MECHANISM_CONFIRMED`（3/3 instruments）。这是特定假设下的
@@ -765,5 +767,15 @@ rescue。唯一 primary criterion 仍为 entitlement event count 严格增加，
 6 个 Strategy runs、0 个 Benchmark runs。Protocol 已 seal 但未签发 authorization，
 本阶段未访问 Validation performance、未执行 accounting，也未触碰 2027。详见
 [Economic Carry Validation Protocol](docs/economic-carry-validation-protocol.md)。
+
+M1-45 在一次性 Authorization 签发并消费后，由于 Validation 执行审计错误地引用
+Development accounting sequence，在 Evaluation 形成前 fail-closed。静态程序流审计
+证明真实 Validation 数据已经产生 strategy path、Corporate Action accounting、
+entitlement 与 performance objects，因此分类为
+`RESULT_BEARING_VALIDATION_EXPOSURE_OCCURRED`。没有结果值输出或持久化，也没有形成
+研究结论，但 2018–2021 已追加 `H5_FAILED_ATTEMPT_EXPOSED`，不得作为 clean H5
+Validation 重试。M1-45R 保持科学 Protocol 不变，没有创建 Recovery Amendment 或
+replacement Authorization。详见
+[Economic Carry Validation Failure Recovery](docs/economic-carry-validation-failure-recovery.md)。
 
 本项目不承诺或宣传任何投资收益。

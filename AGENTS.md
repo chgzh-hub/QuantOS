@@ -1032,3 +1032,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - One-time authorization must precede the first Validation performance observation.
 - Replay verifies the original observation and creates no second observation.
 - Future 2027 remains protected and unobserved.
+
+## 73. Failed Validation Recovery Safety
+
+- Missing Evaluation does not prove missing observation.
+- Consumed Authorization can never be reused.
+- Failed formal attempts require explicit exposure audit.
+- Result-bearing transient computation counts as exposure.
+- Uncertain exposure is fail-closed.
+- Replacement authorization is allowed only after proven no-result exposure.
+- Scientific protocol cannot be altered during recovery.
+- Future 2027 cannot be used to rescue an engineering failure.
