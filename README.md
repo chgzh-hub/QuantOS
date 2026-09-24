@@ -721,6 +721,7 @@ M1-44 Economic Carry Validation Protocol Freeze ✅
 M1-45 Economic Carry Validation Execution ⛔ FAIL-CLOSED
 M1-45R Economic Carry Validation Failure Recovery ✅
 M1-46 Economic Carry Failed-Validation Evidence Synthesis & Closure ✅
+M1-47 Research Program Synthesis & M1 Closure ✅
 ```
 
 M1-38 的冻结结论为 `MECHANISM_CONFIRMED`（3/3 instruments）。这是特定假设下的
@@ -786,5 +787,13 @@ Validation research conclusion 为 `NONE`。H5 总体状态冻结为
 Grace 2 不得 rescue，2027 继续保持未获取、未观察。详见
 [Economic Carry Failed-Validation Synthesis](docs/economic-carry-failed-validation-synthesis.md)
 和 [Economic Carry Research Closure](docs/economic-carry-research-closure.md)。
+
+M1-47 已从不可变 Artifact 综合 H1–H5，并将 M1 Research Program 冻结为
+`M1_RESEARCH_PROGRAM_COMPLETE`。H1、H2、H4 仅获得未来 Strategy Assembly
+consideration 资格；这不代表组合已经验证，也不构成 Strategy Approval。H3 保持
+ineligible，H5 保持 research-only / Validation invalidated。2027 继续 untouched。
+M1 Engineering Final Closure 尚有一步。详见
+[M1 Research Program Synthesis](docs/m1-research-program-synthesis.md) 和
+[M1 Research Program Closure](docs/m1-research-program-closure.md)。
 
 本项目不承诺或宣传任何投资收益。

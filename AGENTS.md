@@ -1052,3 +1052,12 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Development support without valid Validation is not mechanism replication.
 - Future strict holdout cannot be consumed to repair an engineering failure.
 - Closed H5 may only be revisited through a new preregistered research cycle.
+
+## 75. M1 Research Program Closure Safety
+
+- Independent mechanism validation does not validate their combination.
+- Only replicated mechanisms are eligible by default for M2 assembly consideration.
+- Development-only or invalidated evidence cannot be silently promoted.
+- Future unseen data is a scarce research resource.
+- 2027 remains untouched until a future preregistered strategy-level decision.
+- M1 research completion is not Strategy Approval or production readiness.
