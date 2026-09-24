@@ -1061,3 +1061,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Future unseen data is a scarce research resource.
 - 2027 remains untouched until a future preregistered strategy-level decision.
 - M1 research completion is not Strategy Approval or production readiness.
+
+## 76. M1 Completion and M2 Handoff Safety
+
+- M1 research artifacts are frozen after M1 completion.
+- M2 may consider only H1, H2, and H4 by default.
+- H3 is excluded and H5 remains research-only.
+- Independent mechanism validation does not validate assembled combinations.
+- M2 must preregister combination semantics before evaluation.
+- Broad combination grid search is prohibited.
+- 2027 remains a protected, scarce future strategy-level holdout candidate.
+- The 15% annualized-return target remains aspirational only.

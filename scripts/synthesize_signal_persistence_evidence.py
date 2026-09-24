@@ -88,6 +88,7 @@ M1_21_ROOT = RESEARCH_ROOT / "m1-21"
 M1_22_ROOT = RESEARCH_ROOT / "m1-22"
 BASE_COMMIT = "2e2b1ebfe654be7f211615dce8f3383864dba272"
 INSTRUMENTS: tuple[Instrument, Instrument, Instrument] = ("SPY", "QQQ", "IWM")
+PERIODS: tuple[Period, Period] = ("DEVELOPMENT", "VALIDATION")
 PRODUCTION_MODELS = (
     SignalORM,
     OrderIntentORM,
@@ -272,7 +273,7 @@ def _build_synthesis(
     layers = []
     costs = []
     secondary = []
-    for period in cast(tuple[Period, Period], ("DEVELOPMENT", "VALIDATION")):
+    for period in PERIODS:
         for instrument in INSTRUMENTS:
             if period == "DEVELOPMENT":
                 candidate = development_runs[(instrument, 2)]

@@ -468,7 +468,7 @@ async def execute_offline() -> dict[str, object]:
             or formal_benchmark_facts != replay_benchmark_facts
         ):
             raise RuntimeError("M1-19 deterministic replay differs.")
-        by_key = {
+        by_key: dict[tuple[str, int], StrategyRunFacts] = {
             (item.instrument, item.candidate): item
             for item in formal_strategy_facts
         }
@@ -482,12 +482,9 @@ async def execute_offline() -> dict[str, object]:
                 for symbol, _ in INSTRUMENTS
             ),
         )
-        decisions = cast(
-            tuple[CandidateSelection, CandidateSelection],
-            (
-                summarize_candidate(2, comparisons),
-                summarize_candidate(3, comparisons),
-            ),
+        decisions: tuple[CandidateSelection, CandidateSelection] = (
+            summarize_candidate(2, comparisons),
+            summarize_candidate(3, comparisons),
         )
         selected = select_candidate(decisions)
         reason = (

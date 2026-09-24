@@ -796,4 +796,17 @@ M1 Engineering Final Closure 尚有一步。详见
 [M1 Research Program Synthesis](docs/m1-research-program-synthesis.md) 和
 [M1 Research Program Closure](docs/m1-research-program-closure.md)。
 
+M1-48 已完成非行为型工程清债，并将研究、工程与整体状态分别冻结为
+`M1_RESEARCH_PROGRAM_COMPLETE`、`M1_ENGINEERING_COMPLETE` 与 `M1_COMPLETE`。
+M2 交接状态为 `READY_FOR_M2_STRATEGY_ASSEMBLY`：默认仅可考虑 H1、H2、H4；
+H3 排除，H5 保持 research-only。独立机制验证不代表组合验证，2027 仍受保护，
+15% 年化收益目标仅为 aspirational。详见
+[M1 Final Engineering Closure](docs/m1-final-engineering-closure.md) 和
+[M1 to M2 Handoff](docs/m1-to-m2-handoff.md)。
+
+下一阶段：`M2 Strategy Assembly`
+
+预留的下一里程碑：
+`M2-01 Strategy Assembly Architecture & Interaction Semantics`（尚未执行）。
+
 本项目不承诺或宣传任何投资收益。

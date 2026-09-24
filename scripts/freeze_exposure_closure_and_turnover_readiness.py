@@ -6,6 +6,7 @@ import hashlib
 import json
 from decimal import Decimal
 from pathlib import Path
+from typing import Literal
 
 from quantos.research.exposure_control_development_artifacts import (
     ExposureControlDevelopmentProtocolStore,
@@ -52,6 +53,7 @@ from quantos.research.hypothesis3_closure_hypothesis4_readiness_models import (
     Hypothesis4SemanticQuestion,
     M133SideEffects,
     OpportunityCostSummary,
+    QuestionName,
     RiskPreservationSummary,
     finalize_closure,
     finalize_readiness,
@@ -205,7 +207,7 @@ def _contamination() -> tuple[Hypothesis4ContaminationStatus, ...]:
 
 
 def _semantic_questions() -> tuple[Hypothesis4SemanticQuestion, ...]:
-    rows = (
+    rows: tuple[tuple[QuestionName, bool, str], ...] = (
         (
             "UNIQUE_CONTROL_VARIABLE",
             False,
@@ -338,7 +340,9 @@ def main() -> None:
         (item.candidate, item.instrument): item
         for item in evaluation.tradeoff_decisions
     }
-    expected_risk = {
+    expected_risk: dict[
+        tuple[Decimal, Literal["SPY", "QQQ", "IWM"]], bool
+    ] = {
         (Decimal("0.25"), "SPY"): False,
         (Decimal("0.25"), "QQQ"): False,
         (Decimal("0.25"), "IWM"): False,

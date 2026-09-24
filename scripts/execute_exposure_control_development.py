@@ -697,10 +697,10 @@ async def execute_offline() -> dict[str, object]:
             raise RuntimeError("M1-32 deterministic replay differs.")
 
         baseline_verified = _verify_baseline_identity(formal_strategy_facts)
-        by_key = {
+        by_key: dict[tuple[str, Decimal], StrategyRunFacts] = {
             (item.instrument, item.candidate): item for item in formal_strategy_facts
         }
-        benchmark_by_instrument = {
+        benchmark_by_instrument: dict[str, BenchmarkRunFacts] = {
             item.instrument: item for item in formal_benchmark_facts
         }
         raw_identity = _raw_identity(by_key)

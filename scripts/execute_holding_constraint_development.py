@@ -657,7 +657,7 @@ async def execute_offline() -> dict[str, object]:
             raise RuntimeError("M1-25 deterministic replay differs.")
 
         baseline_verified = _verify_baseline_identity(formal_strategy_facts)
-        by_key = {
+        by_key: dict[tuple[str, int], StrategyRunFacts] = {
             (item.instrument, item.candidate): item for item in formal_strategy_facts
         }
         raw_identity = cast(
@@ -695,12 +695,9 @@ async def execute_offline() -> dict[str, object]:
         )
         if any(item.average_holding_duration_anomaly for item in comparisons):
             raise RuntimeError("MECHANISM_IMPLEMENTATION_ANOMALY")
-        decisions = cast(
-            tuple[CandidateSelection, CandidateSelection],
-            (
-                summarize_candidate(2, comparisons),
-                summarize_candidate(3, comparisons),
-            ),
+        decisions: tuple[CandidateSelection, CandidateSelection] = (
+            summarize_candidate(2, comparisons),
+            summarize_candidate(3, comparisons),
         )
         selected = select_candidate(decisions)
         reason = (
