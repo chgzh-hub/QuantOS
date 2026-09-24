@@ -720,6 +720,7 @@ M1-43 Economic Carry Development Execution ✅
 M1-44 Economic Carry Validation Protocol Freeze ✅
 M1-45 Economic Carry Validation Execution ⛔ FAIL-CLOSED
 M1-45R Economic Carry Validation Failure Recovery ✅
+M1-46 Economic Carry Failed-Validation Evidence Synthesis & Closure ✅
 ```
 
 M1-38 的冻结结论为 `MECHANISM_CONFIRMED`（3/3 instruments）。这是特定假设下的
@@ -777,5 +778,13 @@ entitlement 与 performance objects，因此分类为
 Validation 重试。M1-45R 保持科学 Protocol 不变，没有创建 Recovery Amendment 或
 replacement Authorization。详见
 [Economic Carry Validation Failure Recovery](docs/economic-carry-validation-failure-recovery.md)。
+
+M1-46 已正式关闭当前 H5 研究周期。M1-43 的 Grace 1 Development evidence 保持
+3/3 支持，但 M1-45 Validation 在 result-bearing exposure 后因工程错误失效，正式
+Validation research conclusion 为 `NONE`。H5 总体状态冻结为
+`DEVELOPMENT_SUPPORTED_VALIDATION_INVALIDATED`，2018–2021 不得 clean retry，
+Grace 2 不得 rescue，2027 继续保持未获取、未观察。详见
+[Economic Carry Failed-Validation Synthesis](docs/economic-carry-failed-validation-synthesis.md)
+和 [Economic Carry Research Closure](docs/economic-carry-research-closure.md)。
 
 本项目不承诺或宣传任何投资收益。

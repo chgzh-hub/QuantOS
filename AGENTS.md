@@ -1043,3 +1043,12 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Replacement authorization is allowed only after proven no-result exposure.
 - Scientific protocol cannot be altered during recovery.
 - Future 2027 cannot be used to rescue an engineering failure.
+
+## 74. Failed Validation Synthesis and Closure Safety
+
+- A failed result-bearing Validation attempt cannot be converted into a clean retry.
+- Missing persistent Evaluation does not restore dataset innocence.
+- Failed Validation results must not be reconstructed or recovered.
+- Development support without valid Validation is not mechanism replication.
+- Future strict holdout cannot be consumed to repair an engineering failure.
+- Closed H5 may only be revisited through a new preregistered research cycle.
