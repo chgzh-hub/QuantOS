@@ -804,9 +804,17 @@ H3 排除，H5 保持 research-only。独立机制验证不代表组合验证，
 [M1 Final Engineering Closure](docs/m1-final-engineering-closure.md) 和
 [M1 to M2 Handoff](docs/m1-to-m2-handoff.md)。
 
-下一阶段：`M2 Strategy Assembly`
+M2 已开始：`M2 STARTED`。
 
-预留的下一里程碑：
-`M2-01 Strategy Assembly Architecture & Interaction Semantics`（尚未执行）。
+M2-01 通过纯静态语义与 synthetic tests 选择并冻结
+`H4_THEN_H1_THEN_H2`。H4 负责价格距离滞回，H1 确认 H4 regime request，H2
+只控制已确认退出的持有资格；被 H2 阻挡的退出请求必须可锁存且可由重新确认的 ON
+取消。当前 `NO ASSEMBLED STRATEGY EVALUATED`，没有 Backtest、Replay、Provider、
+Snapshot 或性能访问。详见
+[Strategy Assembly Architecture](docs/m2-strategy-assembly-architecture.md) 和
+[Strategy Interaction Semantics](docs/m2-strategy-interaction-semantics.md)。
+
+下一里程碑：
+`M2-02 Strategy Assembly Experiment Design & Preregistration`（尚未执行）。
 
 本项目不承诺或宣传任何投资收益。

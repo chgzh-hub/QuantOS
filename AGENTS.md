@@ -1072,3 +1072,15 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Broad combination grid search is prohibited.
 - 2027 remains a protected, scarce future strategy-level holdout candidate.
 - The 15% annualized-return target remains aspirational only.
+
+
+## 77. M2 Strategy Assembly Architecture Safety
+
+- M2 may use only H1, H2, and H4 by default.
+- Architecture must be chosen without performance data.
+- H4, H1, and H2 have distinct state ownership.
+- H2 affects exits only.
+- Confirmed exit requests blocked by H2 must be latched and cancellable.
+- Mechanism combinations require explicit preregistration.
+- Broad combination or parameter grid search is prohibited.
+- 2027 remains untouched.
