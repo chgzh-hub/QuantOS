@@ -9,6 +9,8 @@ import yaml
 from pydantic import ValidationError
 
 from quantos.strategy.research import (
+    ASSEMBLY_RUNTIME_CODE,
+    ASSEMBLY_RUNTIME_VERSION,
     BUY_AND_HOLD_CODE,
     ECONOMIC_CARRY_CODE,
     ECONOMIC_CARRY_VERSION,
@@ -32,6 +34,7 @@ def test_research_registry_is_explicit_exact_and_freezable() -> None:
     definitions = registry.list_registered()
 
     assert {(item.runtime_id, item.runtime_version) for item in definitions} == {
+        (ASSEMBLY_RUNTIME_CODE, ASSEMBLY_RUNTIME_VERSION),
         (BUY_AND_HOLD_CODE, RESEARCH_RUNTIME_VERSION),
         (ECONOMIC_CARRY_CODE, ECONOMIC_CARRY_VERSION),
         (EXPOSURE_CONTROL_CODE, RESEARCH_RUNTIME_VERSION),

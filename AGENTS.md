@@ -1105,3 +1105,13 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Near-duplicate H1/H4 requires exact 3/3 path equality.
 - Any C4 redundancy warning blocks automatic C4 selection.
 - 2027 remains untouched.
+
+
+## 80. Failed Assembly Development Recovery Safety
+
+- Failed Assembly Development attempts require explicit exposure audit.
+- Transient state-path computation counts as research exposure.
+- Missing Backtest rows do not prove absence of observation.
+- Clean retry requires explicit recovery eligibility.
+- Hidden failed-run results must never be reconstructed.
+- Future 2027 cannot be used to repair Development engineering failures.

@@ -830,7 +830,8 @@ M2-04 通过 append-only Amendment 将四个 warning 的公式、边界、阈值
 保持不变；未来执行必须同时绑定 Original Protocol、Amendment 与 Effective Protocol。
 详见 [Strategy Assembly Redundancy Amendment](docs/m2-strategy-assembly-redundancy-amendment.md)。
 
-下一里程碑：
-`M2-05 Strategy Assembly Development Execution`（尚未执行或授权）。
+M2-05 Strategy Assembly Development Execution 在真实 Development 状态路径完成后发生 `TypeError`，以 `FAIL-CLOSED` 停止。现有证据不能证明 execution、result、metrics 与 economic values 是否形成，因此 M2-05R 保守分类为 `ASSEMBLY_DEVELOPMENT_EXPOSURE_UNCERTAIN`；不存在 Assembly candidate result、Evaluation 或 Replay，不允许在相同 Development dataset 上 clean retry。既有 StrategyVersion 保持 `TESTING` 并登记为 failed-attempt provenance。详见 [Strategy Assembly Development Failure Recovery](docs/m2-strategy-assembly-development-failure-recovery.md)。
+
+下一步必须先进行失败暴露综合或新的预注册研究设计；不得直接恢复 M2-05 正式执行。
 
 本项目不承诺或宣传任何投资收益。

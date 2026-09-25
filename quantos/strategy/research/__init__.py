@@ -1,5 +1,15 @@
 """Reviewed research-only runtimes; none are approved for live trading."""
 
+from quantos.strategy.research.assembly import (
+    ASSEMBLY_RUNTIME_CODE,
+    ASSEMBLY_RUNTIME_VERSION,
+    StrategyAssemblyParameters,
+    StrategyAssemblyTrendFilterResearch,
+)
+from quantos.strategy.research.assembly_specification import (
+    ASSEMBLY_HYPOTHESIS,
+    strategy_assembly_specification,
+)
 from quantos.strategy.research.benchmark import (
     BuyAndHoldBenchmark,
     BuyAndHoldParameters,
@@ -88,6 +98,9 @@ from quantos.strategy.research.turnover_control_specification import (
 )
 
 __all__ = [
+    "ASSEMBLY_HYPOTHESIS",
+    "ASSEMBLY_RUNTIME_CODE",
+    "ASSEMBLY_RUNTIME_VERSION",
     "BUY_AND_HOLD_CODE",
     "BUY_AND_HOLD_HYPOTHESIS",
     "ECONOMIC_CARRY_CODE",
@@ -125,6 +138,8 @@ __all__ = [
     "turnover_control_specification",
     "HoldingConstraintParameters",
     "HoldingConstraintTrendFilterResearch",
+    "StrategyAssemblyParameters",
+    "StrategyAssemblyTrendFilterResearch",
     "SimpleTrendFilterParameters",
     "SimpleTrendFilterResearch",
     "PersistentTrendFilterParameters",
@@ -140,6 +155,7 @@ __all__ = [
     "fully_invested_buy_and_hold_specification",
     "holding_constraint_specification",
     "register_research_strategies",
+    "strategy_assembly_specification",
     "simple_trend_filter_specification",
     "simple_trend_filter_target_percent_specification",
 ]

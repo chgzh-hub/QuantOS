@@ -1,5 +1,11 @@
 """Explicit registration of reviewed research-only runtimes."""
 
+from quantos.strategy.research.assembly import (
+    ASSEMBLY_RUNTIME_CODE,
+    ASSEMBLY_RUNTIME_VERSION,
+    StrategyAssemblyParameters,
+    strategy_assembly_factory,
+)
 from quantos.strategy.research.benchmark import (
     BuyAndHoldParameters,
     buy_and_hold_factory,
@@ -72,6 +78,23 @@ def register_research_strategies(
     registry: StrategyRuntimeRegistry,
 ) -> StrategyRuntimeRegistry:
     """Register trusted code explicitly; callers decide when to freeze."""
+    registry.register(
+        StrategyRuntimeDefinition(
+            strategy_code=ASSEMBLY_RUNTIME_CODE,
+            runtime_id=ASSEMBLY_RUNTIME_CODE,
+            runtime_version=ASSEMBLY_RUNTIME_VERSION,
+            parameter_schema_version=1,
+            parameter_model=StrategyAssemblyParameters,
+            factory=strategy_assembly_factory,
+            capabilities=StrategyRuntimeCapabilities(
+                supports_history=True,
+                supports_indicators=True,
+                emits_signals=True,
+                emits_order_intents=True,
+            ),
+            history_requirement=StrategyHistoryRequirement(minimum_history_bars=0),
+        )
+    )
     registry.register(
         StrategyRuntimeDefinition(
             strategy_code=ECONOMIC_CARRY_CODE,
