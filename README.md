@@ -814,7 +814,14 @@ Snapshot 或性能访问。详见
 [Strategy Assembly Architecture](docs/m2-strategy-assembly-architecture.md) 和
 [Strategy Interaction Semantics](docs/m2-strategy-interaction-semantics.md)。
 
+M2-02 已冻结第一轮 C0–C4 assembly experiment、deterministic configuration
+identity、Q1–Q4 interaction questions、完整性优先的候选选择规则，以及 no-grid / no-rescue
+边界。H4 是第一轮 anchor；H3/H5 排除。未来执行矩阵为 SPY/QQQ/IWM × C0–C4，
+但本阶段状态仅为 `M2-02 PREREGISTERED`：
+`NO ASSEMBLY BACKTEST EXECUTED`。2018–2021 仅绑定 identity，2027 继续 untouched。
+详见 [Strategy Assembly Development Protocol](docs/m2-strategy-assembly-development-protocol.md)。
+
 下一里程碑：
-`M2-02 Strategy Assembly Experiment Design & Preregistration`（尚未执行）。
+`M2-03 Strategy Assembly Development Execution`（尚未执行或授权）。
 
 本项目不承诺或宣传任何投资收益。

@@ -1084,3 +1084,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Mechanism combinations require explicit preregistration.
 - Broad combination or parameter grid search is prohibited.
 - 2027 remains untouched.
+
+## 78. M2 Strategy Assembly Development Preregistration Safety
+
+- M2 first formal configuration set is C0–C4 only.
+- H4 is the first-round assembly anchor.
+- H3 and H5 remain excluded.
+- No parameter tuning or combination expansion is allowed after preregistration.
+- State-machine integrity precedes economic performance.
+- C4 cannot be rescued by return or Sharpe if interaction-invalid.
+- Redundant-state warnings block automatic C4 selection.
+- Validation data is identity-bound only until separately preregistered.
