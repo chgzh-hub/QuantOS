@@ -821,7 +821,16 @@ identity、Q1–Q4 interaction questions、完整性优先的候选选择规则�
 `NO ASSEMBLY BACKTEST EXECUTED`。2018–2021 仅绑定 identity，2027 继续 untouched。
 详见 [Strategy Assembly Development Protocol](docs/m2-strategy-assembly-development-protocol.md)。
 
+M2-03 在正式执行前发现 redundancy warning 只有名称、没有可计算规则，因此以
+`BLOCKED_PRE_EXECUTION_NO_RESULT_EXPOSURE` 停止。没有创建 runtime、StrategyVersion、
+Backtest、Metrics 或 Assembly Development observation。
+
+M2-04 通过 append-only Amendment 将四个 warning 的公式、边界、阈值、aggregation
+和 integrity priority 冻结为 `REDUNDANCY_RULE_PREREGISTERED`。原 M2-02 Protocol
+保持不变；未来执行必须同时绑定 Original Protocol、Amendment 与 Effective Protocol。
+详见 [Strategy Assembly Redundancy Amendment](docs/m2-strategy-assembly-redundancy-amendment.md)。
+
 下一里程碑：
-`M2-03 Strategy Assembly Development Execution`（尚未执行或授权）。
+`M2-05 Strategy Assembly Development Execution`（尚未执行或授权）。
 
 本项目不承诺或宣传任何投资收益。

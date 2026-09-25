@@ -1095,3 +1095,13 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - C4 cannot be rescued by return or Sharpe if interaction-invalid.
 - Redundant-state warnings block automatic C4 selection.
 - Validation data is identity-bound only until separately preregistered.
+## 79. M2 Strategy Assembly Redundancy Amendment Safety
+
+- Redundancy criteria must be operationalized before Assembly Development results are observed.
+- Original preregistration artifacts remain immutable; missing details require append-only amendments.
+- C4 redundancy warnings cannot use return, Sharpe, drawdown, PnL, or benchmark performance.
+- Excessive latch dependence threshold is frozen at >50%.
+- Pathological holding extension threshold is frozen at >2x constituent reference.
+- Near-duplicate H1/H4 requires exact 3/3 path equality.
+- Any C4 redundancy warning blocks automatic C4 selection.
+- 2027 remains untouched.
