@@ -1125,3 +1125,13 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Existing observed periods cannot be relabeled as clean holdouts.
 - QuantOS engineering development may continue without an empirically selected strategy.
 - 2027 remains protected.
+
+
+## 82. Assembly Runtime Engineering Repair Safety
+
+- Assembly engineering repairs must not be represented as research evidence.
+- Historical failed code provenance must remain immutable.
+- Formal execution failures must preserve sanitized exception identity and stage.
+- Per-run exposure progression must be auditable.
+- C4 remains engineering-only until a future preregistered empirical research cycle supports promotion.
+- 2027 remains untouched.

@@ -834,4 +834,14 @@ M2-05 Strategy Assembly Development Execution 在真实 Development 状态路径
 
 M2-06 已将 Assembly Development Cycle 1 正式冻结为 `CLOSED_WITHOUT_VALID_EMPIRICAL_SELECTION`。Assembly Research 等待新的事前注册证据机会；Assembly Engineering `CONTINUES`。C4 仅为 `ENGINEERING_REFERENCE_ONLY`，用于最大 integration surface 覆盖，不构成研究选择、验证、Approval 或交易资格。详见 [Assembly Development Failure Synthesis](docs/m2-assembly-development-failure-synthesis.md) 和 [Assembly New Research Design](docs/m2-assembly-new-research-design.md)。
 
+M2-07 已将 Decimal target sequence 的 JSON 序列化缺陷定位为与 M2-05
+失败一致的非语义工程根因，并以独立 patch provenance 完成修复。C0-C4 的
+synthetic equivalence、状态机边界、脱敏异常捕获、单调 exposure ledger、
+per-run 原子性与 Artifact 完整性均已加固；M2 Research Cycle 1 仍关闭，
+Assembly Engineering 状态为 `ASSEMBLY_RUNTIME_ENGINEERING_HARDENED`，C4 仍为
+`ENGINEERING_REFERENCE_ONLY`。本阶段没有正式 Backtest、真实数据访问、Provider、
+Selection、Approval 或 2027 访问。详见
+[Assembly Runtime Engineering Repair](docs/m2-assembly-runtime-engineering-repair.md) 和
+[Assembly Runtime Hardening](docs/m2-assembly-runtime-hardening.md)。
+
 本项目不承诺或宣传任何投资收益。

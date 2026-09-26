@@ -515,4 +515,7 @@ def finalize_replay(
 
 
 def sequence_hash(values: tuple[object, ...]) -> str:
-    return hashlib.sha256(canonical_json_bytes(values)).hexdigest()
+    canonical_values = tuple(
+        str(value) if isinstance(value, Decimal) else value for value in values
+    )
+    return hashlib.sha256(canonical_json_bytes(canonical_values)).hexdigest()
