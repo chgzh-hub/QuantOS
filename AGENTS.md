@@ -1115,3 +1115,13 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Clean retry requires explicit recovery eligibility.
 - Hidden failed-run results must never be reconstructed.
 - Future 2027 cannot be used to repair Development engineering failures.
+
+
+## 81. Assembly Failure Synthesis and Engineering Continuation Safety
+
+- Failed/uncertain Assembly Development exposure prevents clean reuse of the same dataset.
+- Engineering use of observed data must not be promoted to research evidence.
+- C4 may serve only as an engineering integration reference unless a future preregistered empirical cycle supports it.
+- Existing observed periods cannot be relabeled as clean holdouts.
+- QuantOS engineering development may continue without an empirically selected strategy.
+- 2027 remains protected.

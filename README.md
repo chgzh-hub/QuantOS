@@ -832,6 +832,6 @@ M2-04 通过 append-only Amendment 将四个 warning 的公式、边界、阈值
 
 M2-05 Strategy Assembly Development Execution 在真实 Development 状态路径完成后发生 `TypeError`，以 `FAIL-CLOSED` 停止。现有证据不能证明 execution、result、metrics 与 economic values 是否形成，因此 M2-05R 保守分类为 `ASSEMBLY_DEVELOPMENT_EXPOSURE_UNCERTAIN`；不存在 Assembly candidate result、Evaluation 或 Replay，不允许在相同 Development dataset 上 clean retry。既有 StrategyVersion 保持 `TESTING` 并登记为 failed-attempt provenance。详见 [Strategy Assembly Development Failure Recovery](docs/m2-strategy-assembly-development-failure-recovery.md)。
 
-下一步必须先进行失败暴露综合或新的预注册研究设计；不得直接恢复 M2-05 正式执行。
+M2-06 已将 Assembly Development Cycle 1 正式冻结为 `CLOSED_WITHOUT_VALID_EMPIRICAL_SELECTION`。Assembly Research 等待新的事前注册证据机会；Assembly Engineering `CONTINUES`。C4 仅为 `ENGINEERING_REFERENCE_ONLY`，用于最大 integration surface 覆盖，不构成研究选择、验证、Approval 或交易资格。详见 [Assembly Development Failure Synthesis](docs/m2-assembly-development-failure-synthesis.md) 和 [Assembly New Research Design](docs/m2-assembly-new-research-design.md)。
 
 本项目不承诺或宣传任何投资收益。
