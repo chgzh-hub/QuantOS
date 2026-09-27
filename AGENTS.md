@@ -1146,3 +1146,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - No arbitrary production risk threshold may be introduced without explicit policy authority.
 - Current long-only/no-leverage rules are policy constraints, not permanent domain-model limitations.
 - 2027 remains untouched.
+
+## 84. M3 Portfolio/Risk Foundation Safety
+
+- RiskEngine is non-bypassable.
+- Machine risk PASS does not equal human approval or live authorization.
+- RiskPolicy must be explicit, versioned, deterministic and auditable.
+- Missing or invalid risk inputs must never default to PASS.
+- Risk rule exceptions must fail safe.
+- Risk evaluation ordering must be deterministic.
+- Financial math uses Decimal.
+- Current long-only/no-leverage behavior belongs to policy, not permanent domain semantics.

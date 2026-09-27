@@ -858,4 +858,20 @@ Approval、PAPER、LIVE 或 Broker 就绪。详见
 [M2 Assembly Engineering Closure](docs/m2-assembly-engineering-closure.md) 和
 [M2 to M3 Portfolio/Risk Handoff](docs/m2-to-m3-portfolio-risk-handoff.md)。
 
+## M3-01 Portfolio/Risk Foundation
+
+M3-01 已建立 `PortfolioService`、纯 `Decimal` 组合估值、`RiskPolicy`、
+`RiskContext`、有序 `RiskRule`、意图归一化、`RiskEngine`、幂等身份和审计模型。
+固定执行边界为 `Strategy -> Signal/State -> OrderIntent -> RiskEngine ->
+RiskDecision -> ExecutionEngine -> BrokerAdapter`，RiskEngine 不可绕过。
+
+当前冻结的策略仅为 `TESTING`，其中 long-only、cash-only、no-leverage 和
+no-short 是当前策略约束，而非领域模型的永久限制。机器 `PASS` 不等于人工批准、
+策略批准或纸面/实盘授权。本阶段未创建生产订单、交易、Broker 动作、Provider
+调用、数据库迁移或 2027 访问。
+
+详细设计见 [Portfolio/Risk Architecture](docs/m3-portfolio-risk-architecture.md)、
+[Risk Policy Foundation](docs/m3-risk-policy-foundation.md) 和
+[Risk Audit and Idempotency](docs/m3-risk-audit-and-idempotency.md)。
+
 本项目不承诺或宣传任何投资收益。
