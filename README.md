@@ -844,4 +844,18 @@ Selection、Approval 或 2027 访问。详见
 [Assembly Runtime Engineering Repair](docs/m2-assembly-runtime-engineering-repair.md) 和
 [Assembly Runtime Hardening](docs/m2-assembly-runtime-hardening.md)。
 
+## M2 Engineering Closure 与 M3 交接
+
+M2-08 保持 `M2_ASSEMBLY_RESEARCH_CYCLE_1_CLOSED`，并将 Engineering 冻结为
+`M2_ASSEMBLY_ENGINEERING_COMPLETE`。当前没有经验选中的 Assembly candidate；
+`simple_trend_filter_assembled_target_percent@1.0.0` 仅为
+`ENGINEERING_REFERENCE_RUNTIME`，C4 仍为 `ENGINEERING_REFERENCE_ONLY`。
+
+Strategy 必须终止于 `OrderIntent`，RiskEngine 在 `OrderIntent` 与
+ExecutionEngine 之间不可绕过。M3 Portfolio/Risk 可在不依赖任何已验证策略的前提下
+开发，当前状态为 `READY_FOR_M3_PORTFOLIO_RISK_ENGINEERING`，不代表 Strategy
+Approval、PAPER、LIVE 或 Broker 就绪。详见
+[M2 Assembly Engineering Closure](docs/m2-assembly-engineering-closure.md) 和
+[M2 to M3 Portfolio/Risk Handoff](docs/m2-to-m3-portfolio-risk-handoff.md)。
+
 本项目不承诺或宣传任何投资收益。

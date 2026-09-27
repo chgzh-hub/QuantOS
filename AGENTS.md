@@ -1135,3 +1135,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Per-run exposure progression must be auditable.
 - C4 remains engineering-only until a future preregistered empirical research cycle supports promotion.
 - 2027 remains untouched.
+
+## 83. M2 Engineering Closure and M3 Portfolio/Risk Safety
+
+- Strategy must terminate at OrderIntent and must never call BrokerAdapter directly.
+- RiskEngine is non-bypassable between OrderIntent and ExecutionEngine.
+- Portfolio/Risk engineering must not depend on a strategy being empirically validated.
+- Financial quantities, prices, weights, exposure, fees, and PnL use Decimal.
+- Risk policies must be explicit, versioned, deterministic, and auditable.
+- No arbitrary production risk threshold may be introduced without explicit policy authority.
+- Current long-only/no-leverage rules are policy constraints, not permanent domain-model limitations.
+- 2027 remains untouched.
