@@ -1157,3 +1157,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Risk evaluation ordering must be deterministic.
 - Financial math uses Decimal.
 - Current long-only/no-leverage behavior belongs to policy, not permanent domain semantics.
+
+## 85. M3 Portfolio State and Valuation Safety
+
+- Portfolio valuation must be deterministic and use Decimal.
+- Approved market context is the valuation mark authority.
+- Missing or future marks must fail safe.
+- Portfolio valuation must preserve generic LONG/SHORT/NET domain semantics.
+- Zero equity must never produce NaN/Infinity portfolio weights.
+- Multi-currency valuation requires explicit FX context.
+- Portfolio state is not assumed to equal future broker state.
+- Valuation engineering must not create trading side effects.

@@ -874,4 +874,17 @@ no-short 是当前策略约束，而非领域模型的永久限制。机器 `PAS
 [Risk Policy Foundation](docs/m3-risk-policy-foundation.md) 和
 [Risk Audit and Idempotency](docs/m3-risk-audit-and-idempotency.md)。
 
+## M3-02 Portfolio Valuation Engine
+
+M3-02 已建立 supplied approved marks 驱动的确定性 Portfolio valuation：复用
+现有 `Position` / `PortfolioSnapshot`，以 Decimal 计算 equity、NAV、PnL、
+gross/net exposure、signed/absolute weights，并保留 LONG/SHORT/NET 语义。
+
+当前仅有 USD single-currency TESTING policy；缺失或未来 mark、多币种但无 FX、
+重复持仓与无效状态都会失败安全。Portfolio state 是 QuantOS 内部可信状态，
+不等于未来 Broker truth。本阶段没有 migration、Provider、交易副作用或 2027 访问。
+
+详见 [Portfolio State and Valuation](docs/m3-portfolio-state-and-valuation.md) 和
+[Portfolio Valuation Policy](docs/m3-portfolio-valuation-policy.md)。
+
 本项目不承诺或宣传任何投资收益。

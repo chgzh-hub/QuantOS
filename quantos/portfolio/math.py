@@ -1,4 +1,4 @@
-"""Pure Decimal portfolio calculations for the M3 foundation."""
+"""Pure Decimal portfolio calculations retained as small compatibility helpers."""
 
 from decimal import Decimal
 
@@ -18,7 +18,7 @@ class PositionWeight(DomainModel):
     weight: Decimal
 
 
-class PortfolioValuation(DomainModel):
+class PortfolioMathSummary(DomainModel):
     cash: Decimal
     market_value: Decimal
     equity: Decimal
@@ -53,7 +53,9 @@ def position_weight(position: Position, *, equity: Decimal) -> Decimal:
     return position_market_value(position) / equity
 
 
-def value_portfolio(snapshot: PortfolioSnapshot) -> PortfolioValuation:
+def value_portfolio(snapshot: PortfolioSnapshot) -> PortfolioMathSummary:
+    """Return legacy mark-in-position math; M3-02 uses approved market context."""
+
     calculated_market_value = market_value(snapshot.positions)
     calculated_equity = snapshot.cash + calculated_market_value
     if calculated_equity == ZERO and snapshot.positions:
@@ -72,7 +74,7 @@ def value_portfolio(snapshot: PortfolioSnapshot) -> PortfolioValuation:
             for item in snapshot.positions
         )
     )
-    return PortfolioValuation(
+    return PortfolioMathSummary(
         cash=snapshot.cash,
         market_value=calculated_market_value,
         equity=calculated_equity,
