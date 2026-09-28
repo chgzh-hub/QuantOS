@@ -1179,3 +1179,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Commissions must never be lost or silently embedded without explicit accounting policy.
 - Trade accounting uses Decimal and no implicit rounding.
 - Portfolio accounting must not call Provider or Broker.
+
+## 87. M3 Core Risk Integration Safety
+
+- RiskContext must bind accounting, valuation, market, policy, and operational identities.
+- TARGET_PERCENT normalization must use approved marks and Decimal.
+- RiskEngine must never infer missing prices or risk inputs.
+- Current long-only and no-leverage restrictions must come from versioned RiskPolicy.
+- Exact technical reevaluation must preserve idempotent semantic results.
+- Risk cache is not an audit ledger.
+- Kill-switch state must participate in risk-evaluation identity.
+- A machine PASS is not human, PAPER, or LIVE authorization.

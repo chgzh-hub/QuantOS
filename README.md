@@ -903,4 +903,21 @@ Broker、Provider、EventBus 发布、数据库迁移、生产交易或 2027 访
 详见 [Portfolio Trade Accounting](docs/m3-portfolio-trade-accounting.md) 和
 [Portfolio State Transition](docs/m3-portfolio-state-transition.md)。
 
+## M3-04 Core Risk Engine
+
+M3-04 binds M3-03 accounting state and M3-02 valuation/approved marks into an
+immutable RiskContext. It deterministically normalizes TARGET_PERCENT,
+TARGET_POSITION, and QUANTITY and produces Decimal projected risk facts.
+
+The versioned TESTING RiskPolicy orders structural, long-only/no-short,
+cash-only/no-leverage, kill-switch, idempotency, and stale-intent rules.
+Authority mismatches and rule exceptions fail safe.
+
+The persistence scope is an interface plus an in-memory contract fake, not a
+durable audit ledger; migration is `NONE`. Machine PASS is not human, PAPER,
+LIVE, Broker, or Execution authorization. See
+[Risk Context Integration](docs/m3-risk-context-integration.md),
+[Core Risk Rule Engine](docs/m3-core-risk-rule-engine.md), and
+[Risk Audit Persistence Boundary](docs/m3-risk-audit-persistence-boundary.md).
+
 本项目不承诺或宣传任何投资收益。
