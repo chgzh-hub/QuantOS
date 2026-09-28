@@ -887,4 +887,20 @@ gross/net exposure、signed/absolute weights，并保留 LONG/SHORT/NET 语义�
 详见 [Portfolio State and Valuation](docs/m3-portfolio-state-and-valuation.md) 和
 [Portfolio Valuation Policy](docs/m3-portfolio-valuation-policy.md)。
 
+## M3-03 Portfolio Trade Accounting
+
+M3-03 已建立确定性的 `Trade -> PortfolioAccountingEngine -> accounting state`
+状态迁移。系统复用现有 `Trade`、`Position` 和 `PortfolioSnapshot`，以纯
+`Decimal` 实现现金、signed position、average cost、realized PnL、commission、
+cross-zero、强幂等和有序 replay，并通过 application context 补齐 instrument
+identity。
+
+Accounting 与 valuation 严格分离：交易只更新现金、数量和成本基础；最终
+unrealized PnL、equity、NAV 和 exposure 由 M3-02 使用 approved marks 计算。
+当前 TESTING policy 为 USD cash-only；SHORT/NET 仍保留通用会计能力。本阶段没有
+Broker、Provider、EventBus 发布、数据库迁移、生产交易或 2027 访问。
+
+详见 [Portfolio Trade Accounting](docs/m3-portfolio-trade-accounting.md) 和
+[Portfolio State Transition](docs/m3-portfolio-state-transition.md)。
+
 本项目不承诺或宣传任何投资收益。

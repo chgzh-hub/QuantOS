@@ -1168,3 +1168,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Multi-currency valuation requires explicit FX context.
 - Portfolio state is not assumed to equal future broker state.
 - Valuation engineering must not create trading side effects.
+
+## 86. M3 Portfolio Trade Accounting Safety
+
+- Trade application and portfolio valuation are separate responsibilities.
+- Trade accounting must be deterministic and idempotent.
+- Duplicate trade IDs must never apply economic effects twice.
+- Crossing zero must close the old side before opening the residual opposite side.
+- Realized PnL uses execution price and accounting cost basis, not current market marks.
+- Commissions must never be lost or silently embedded without explicit accounting policy.
+- Trade accounting uses Decimal and no implicit rounding.
+- Portfolio accounting must not call Provider or Broker.

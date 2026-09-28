@@ -1,5 +1,42 @@
 """Deterministic portfolio state, valuation policy, service, and artifacts."""
 
+from quantos.portfolio.accounting_artifacts import (
+    M3PortfolioTradeAccountingArchitecture,
+    M3PortfolioTradeAccountingEvaluation,
+    M3PortfolioTradeAccountingStore,
+    PortfolioAccountingArtifactError,
+    ZeroAccountingSideEffectAudit,
+    zero_accounting_side_effect_audit,
+)
+from quantos.portfolio.accounting_engine import PortfolioAccountingEngine
+from quantos.portfolio.accounting_enums import (
+    AccountingPositionMode,
+    CommissionTreatment,
+    CostBasisMethod,
+    PortfolioAccountingErrorCode,
+    PortfolioTransitionType,
+    TradeAccountingPolicyStatus,
+    TradeApplicationStatus,
+)
+from quantos.portfolio.accounting_errors import PortfolioAccountingError
+from quantos.portfolio.accounting_models import (
+    AccountingInstrumentIdentity,
+    AccountingPosition,
+    AppliedTradeIdentity,
+    PortfolioAccountingState,
+    PortfolioTradeApplication,
+    PortfolioTradeTransition,
+    TradeAccountingContext,
+    TradeAccountingPolicy,
+    trade_semantic_hash,
+)
+from quantos.portfolio.accounting_synthetic import (
+    SYNTHETIC_ACCOUNTING_FIXTURE_REGISTRY,
+    SyntheticAccountingOutcome,
+    m3_testing_accounting_policy,
+    run_synthetic_accounting_fixture,
+    run_synthetic_accounting_fixture_registry,
+)
 from quantos.portfolio.engine import PortfolioValuationEngine
 from quantos.portfolio.enums import (
     EquityStatus,
@@ -54,20 +91,37 @@ from quantos.portfolio.synthetic import (
 )
 
 __all__ = [
+    "AccountingInstrumentIdentity",
+    "AccountingPosition",
+    "AccountingPositionMode",
+    "AppliedTradeIdentity",
     "CashBalance",
+    "CommissionTreatment",
+    "CostBasisMethod",
     "DeterministicPortfolioService",
     "EquityStatus",
     "M3PortfolioValuationArchitecture",
     "M3PortfolioValuationEvaluation",
     "M3PortfolioValuationStore",
+    "M3PortfolioTradeAccountingArchitecture",
+    "M3PortfolioTradeAccountingEvaluation",
+    "M3PortfolioTradeAccountingStore",
     "MarkConflictStatus",
     "MarkSelectionRule",
     "MarkStalenessStatus",
     "PortfolioMarketContext",
     "PortfolioMarketMark",
+    "PortfolioAccountingArtifactError",
+    "PortfolioAccountingEngine",
+    "PortfolioAccountingError",
+    "PortfolioAccountingErrorCode",
+    "PortfolioAccountingState",
     "PortfolioMathError",
     "PortfolioMathSummary",
     "PortfolioService",
+    "PortfolioTradeApplication",
+    "PortfolioTradeTransition",
+    "PortfolioTransitionType",
     "PortfolioValuation",
     "PortfolioValuationArtifactError",
     "PortfolioValuationEngine",
@@ -79,8 +133,14 @@ __all__ = [
     "PositionWeight",
     "RatioStatus",
     "SYNTHETIC_FIXTURE_REGISTRY",
+    "SYNTHETIC_ACCOUNTING_FIXTURE_REGISTRY",
+    "SyntheticAccountingOutcome",
     "SyntheticValuationOutcome",
     "UnrealizedPnLConsistency",
+    "TradeAccountingContext",
+    "TradeAccountingPolicy",
+    "TradeAccountingPolicyStatus",
+    "TradeApplicationStatus",
     "ZeroValuationSideEffectAudit",
     "build_synthetic_fixture",
     "gross_exposure",
@@ -92,6 +152,12 @@ __all__ = [
     "position_market_value",
     "position_weight",
     "run_synthetic_fixture_registry",
+    "m3_testing_accounting_policy",
+    "run_synthetic_accounting_fixture",
+    "run_synthetic_accounting_fixture_registry",
+    "trade_semantic_hash",
     "value_portfolio",
+    "ZeroAccountingSideEffectAudit",
+    "zero_accounting_side_effect_audit",
     "zero_valuation_side_effect_audit",
 ]
