@@ -920,4 +920,24 @@ LIVE, Broker, or Execution authorization. See
 [Core Risk Rule Engine](docs/m3-core-risk-rule-engine.md), and
 [Risk Audit Persistence Boundary](docs/m3-risk-audit-persistence-boundary.md).
 
+## M3-05 Versioned Risk Limit Framework
+
+M3-05 adds immutable `RiskLimit`, ordered `RiskLimitSet`, append-only policy
+amendments, deterministic effective-policy identity, field-level policy diff, and
+rules for target percent, position weight, gross/net exposure, and order/position
+notional. Every rule consumes the canonical M3-04 projected facts and records its
+exact limit provenance.
+
+`MODIFY` is allowed only for a uniquely determined target-percent cap. The
+original intent is retained, the proposal uses the exact configured cap, and the
+modified intent receives one canonical rebuild plus one hard-rule/limit
+revalidation. Hard `REJECT` always wins. Current values are TESTING-only synthetic
+fixtures: `PRODUCTION_RISK_LIMIT_VALUES_DEFINED = NO`.
+
+This framework stops at `RiskDecision`; it creates no production order intent,
+order, trade, approval, PAPER/LIVE action, Broker or Provider call, database
+migration, or 2027 access. See
+[Versioned Risk Limits](docs/m3-versioned-risk-limits.md) and
+[Risk Policy Versioning](docs/m3-risk-policy-versioning.md).
+
 本项目不承诺或宣传任何投资收益。

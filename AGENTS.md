@@ -1190,3 +1190,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Risk cache is not an audit ledger.
 - Kill-switch state must participate in risk-evaluation identity.
 - A machine PASS is not human, PAPER, or LIVE authorization.
+
+## 88. M3 Versioned Risk Limit Safety
+
+- Risk limits must be explicit, versioned and auditable.
+- Production risk-limit values must never be invented implicitly.
+- RiskPolicy used for an evaluation is immutable; changes require a new effective policy identity.
+- MODIFY is allowed only when the safe modification is deterministic and uniquely defined.
+- Modified intents must be revalidated before they can become executable.
+- Exposure rules must consume canonical projected portfolio facts rather than recomputing portfolio math.
+- Risk-limit changes must invalidate stale risk-evaluation cache identities.
+- M3 risk-limit framework does not authorize execution, PAPER, or LIVE.
