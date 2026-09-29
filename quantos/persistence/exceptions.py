@@ -15,6 +15,14 @@ class RepositoryError(PersistenceError):
     """Raised when a repository operation cannot complete safely."""
 
 
+class AuthorizationConflictError(PersistenceError):
+    """Raised when a different active authorization already owns an intent."""
+
+
+class IllegalAuthorizationTransitionError(PersistenceError):
+    """Raised when an authorization terminal transition is not allowed."""
+
+
 class DuplicateStrategyCodeError(PersistenceError):
     """Raised when a stable strategy code already exists."""
 

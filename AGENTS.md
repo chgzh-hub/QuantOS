@@ -1201,3 +1201,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Exposure rules must consume canonical projected portfolio facts rather than recomputing portfolio math.
 - Risk-limit changes must invalidate stale risk-evaluation cache identities.
 - M3 risk-limit framework does not authorize execution, PAPER, or LIVE.
+
+## 89. M3 Risk Authorization Ledger Safety
+
+- A Risk PASS in memory is never sufficient for execution eligibility.
+- RiskEvaluation, RiskAuditRecord, and RiskAuthorizationRecord must be durably linked.
+- Authorization persistence must be atomic and idempotent.
+- Execution eligibility must verify current authority against authorization-bound authority.
+- Authorization consumption must be single-use and concurrency-safe.
+- Historical risk decisions must never be rewritten in place.
+- Risk authorization is not human, PAPER, or LIVE authorization.
+- EventBus is not the durable risk ledger.

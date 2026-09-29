@@ -940,4 +940,21 @@ migration, or 2027 access. See
 [Versioned Risk Limits](docs/m3-versioned-risk-limits.md) and
 [Risk Policy Versioning](docs/m3-risk-policy-versioning.md).
 
+## M3-06 Risk Authorization Ledger
+
+M3-06 persists `VersionedRiskEvaluation`, `VersionedRiskAuditRecord`, and
+immutable `RiskAuthorizationRecord` facts as one atomic PostgreSQL bundle.
+PASS and successfully revalidated MODIFY decisions can become machine-risk
+eligible; REJECT decisions remain durably explainable but not authorized.
+Exact retries are idempotent, restart recovery does not rerun RiskEngine, and
+row-locked append-only events provide single-use consumption and typed revocation
+foundations.
+
+This ledger does not invoke ExecutionEngine and grants no human, PAPER, or LIVE
+authorization. It defines no production TTL or risk thresholds, creates no
+production Order or Trade, calls no Broker or Provider, and does not access 2027.
+See [Risk Authorization Ledger](docs/m3-risk-authorization-ledger.md),
+[Risk Audit Persistence](docs/m3-risk-audit-persistence.md), and
+[Execution Eligibility Boundary](docs/m3-execution-eligibility-boundary.md).
+
 本项目不承诺或宣传任何投资收益。

@@ -22,6 +22,12 @@ from quantos.persistence.models.core import (
     SystemStateRecordORM,
     TradeORM,
 )
+from quantos.persistence.models.risk import (
+    RiskAuditRecordORM,
+    RiskAuthorizationEventORM,
+    RiskAuthorizationORM,
+    RiskEvaluationORM,
+)
 
 
 def register_models() -> None:
@@ -40,6 +46,10 @@ __all__ = [
     "PortfolioSnapshotORM",
     "PositionORM",
     "RiskDecisionORM",
+    "RiskAuditRecordORM",
+    "RiskAuthorizationEventORM",
+    "RiskAuthorizationORM",
+    "RiskEvaluationORM",
     "SignalORM",
     "StrategyApprovalRecordORM",
     "StrategyORM",
