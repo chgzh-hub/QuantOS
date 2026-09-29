@@ -1212,3 +1212,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Historical risk decisions must never be rewritten in place.
 - Risk authorization is not human, PAPER, or LIVE authorization.
 - EventBus is not the durable risk ledger.
+
+## 90. M3 Portfolio/Risk Recovery Safety
+
+- Durable portfolio/risk facts outrank in-memory caches.
+- Recovery must never rewrite historical accounting or risk decisions.
+- Authority mismatches must block execution eligibility until explicitly reconciled or reevaluated.
+- Dependency outages must never default to execution eligibility.
+- Recovery and reconciliation operations must be idempotent and auditable.
+- Cache state is never durable authorization truth.
+- Corruption or replay divergence must fail safe.
+- Internal reconciliation does not mean broker reconciliation.

@@ -29,6 +29,8 @@ def test_database_resources_are_lazy_and_register_only_approved_tables() -> None
         "instruments",
         "order_intents",
         "orders",
+        "portfolio_accounting_states",
+        "portfolio_accounting_transitions",
         "portfolio_snapshots",
         "positions",
         "risk_audit_records",

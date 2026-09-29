@@ -957,4 +957,27 @@ See [Risk Authorization Ledger](docs/m3-risk-authorization-ledger.md),
 [Risk Audit Persistence](docs/m3-risk-audit-persistence.md), and
 [Execution Eligibility Boundary](docs/m3-execution-eligibility-boundary.md).
 
+## M3-07 Portfolio/Risk Recovery
+
+M3-07 adds the minimal durable accounting recovery boundary that was absent from
+M3-03: complete immutable accounting states plus exact replayable transition
+inputs. Process/repository restart recovers PostgreSQL facts, validates their
+identity, and deterministically replays the same state. The M3-06 risk ledger
+remains the durable authorization authority; caches and Redis never outrank it.
+
+Typed reconciliation detects accounting, valuation, effective-policy, and
+operational-state staleness without rerunning RiskRules or rewriting history.
+Uncertainty, corruption, dependency outage, and replay divergence block future
+execution handoff eligibility. Health remains separate from readiness, and
+degraded read-only audit never implies execution readiness.
+
+The deterministic engineering-only fault registry contains 15 named faults and
+25 synthetic scenarios. M3-07 still performs no Broker or Provider call, creates
+no production OrderIntent/RiskDecision/Order/Trade, grants no PAPER/LIVE or human
+approval, and leaves 2027 untouched. See
+[Portfolio/Risk Recovery](docs/m3-portfolio-risk-recovery.md),
+[Portfolio/Risk Reconciliation](docs/m3-portfolio-risk-reconciliation.md),
+[Failure Injection](docs/m3-failure-injection.md), and
+[Recovery Readiness](docs/m3-recovery-readiness.md).
+
 本项目不承诺或宣传任何投资收益。
