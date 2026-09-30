@@ -1223,3 +1223,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Cache state is never durable authorization truth.
 - Corruption or replay divergence must fail safe.
 - Internal reconciliation does not mean broker reconciliation.
+
+## 91. M3 to M4 Execution Handoff Safety
+
+- ExecutionEngine may consume only durable, currently eligible RiskAuthorization authority.
+- In-memory RiskDecision PASS is never execution authority.
+- Risk authorization is single-use and must be consumed safely before execution-side effects.
+- Execution must re-check authorization-bound authority before consumption.
+- Risk cache is never sufficient for execution.
+- Recovery/degraded states must block new execution eligibility.
+- PAPER and LIVE must never bypass Portfolio/Risk authorization.
+- M4 must reuse core Order and Trade domain models.

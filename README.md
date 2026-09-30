@@ -980,4 +980,23 @@ approval, and leaves 2027 untouched. See
 [Failure Injection](docs/m3-failure-injection.md), and
 [Recovery Readiness](docs/m3-recovery-readiness.md).
 
+## M3-08 Portfolio/Risk Engineering Closure and M4 Handoff
+
+M3 Portfolio/Risk engineering is formally complete. The frozen chain ends at a
+durable, audit-linked, currently eligible `RiskAuthorizationRecord`; an in-memory
+PASS or cache entry is never execution authority. The deterministic
+`ExecutionAuthorizationEnvelope` defines the only legal future ExecutionEngine
+input while creating no execution-side fact.
+
+M4 is ready for engineering, not operation. Its frozen requirements include an
+immediate authority recheck, single-use authorization consumption, a safe atomic
+consumption-plus-execution-fact boundary, core `Order`/`Trade` reuse, explicit
+execution idempotency, and recovery for submission failures and acknowledgement
+loss. Current execution environment is `DISABLED`; no Broker is selected, and no
+human, PAPER, or LIVE authorization is granted.
+
+See [M3 Engineering Closure](docs/m3-engineering-closure.md),
+[M3 to M4 Execution Handoff](docs/m3-to-m4-execution-handoff.md), and
+[M3 Execution Boundary](docs/m3-execution-boundary.md).
+
 本项目不承诺或宣传任何投资收益。
