@@ -26,6 +26,10 @@ from quantos.persistence.models.execution import (
     ExecutionAttemptORM,
     ExecutionAuditRecordORM,
 )
+from quantos.persistence.models.order_lifecycle import (
+    ExecutionOrderLinkORM,
+    OrderLifecycleEventORM,
+)
 from quantos.persistence.models.recovery import (
     PortfolioAccountingStateORM,
     PortfolioAccountingTransitionORM,
@@ -49,9 +53,11 @@ __all__ = [
     "BacktestRunORM",
     "ExecutionAttemptORM",
     "ExecutionAuditRecordORM",
+    "ExecutionOrderLinkORM",
     "IdempotencyKeyORM",
     "InstrumentORM",
     "OrderIntentORM",
+    "OrderLifecycleEventORM",
     "OrderORM",
     "PortfolioAccountingStateORM",
     "PortfolioAccountingTransitionORM",

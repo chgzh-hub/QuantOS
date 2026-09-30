@@ -1021,3 +1021,19 @@ See [M4 Execution Architecture](docs/m4-execution-architecture.md),
 [M4 Execution Failure Model](docs/m4-execution-failure-model.md).
 
 本项目不承诺或宣传任何投资收益。
+
+## M4-02 Order Factory & Lifecycle
+
+M4-02 reuses the core `Order` and converts only a durable, consumed,
+`READY_FOR_ORDER_CREATION` execution attempt through an exact, deterministic
+OrderFactory. The existing `orders` table is the current snapshot; durable
+execution-order linkage and append-only lifecycle events provide restart,
+idempotency, and replay integrity.
+
+Lifecycle transitions use cumulative filled quantity and an explicit legal
+matrix. M4-02 remains TESTING/SIMULATION only: it makes no Broker call, creates
+no Trade or accounting effect, and does not authorize PAPER or LIVE.
+
+See [Order Factory](docs/m4-order-factory.md),
+[Order Lifecycle](docs/m4-order-lifecycle.md), and
+[Order Traceability](docs/m4-order-traceability.md).

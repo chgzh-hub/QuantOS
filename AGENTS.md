@@ -1245,3 +1245,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - PAPER and LIVE require separate explicit governance.
 - BrokerAdapter must never be callable directly by Strategy or RiskEngine.
 - M4 execution engineering must preserve core Order and Trade domain models.
+
+## 93. M4 Order Factory and Lifecycle Safety
+
+- Orders may be created only from durable execution attempts authorized by consumed RiskAuthorization.
+- One ExecutionAttempt may produce at most one Order.
+- OrderFactory must never alter authorized economic intent.
+- Order lifecycle transitions must use the explicit state machine.
+- Order lifecycle history is append-only and replayable.
+- Filled quantity must never exceed ordered quantity.
+- Order terminal states must reject illegal further transitions.
+- Broker-facing fills must not create Trade effects until the dedicated fill/accounting layer handles them.
