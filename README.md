@@ -1022,6 +1022,10 @@ See [M4 Execution Architecture](docs/m4-execution-architecture.md),
 
 本项目不承诺或宣传任何投资收益。
 
+## M4-03 Broker-Neutral Submission Foundation
+
+QuantOS now has a SIMULATION-only broker-neutral submission boundary with a deterministic fake broker, durable pre-send intent, stable client order IDs, typed ambiguity, and reconciliation. See `docs/m4-broker-adapter.md`, `docs/m4-order-submission.md`, and `docs/m4-submission-reconciliation.md`. This is infrastructure only: there is no real broker, PAPER/LIVE connectivity, fill handling, or Trade creation.
+
 ## M4-02 Order Factory & Lifecycle
 
 M4-02 reuses the core `Order` and converts only a durable, consumed,

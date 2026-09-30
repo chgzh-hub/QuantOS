@@ -1256,3 +1256,12 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Filled quantity must never exceed ordered quantity.
 - Order terminal states must reject illegal further transitions.
 - Broker-facing fills must not create Trade effects until the dedicated fill/accounting layer handles them.
+
+- Broker submission must use a stable deterministic client-order identity.
+- An ambiguous broker submission must never be blindly resubmitted.
+- Database and broker side effects are not one ACID transaction.
+- Durable submission intent must exist before external broker submission.
+- Broker acknowledgement loss requires reconciliation, not duplicate submission.
+- Local Order status changes must go through OrderLifecycleService.
+- Broker adapters must expose broker-neutral typed outcomes.
+- Real broker credentials and LIVE connectivity are out of scope until separately authorized.

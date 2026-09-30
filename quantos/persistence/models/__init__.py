@@ -5,6 +5,11 @@ from quantos.persistence.models.backtest import (
     BacktestMetricsORM,
     BacktestRunORM,
 )
+from quantos.persistence.models.broker_submission import (
+    BrokerOrderLinkORM,
+    OrderSubmissionEventORM,
+    OrderSubmissionRecordORM,
+)
 from quantos.persistence.models.core import (
     AuditRecordORM,
     IdempotencyKeyORM,
@@ -51,6 +56,7 @@ __all__ = [
     "BacktestArtifactORM",
     "BacktestMetricsORM",
     "BacktestRunORM",
+    "BrokerOrderLinkORM",
     "ExecutionAttemptORM",
     "ExecutionAuditRecordORM",
     "ExecutionOrderLinkORM",
@@ -58,6 +64,8 @@ __all__ = [
     "InstrumentORM",
     "OrderIntentORM",
     "OrderLifecycleEventORM",
+    "OrderSubmissionEventORM",
+    "OrderSubmissionRecordORM",
     "OrderORM",
     "PortfolioAccountingStateORM",
     "PortfolioAccountingTransitionORM",
