@@ -999,4 +999,25 @@ See [M3 Engineering Closure](docs/m3-engineering-closure.md),
 [M3 to M4 Execution Handoff](docs/m3-to-m4-execution-handoff.md), and
 [M3 Execution Boundary](docs/m3-execution-boundary.md).
 
+## M4-01 Execution Foundation
+
+M4-01 establishes deterministic `ExecutionRequest`, `ExecutionAttempt`, and
+execution audit facts. Execution starts only from the durable M3-08
+`ExecutionAuthorizationEnvelope`; current risk authority, recovery readiness,
+and ledger availability are checked again before consumption.
+
+The authorization `CONSUMED` event, first execution attempt, and audit record
+commit in one PostgreSQL transaction. Exact retry and post-commit
+acknowledgement-loss recovery return the existing semantic attempt. Concurrent
+callers have one winner, and inconsistent durable states fail closed.
+
+Execution remains `DISABLED` by default. Explicit `TESTING` + `SIMULATION` is
+engineering-only and creates no production Order or Trade. OrderFactory is a
+disabled pure contract and BrokerAdapter has no implementation. PAPER/LIVE and
+all broker networking require separate governance.
+
+See [M4 Execution Architecture](docs/m4-execution-architecture.md),
+[M4 Authorization Consumption](docs/m4-authorization-consumption.md), and
+[M4 Execution Failure Model](docs/m4-execution-failure-model.md).
+
 本项目不承诺或宣传任何投资收益。

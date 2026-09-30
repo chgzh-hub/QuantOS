@@ -18,6 +18,8 @@ from quantos.core.models import Trade
 from quantos.db import create_database_resources
 from quantos.persistence.exceptions import RepositoryError
 from quantos.persistence.models import (
+    ExecutionAttemptORM,
+    ExecutionAuditRecordORM,
     PortfolioAccountingStateORM,
     PortfolioAccountingTransitionORM,
     RiskAuditRecordORM,
@@ -62,6 +64,8 @@ async def _clear(session_factory: object) -> None:
     typed_factory = session_factory
     async with typed_factory() as session:  # type: ignore[operator]
         for model in (
+            ExecutionAuditRecordORM,
+            ExecutionAttemptORM,
             PortfolioAccountingTransitionORM,
             PortfolioAccountingStateORM,
             RiskAuthorizationEventORM,

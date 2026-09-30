@@ -19,6 +19,8 @@ from quantos.persistence.exceptions import (
     IllegalAuthorizationTransitionError,
 )
 from quantos.persistence.models import (
+    ExecutionAttemptORM,
+    ExecutionAuditRecordORM,
     RiskAuditRecordORM,
     RiskAuthorizationEventORM,
     RiskAuthorizationORM,
@@ -54,6 +56,8 @@ async def _clear(session_factory: object) -> None:
     typed_factory = session_factory
     async with typed_factory() as session:  # type: ignore[operator]
         for model in (
+            ExecutionAuditRecordORM,
+            ExecutionAttemptORM,
             RiskAuthorizationEventORM,
             RiskAuthorizationORM,
             RiskAuditRecordORM,

@@ -1234,3 +1234,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Recovery/degraded states must block new execution eligibility.
 - PAPER and LIVE must never bypass Portfolio/Risk authorization.
 - M4 must reuse core Order and Trade domain models.
+
+## 92. M4 Execution Foundation Safety
+
+- ExecutionEngine may start only from durable currently eligible RiskAuthorization.
+- Authorization consumption and first durable execution fact must be atomic or equivalently recoverable.
+- Execution requests must be idempotent and deterministic.
+- ExecutionEngine must not reimplement RiskEngine rules.
+- DISABLED is the default execution environment.
+- PAPER and LIVE require separate explicit governance.
+- BrokerAdapter must never be callable directly by Strategy or RiskEngine.
+- M4 execution engineering must preserve core Order and Trade domain models.

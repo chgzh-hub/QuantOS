@@ -25,6 +25,8 @@ def test_database_resources_are_lazy_and_register_only_approved_tables() -> None
         "backtest_artifacts",
         "backtest_metrics",
         "backtest_runs",
+        "execution_attempts",
+        "execution_audit_records",
         "idempotency_keys",
         "instruments",
         "order_intents",
