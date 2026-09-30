@@ -1,5 +1,7 @@
 """Application service enforcing the sole Order lifecycle mutation boundary."""
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from quantos.execution.models import ExecutionAttempt, ExecutionPolicy, ExecutionRequest
 from quantos.execution.order_lifecycle import (
     ExecutableOrderInstruction,
@@ -35,3 +37,9 @@ class OrderLifecycleService:
 
     async def transition(self, command: OrderLifecycleCommand) -> OrderLifecycleBundle:
         return await self._repository.transition(command)
+
+    async def transition_in_session(
+        self, session: AsyncSession, command: OrderLifecycleCommand
+    ) -> OrderLifecycleBundle:
+        """Preserve the lifecycle service boundary in a shared atomic UoW."""
+        return await self._repository.transition_in_session(session, command)

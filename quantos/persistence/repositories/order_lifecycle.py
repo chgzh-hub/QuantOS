@@ -183,39 +183,45 @@ class SQLAlchemyOrderLifecycleRepository:
     async def transition(self, command: OrderLifecycleCommand) -> OrderLifecycleBundle:
         """Apply one cumulative-fill lifecycle command under an order row lock."""
         async with self._session() as session:
-            order_row = await self._locked_order(session, command.order_id)
-            link_row = await self._required_link_by_order(session, command.order_id)
-            if link_row.execution_attempt_id != command.execution_attempt_id:
+            return await self.transition_in_session(session, command)
+
+    async def transition_in_session(
+        self, session: AsyncSession, command: OrderLifecycleCommand
+    ) -> OrderLifecycleBundle:
+        """Apply a lifecycle transition inside a caller-owned atomic unit of work."""
+        order_row = await self._locked_order(session, command.order_id)
+        link_row = await self._required_link_by_order(session, command.order_id)
+        if link_row.execution_attempt_id != command.execution_attempt_id:
+            raise OrderLifecycleError(
+                OrderLifecycleErrorCode.ORDER_EVENT_IDENTITY_CONFLICT
+            )
+        duplicate = await self._event_by_identity(
+            session, command.order_id, command.event_identity
+        )
+        if duplicate is not None:
+            if duplicate.command_payload != _json_model(command):
                 raise OrderLifecycleError(
                     OrderLifecycleErrorCode.ORDER_EVENT_IDENTITY_CONFLICT
                 )
-            duplicate = await self._event_by_identity(
-                session, command.order_id, command.event_identity
-            )
-            if duplicate is not None:
-                if duplicate.command_payload != _json_model(command):
-                    raise OrderLifecycleError(
-                        OrderLifecycleErrorCode.ORDER_EVENT_IDENTITY_CONFLICT
-                    )
-                return await self._load_bundle(session, link_row)
-
-            event_rows = await self._event_rows(session, command.order_id)
-            persisted = await self._load_bundle(session, link_row)
-            before = self._integrity.validate(persisted)
-            after, event = self._machine.transition(
-                current=before,
-                command=command,
-                attempt_id=link_row.execution_attempt_id,
-                sequence=len(event_rows) + 1,
-                link_hash=link_row.link_hash,
-                factory_policy_hash=link_row.factory_policy_hash,
-            )
-            order_row.status = after.status.value
-            order_row.filled_quantity = after.filled_quantity
-            order_row.updated_at = after.updated_at
-            session.add(_event_row(event, command))
-            await session.flush()
             return await self._load_bundle(session, link_row)
+
+        event_rows = await self._event_rows(session, command.order_id)
+        persisted = await self._load_bundle(session, link_row)
+        before = self._integrity.validate(persisted)
+        after, event = self._machine.transition(
+            current=before,
+            command=command,
+            attempt_id=link_row.execution_attempt_id,
+            sequence=len(event_rows) + 1,
+            link_hash=link_row.link_hash,
+            factory_policy_hash=link_row.factory_policy_hash,
+        )
+        order_row.status = after.status.value
+        order_row.filled_quantity = after.filled_quantity
+        order_row.updated_at = after.updated_at
+        session.add(_event_row(event, command))
+        await session.flush()
+        return await self._load_bundle(session, link_row)
 
     async def get_by_order_id(self, order_id: UUID) -> OrderLifecycleBundle | None:
         async with self._session() as session:

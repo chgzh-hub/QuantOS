@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 from enum import StrEnum
+from uuid import UUID
 
+from quantos.core.enums import Side
+from quantos.execution.broker_fill import BrokerFillEvent
 from quantos.execution.broker_submission import (
     BrokerAdapterCallError,
     BrokerAdapterIdentity,
@@ -125,6 +129,39 @@ class FakeBrokerAdapter:
         self.cancel_calls += 1
         raise BrokerSubmissionError(
             BrokerSubmissionErrorCode.BROKER_ADAPTER_NOT_ENABLED
+        )
+
+    def create_fill(
+        self,
+        *,
+        client_order_id: str,
+        broker_order_id: str,
+        broker_fill_id: str,
+        order_id: UUID,
+        symbol: str,
+        side: Side,
+        quantity: Decimal,
+        price: Decimal,
+        commission: Decimal,
+        fill_timestamp: datetime,
+        received_at: datetime,
+        sequence: int | None = None,
+    ) -> BrokerFillEvent:
+        """Emit a deterministic synthetic fill without network access."""
+        return BrokerFillEvent.create(
+            adapter=self.identity,
+            client_order_id=client_order_id,
+            broker_order_id=broker_order_id,
+            broker_fill_id=broker_fill_id,
+            order_id=order_id,
+            symbol=symbol,
+            side=side,
+            fill_quantity=quantity,
+            fill_price=price,
+            commission=commission,
+            fill_timestamp=fill_timestamp,
+            received_at=received_at,
+            broker_sequence=sequence,
         )
 
     def set_lookup_outcome(self, lookup: BrokerStatusLookup) -> None:

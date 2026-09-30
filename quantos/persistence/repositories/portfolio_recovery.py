@@ -96,56 +96,71 @@ class SQLAlchemyPortfolioAccountingStateRepository:
         context: TradeAccountingContext,
         policy: TradeAccountingPolicy,
     ) -> PortfolioAccountingState:
+        async with self._session() as session:
+            return await self.persist_transition_in_session(
+                session=session,
+                prior_state=prior_state,
+                application=application,
+                trade=trade,
+                context=context,
+                policy=policy,
+            )
+
+    async def persist_transition_in_session(
+        self,
+        *,
+        session: AsyncSession,
+        prior_state: PortfolioAccountingState,
+        application: PortfolioTradeApplication,
+        trade: Trade,
+        context: TradeAccountingContext,
+        policy: TradeAccountingPolicy,
+    ) -> PortfolioAccountingState:
+        """Persist an accounting transition inside a caller-owned atomic UoW."""
         transition = application.transition
         resulting = application.state
         self._validate_transition_inputs(
             prior_state, resulting, transition, trade, context, policy
         )
-        async with self._session() as session:
-            await self._lock_portfolio(session, prior_state.portfolio_id)
-            existing_transition = await session.get(
-                PortfolioAccountingTransitionORM, transition.transition_id
+        await self._lock_portfolio(session, prior_state.portfolio_id)
+        existing_transition = await session.get(
+            PortfolioAccountingTransitionORM, transition.transition_id
+        )
+        if existing_transition is not None:
+            self._assert_transition_row(
+                existing_transition, transition, trade, context, policy
             )
-            if existing_transition is not None:
-                self._assert_transition_row(
-                    existing_transition, transition, trade, context, policy
-                )
-                existing_state = await session.get(
-                    PortfolioAccountingStateORM, resulting.state_id
-                )
-                if (
-                    existing_state is None
-                    or self._state_domain(existing_state) != resulting
-                ):
-                    raise RepositoryError(
-                        "Exact retry found an incomplete recovery fact."
-                    )
-                return resulting
-
-            latest = await session.scalar(
-                select(PortfolioAccountingStateORM)
-                .where(
-                    PortfolioAccountingStateORM.portfolio_id
-                    == prior_state.portfolio_id
-                )
-                .order_by(PortfolioAccountingStateORM.sequence.desc())
-                .limit(1)
-                .with_for_update()
+            existing_state = await session.get(
+                PortfolioAccountingStateORM, resulting.state_id
             )
-            if latest is None or self._state_domain(latest) != prior_state:
-                raise RepositoryError(
-                    "Durable latest state differs from transition prior authority."
-                )
-            session.add(self._state_row(resulting))
-            await session.flush()
-            await self._before_transition_insert(session, application)
-            session.add(
-                self._transition_row(
-                    prior_state, resulting, transition, trade, context, policy
-                )
-            )
-            await session.flush()
+            if (
+                existing_state is None
+                or self._state_domain(existing_state) != resulting
+            ):
+                raise RepositoryError("Exact retry found an incomplete recovery fact.")
             return resulting
+
+        latest = await session.scalar(
+            select(PortfolioAccountingStateORM)
+            .where(PortfolioAccountingStateORM.portfolio_id == prior_state.portfolio_id)
+            .order_by(PortfolioAccountingStateORM.sequence.desc())
+            .limit(1)
+            .with_for_update()
+        )
+        if latest is None or self._state_domain(latest) != prior_state:
+            raise RepositoryError(
+                "Durable latest state differs from transition prior authority."
+            )
+        session.add(self._state_row(resulting))
+        await session.flush()
+        await self._before_transition_insert(session, application)
+        session.add(
+            self._transition_row(
+                prior_state, resulting, transition, trade, context, policy
+            )
+        )
+        await session.flush()
+        return resulting
 
     async def load_history(self, portfolio_id: UUID) -> DurableAccountingHistory:
         async with self._session() as session:
@@ -168,9 +183,7 @@ class SQLAlchemyPortfolioAccountingStateRepository:
             if not state_rows:
                 raise RepositoryError("Portfolio accounting history was not found.")
             states = tuple(self._state_domain(item) for item in state_rows)
-            transitions = tuple(
-                self._transition_fact(item) for item in transition_rows
-            )
+            transitions = tuple(self._transition_fact(item) for item in transition_rows)
             for index, fact in enumerate(transitions, start=1):
                 if (
                     fact.prior_state_id != states[index - 1].state_id

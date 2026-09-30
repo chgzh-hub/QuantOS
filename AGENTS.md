@@ -1265,3 +1265,12 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Local Order status changes must go through OrderLifecycleService.
 - Broker adapters must expose broker-neutral typed outcomes.
 - Real broker credentials and LIVE connectivity are out of scope until separately authorized.
+
+- Broker fills must have a strong deterministic identity before Trade creation.
+- One broker fill may create at most one core Trade.
+- Fill retries must never duplicate Order fill quantity, Trade creation, or Portfolio accounting.
+- Order filled quantity is cumulative; broker fill quantity is delta.
+- Core Trade must use broker execution timestamp, not local receipt time.
+- Fill-to-Trade processing must reuse PortfolioAccountingEngine rather than recompute accounting.
+- Out-of-order or ambiguous fills must fail safe and require reconciliation.
+- Real broker fills, PAPER, and LIVE remain separately governed.
