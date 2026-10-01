@@ -1274,3 +1274,15 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Fill-to-Trade processing must reuse PortfolioAccountingEngine rather than recompute accounting.
 - Out-of-order or ambiguous fills must fail safe and require reconciliation.
 - Real broker fills, PAPER, and LIVE remain separately governed.
+
+
+## 94. M4 Order Cancellation and Reconciliation Safety
+
+- Cancel requested is not the same as cancelled.
+- A broker cancel rejection must not be confused with an Order rejection.
+- Ambiguous cancellation must be reconciled before another broker cancel is sent.
+- Broker status summaries must never fabricate missing fill or Trade facts.
+- A confirmed broker FILLED/PARTIALLY_FILLED state requires corresponding fill facts before local economic state advances.
+- Cancel/fill races must preserve already executed fills.
+- Reconciliation must use lifecycle/fill services rather than directly rewriting Order state.
+- Real broker cancel semantics remain unvalidated until separately authorized.

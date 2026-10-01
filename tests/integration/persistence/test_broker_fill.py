@@ -32,6 +32,10 @@ from quantos.execution.fill_service import FillIngestionService
 from quantos.execution.order_lifecycle import OrderLifecycleBundle
 from quantos.execution.submission_service import BrokerSubmissionService
 from quantos.persistence.models import (
+    BrokerOrderReconciliationRecordORM,
+    OrderCancelAuditRecordORM,
+    OrderCancelEventORM,
+    OrderCancelRecordORM,
     PortfolioAccountingStateORM,
     PortfolioAccountingTransitionORM,
     TradeORM,
@@ -69,6 +73,10 @@ async def _clear_all(factory: object) -> None:
     typed = factory
     async with typed() as session:  # type: ignore[operator]
         for model in (
+            OrderCancelAuditRecordORM,
+            BrokerOrderReconciliationRecordORM,
+            OrderCancelEventORM,
+            OrderCancelRecordORM,
             FillExecutionAuditRecordORM,
             FillProcessingRecordORM,
             TradeExecutionLinkORM,

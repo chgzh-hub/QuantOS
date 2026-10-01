@@ -25,9 +25,13 @@ from quantos.execution.order_lifecycle import (
 )
 from quantos.persistence.mappers.core import order_intent_to_orm
 from quantos.persistence.models import (
+    BrokerOrderReconciliationRecordORM,
     ExecutionAttemptORM,
     ExecutionAuditRecordORM,
     ExecutionOrderLinkORM,
+    OrderCancelAuditRecordORM,
+    OrderCancelEventORM,
+    OrderCancelRecordORM,
     OrderIntentORM,
     OrderLifecycleEventORM,
     OrderORM,
@@ -76,6 +80,10 @@ async def _clear(session_factory: object) -> None:
     typed_factory = session_factory
     async with typed_factory() as session:  # type: ignore[operator]
         for model in (
+            OrderCancelAuditRecordORM,
+            BrokerOrderReconciliationRecordORM,
+            OrderCancelEventORM,
+            OrderCancelRecordORM,
             TradeORM,
             OrderLifecycleEventORM,
             ExecutionOrderLinkORM,

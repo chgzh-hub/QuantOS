@@ -1045,3 +1045,9 @@ no Trade or accounting effect, and does not authorize PAPER or LIVE.
 See [Order Factory](docs/m4-order-factory.md),
 [Order Lifecycle](docs/m4-order-lifecycle.md), and
 [Order Traceability](docs/m4-order-traceability.md).
+
+## M4-05 Cancellation & Reconciliation Foundation
+
+QuantOS now has a SIMULATION-only, broker-neutral cancellation boundary with deterministic cancel identity, durable pre-send state, typed acknowledgement-loss ambiguity, and append-only broker/local reconciliation. Cancel rejection remains distinct from Order rejection; missing broker fill facts are never fabricated, and partial fills survive cancellation. The cancel/fill effective-boundary policy is defined while real-broker semantics remain unvalidated.
+
+See [Order Cancellation](docs/m4-order-cancellation.md), [Cancel/Fill Race](docs/m4-cancel-fill-race.md), and [Broker Reconciliation](docs/m4-broker-reconciliation.md). This milestone adds no real broker, production Trade, PAPER/LIVE connectivity, Provider access, or 2027 access.

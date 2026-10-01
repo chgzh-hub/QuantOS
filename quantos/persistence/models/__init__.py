@@ -5,6 +5,12 @@ from quantos.persistence.models.backtest import (
     BacktestMetricsORM,
     BacktestRunORM,
 )
+from quantos.persistence.models.broker_cancellation import (
+    BrokerOrderReconciliationRecordORM,
+    OrderCancelAuditRecordORM,
+    OrderCancelEventORM,
+    OrderCancelRecordORM,
+)
 from quantos.persistence.models.broker_fill import (
     BrokerFillEventORM,
     FillExecutionAuditRecordORM,
@@ -63,6 +69,7 @@ __all__ = [
     "BacktestMetricsORM",
     "BacktestRunORM",
     "BrokerFillEventORM",
+    "BrokerOrderReconciliationRecordORM",
     "BrokerOrderLinkORM",
     "ExecutionAttemptORM",
     "ExecutionAuditRecordORM",
@@ -71,6 +78,9 @@ __all__ = [
     "FillProcessingRecordORM",
     "IdempotencyKeyORM",
     "InstrumentORM",
+    "OrderCancelAuditRecordORM",
+    "OrderCancelEventORM",
+    "OrderCancelRecordORM",
     "OrderIntentORM",
     "OrderLifecycleEventORM",
     "OrderSubmissionEventORM",
