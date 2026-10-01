@@ -1051,3 +1051,11 @@ See [Order Factory](docs/m4-order-factory.md),
 QuantOS now has a SIMULATION-only, broker-neutral cancellation boundary with deterministic cancel identity, durable pre-send state, typed acknowledgement-loss ambiguity, and append-only broker/local reconciliation. Cancel rejection remains distinct from Order rejection; missing broker fill facts are never fabricated, and partial fills survive cancellation. The cancel/fill effective-boundary policy is defined while real-broker semantics remain unvalidated.
 
 See [Order Cancellation](docs/m4-order-cancellation.md), [Cancel/Fill Race](docs/m4-cancel-fill-race.md), and [Broker Reconciliation](docs/m4-broker-reconciliation.md). This milestone adds no real broker, production Trade, PAPER/LIVE connectivity, Provider access, or 2027 access.
+
+## M4-06 Execution Recovery & Paper Readiness
+
+QuantOS now has an execution-wide, analysis-first recovery coordinator, immutable chain snapshots and plans, cross-layer integrity and local replay checks, deterministic failure injection, and an append-only recovery audit. PostgreSQL durable facts outrank reconciliation facts, reconstructed runtime state, and cache. Ambiguous broker side effects require reconciliation and are never blindly retried.
+
+The engineering handoff is `READY_FOR_PAPER_BROKER_ENGINEERING`, not PAPER enablement. `PAPER_ENABLED = NO`, `LIVE_ENABLED = NO`, and real-broker readiness remains `NOT_EVALUATED`. A future paper adapter must use the same RiskAuthorization, ExecutionEngine, Order, and BrokerAdapter boundaries; it cannot use backtest shortcuts.
+
+See [Execution Recovery](docs/m4-execution-recovery.md), [End-to-End Failure Injection](docs/m4-end-to-end-failure-injection.md), [Paper-Broker Readiness](docs/m4-paper-broker-readiness.md), and [Execution Traceability](docs/m4-execution-traceability.md).

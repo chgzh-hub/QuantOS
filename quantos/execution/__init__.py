@@ -13,9 +13,27 @@ from quantos.execution.models import (
     ExecutionStartResult,
     ExecutionStartStatus,
 )
+from quantos.execution.recovery import (
+    ExecutionChainFacts,
+    ExecutionChainIntegrityChecker,
+    ExecutionDependencyState,
+    ExecutionReadinessEvaluation,
+    ExecutionRecoveryCoordinator,
+    ExecutionRecoveryLookup,
+    ExecutionRecoveryPlan,
+    ExecutionRecoverySnapshot,
+)
 
 __all__ = [
     "ExecutionAttempt",
+    "ExecutionChainFacts",
+    "ExecutionChainIntegrityChecker",
+    "ExecutionDependencyState",
+    "ExecutionReadinessEvaluation",
+    "ExecutionRecoveryCoordinator",
+    "ExecutionRecoveryLookup",
+    "ExecutionRecoveryPlan",
+    "ExecutionRecoverySnapshot",
     "ExecutionAttemptState",
     "ExecutionAuditRecord",
     "ExecutionEngine",

@@ -1286,3 +1286,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Cancel/fill races must preserve already executed fills.
 - Reconciliation must use lifecycle/fill services rather than directly rewriting Order state.
 - Real broker cancel semantics remain unvalidated until separately authorized.
+
+## 95. M4 Execution Recovery and Paper-Broker Readiness Safety
+
+- Execution recovery must inspect and classify durable facts before performing repair.
+- Ambiguous external broker side effects must be reconciled, never blindly retried.
+- Duplicate execution inputs must never duplicate economic effects.
+- Execution readiness is separate from application health.
+- Unresolved submission, fill, cancellation, or accounting divergence must block execution readiness.
+- PAPER must use the same RiskAuthorization and ExecutionEngine boundaries as future broker execution.
+- PAPER and LIVE must remain disabled until separately governed.
+- Recovery may rebuild local derived state but must not fabricate broker fills or rewrite economic history.

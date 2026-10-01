@@ -28,6 +28,7 @@ def test_database_resources_are_lazy_and_register_only_approved_tables() -> None
         "execution_attempts",
         "execution_audit_records",
         "execution_order_links",
+        "execution_recovery_audit_records",
         "order_lifecycle_events",
         "order_submission_records",
         "order_submission_events",
