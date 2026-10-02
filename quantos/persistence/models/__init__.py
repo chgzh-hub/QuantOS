@@ -50,6 +50,12 @@ from quantos.persistence.models.order_lifecycle import (
     ExecutionOrderLinkORM,
     OrderLifecycleEventORM,
 )
+from quantos.persistence.models.paper_venue import (
+    PaperVenueEventORM,
+    PaperVenueFillORM,
+    PaperVenueOrderORM,
+    PaperVenueSessionORM,
+)
 from quantos.persistence.models.recovery import (
     PortfolioAccountingStateORM,
     PortfolioAccountingTransitionORM,
@@ -90,6 +96,10 @@ __all__ = [
     "OrderSubmissionEventORM",
     "OrderSubmissionRecordORM",
     "OrderORM",
+    "PaperVenueEventORM",
+    "PaperVenueFillORM",
+    "PaperVenueOrderORM",
+    "PaperVenueSessionORM",
     "PortfolioAccountingStateORM",
     "PortfolioAccountingTransitionORM",
     "PortfolioSnapshotORM",

@@ -1330,3 +1330,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Paper model randomness must be deterministic or explicitly seeded and reproducible.
 - Paper simulation assumptions must not be represented as realistic market behavior without evidence.
 - PAPER and LIVE remain disabled until separately governed.
+
+
+## 99. M5 Durable Paper Venue Safety
+
+- Paper venue state is simulated external venue truth and must remain distinct from QuantOS core Order/Trade/Portfolio truth.
+- Durable Paper venue sessions must bind immutable policy, model-set, market-authority, account, venue, and randomness authority.
+- Paper venue restart recovery must reconcile durable venue facts with local submission/fill/cancel facts before acting.
+- A durable venue fill may be re-emitted through the existing fill-ingestion path, but must never be fabricated or duplicated.
+- Paper venue state must not directly mutate core Order, Trade, or PortfolioAccounting state.
+- OPEN paper sessions must not silently change execution models or market authority.
+- PAPER and LIVE remain disabled until separately governed.

@@ -1084,3 +1084,12 @@ QuantOS now has an explicit, versioned Paper market-data authority and determini
 This is engineering simulation only. `PAPER_ENABLED = NO`, `LIVE_ENABLED = NO`, there is no provider or real-broker call, and the synthetic models make no execution-realism claim.
 
 See [Paper Market Data Authority](docs/m5-paper-market-data-authority.md), [Paper Fill Models](docs/m5-paper-fill-models.md), [Paper Latency, Slippage, and Commission](docs/m5-paper-latency-slippage-commission.md), and [Paper Model Provenance](docs/m5-paper-model-provenance.md).
+
+
+## M5-03 Durable Paper Venue
+
+QuantOS now has a durable simulated venue boundary with deterministic PaperVenueSession identity, venue-side Order/Fill facts, an append-only event ledger, restart recovery, deterministic replay, local↔venue reconciliation, and integrity/readiness evaluation. The durable adapter uses the existing broker-neutral M4 submission and fill contracts; venue persistence and local economic persistence remain logically separate.
+
+This is a restart-safe engineering foundation only. `PAPER_ENABLED = NO`, `LIVE_ENABLED = NO`, and there are no real-broker, Provider, research, credential, or 2027 side effects.
+
+See [Paper Venue State](docs/m5-paper-venue-state.md), [Paper Session](docs/m5-paper-session.md), [Paper Venue Recovery](docs/m5-paper-venue-recovery.md), and [Paper/Local Reconciliation](docs/m5-paper-local-reconciliation.md).

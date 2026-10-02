@@ -1105,19 +1105,30 @@ class _PaperCancellationAdapter:
             )
 
 
+def paper_broker_order_id(
+    client_order_id: str,
+    venue: PaperVenueIdentity,
+    scenario: PaperExecutionScenario,
+    *,
+    session_id: UUID | None = None,
+) -> str:
+    """Return the frozen deterministic ID, optionally scoped to a durable session."""
+    material: dict[str, object] = {
+        "client_order_id": client_order_id,
+        "venue_identity_hash": venue.venue_hash,
+        "scenario_hash": scenario.scenario_hash,
+    }
+    if session_id is not None:
+        material["session_id"] = str(session_id)
+    return f"paper-{portfolio_semantic_hash(material)[:24]}"
+
+
 def _paper_order_id(
     client_order_id: str,
     venue: PaperVenueIdentity,
     scenario: PaperExecutionScenario,
 ) -> str:
-    value = portfolio_semantic_hash(
-        {
-            "client_order_id": client_order_id,
-            "venue_identity_hash": venue.venue_hash,
-            "scenario_hash": scenario.scenario_hash,
-        }
-    )
-    return f"paper-{value[:24]}"
+    return paper_broker_order_id(client_order_id, venue, scenario)
 
 
 def _paper_fill_id(
