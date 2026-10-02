@@ -447,7 +447,11 @@ class SQLAlchemyBrokerCancellationRepository:
         if (
             request.adapter_identity_hash != adapter.identity_hash
             or request.cancel_policy_hash != policy.cancel_policy_hash
-            or adapter.authority != "DETERMINISTIC_FAKE_BROKER_ONLY"
+            or adapter.authority
+            not in {
+                "DETERMINISTIC_FAKE_BROKER_ONLY",
+                "DETERMINISTIC_PAPER_BROKER_ENGINEERING_ONLY",
+            }
         ):
             raise CancelProcessingError(CancelErrorCode.ADAPTER_AUTHORITY_MISMATCH)
 

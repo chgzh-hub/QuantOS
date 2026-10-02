@@ -96,18 +96,46 @@ class BrokerAdapterIdentity(DomainModel):
     adapter_id: NonEmptyStr
     version: SemanticVersion
     environment: Literal[ExecutionEnvironment.SIMULATION]
-    authority: Literal["DETERMINISTIC_FAKE_BROKER_ONLY"]
+    authority: Literal[
+        "DETERMINISTIC_FAKE_BROKER_ONLY",
+        "DETERMINISTIC_PAPER_BROKER_ENGINEERING_ONLY",
+    ]
     identity_hash: Sha256Hex
 
     @classmethod
     def create_fake(cls, *, adapter_id: str, version: str) -> BrokerAdapterIdentity:
+        return cls._create(
+            adapter_id=adapter_id,
+            version=version,
+            authority="DETERMINISTIC_FAKE_BROKER_ONLY",
+        )
+
+    @classmethod
+    def create_paper(cls, *, adapter_id: str, version: str) -> BrokerAdapterIdentity:
+        return cls._create(
+            adapter_id=adapter_id,
+            version=version,
+            authority="DETERMINISTIC_PAPER_BROKER_ENGINEERING_ONLY",
+        )
+
+    @classmethod
+    def _create(
+        cls,
+        *,
+        adapter_id: str,
+        version: str,
+        authority: Literal[
+            "DETERMINISTIC_FAKE_BROKER_ONLY",
+            "DETERMINISTIC_PAPER_BROKER_ENGINEERING_ONLY",
+        ],
+    ) -> BrokerAdapterIdentity:
         return _finalize(
             cls,
             {
                 "adapter_id": adapter_id,
                 "version": version,
                 "environment": ExecutionEnvironment.SIMULATION,
-                "authority": "DETERMINISTIC_FAKE_BROKER_ONLY",
+                "authority": authority,
             },
             "identity",
             ADAPTER_NAMESPACE,

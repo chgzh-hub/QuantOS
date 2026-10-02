@@ -120,7 +120,10 @@ class BrokerFillPolicy(DomainModel):
     commission_handling: Literal["REQUIRED_EXPLICIT_NONNEGATIVE"]
     late_fill_behavior: Literal["RESEQUENCING_REQUIRED"]
     terminal_order_behavior: Literal["FAIL_CLOSED_CANCEL_RACE_UNRESOLVED"]
-    authority: Literal["TESTING_FAKE_BROKER_ONLY"]
+    authority: Literal[
+        "TESTING_FAKE_BROKER_ONLY",
+        "PAPER_BROKER_ENGINEERING_SIMULATION_ONLY",
+    ]
     created_at: UtcDateTime
     fill_policy_hash: Sha256Hex
 
@@ -144,7 +147,11 @@ class BrokerFillPolicy(DomainModel):
                 "commission_handling": "REQUIRED_EXPLICIT_NONNEGATIVE",
                 "late_fill_behavior": "RESEQUENCING_REQUIRED",
                 "terminal_order_behavior": "FAIL_CLOSED_CANCEL_RACE_UNRESOLVED",
-                "authority": "TESTING_FAKE_BROKER_ONLY",
+                "authority": (
+                    "TESTING_FAKE_BROKER_ONLY"
+                    if adapter.authority == "DETERMINISTIC_FAKE_BROKER_ONLY"
+                    else "PAPER_BROKER_ENGINEERING_SIMULATION_ONLY"
+                ),
                 "created_at": created_at,
             },
             "fill_policy",

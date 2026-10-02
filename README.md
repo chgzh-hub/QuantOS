@@ -1067,3 +1067,11 @@ M4 Execution Engineering is complete with state `M4_EXECUTION_ENGINEERING_COMPLE
 This handoff does not activate trading. `PAPER_ENABLED = NO`, `LIVE_ENABLED = NO`, real-broker integration is not started, and no broker credentials are present. Future paper support must reuse RiskAuthorization, ExecutionEngine, core Order/Trade, lifecycle, accounting, cancellation, reconciliation, and recovery; it may differ only at the broker adapter and explicit versioned simulation-model boundaries.
 
 See [M4 Engineering Closure](docs/m4-engineering-closure.md), [M4 to M5 Paper Handoff](docs/m4-to-m5-paper-handoff.md), [Paper Enablement Governance](docs/m4-paper-enablement-governance.md), and [Real-Broker Gaps](docs/m4-real-broker-gaps.md).
+
+## M5-01 Paper Broker Architecture & Deterministic Simulation Foundation
+
+QuantOS now has a SIMULATION-only, deterministic PaperBrokerAdapter foundation that reuses the M4 BrokerAdapter, core Order, BrokerFillEvent, core Trade, PortfolioAccounting, cancellation, and reconciliation boundaries. It includes immutable Paper venue/account/policy/scenario identities, explicit synthetic market context, deterministic fill/latency/commission fixtures, and auditable model provenance.
+
+This is engineering infrastructure, not trading activation. `PAPER_ENABLED = NO`, `LIVE_ENABLED = NO`, no real broker is connected, no credentials exist, and no research or 2027 data is accessed. The initial models are synthetic fixtures and do not claim realistic execution economics.
+
+See [Paper Broker Architecture](docs/m5-paper-broker-architecture.md), [Paper Execution Policy](docs/m5-paper-execution-policy.md), [Deterministic Simulation Foundation](docs/m5-paper-simulation-foundation.md), and [Paper Provenance](docs/m5-paper-provenance.md).

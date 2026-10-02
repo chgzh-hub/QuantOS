@@ -470,7 +470,10 @@ class SQLAlchemyBrokerSubmissionRepository:
             raise BrokerSubmissionError(
                 BrokerSubmissionErrorCode.SUBMISSION_POLICY_MISMATCH
             )
-        if adapter.authority != "DETERMINISTIC_FAKE_BROKER_ONLY":
+        if adapter.authority not in {
+            "DETERMINISTIC_FAKE_BROKER_ONLY",
+            "DETERMINISTIC_PAPER_BROKER_ENGINEERING_ONLY",
+        }:
             raise BrokerSubmissionError(
                 BrokerSubmissionErrorCode.ADAPTER_AUTHORITY_MISMATCH
             )

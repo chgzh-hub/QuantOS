@@ -1307,3 +1307,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - PAPER activation requires explicit versioned governance and must remain separate from LIVE authorization.
 - Fake-broker validation does not establish real-broker compatibility.
 - Real broker credentials must not be introduced until a separately authorized broker-integration milestone.
+
+## 97. M5 Paper Broker Foundation Safety
+
+- PaperBrokerAdapter must implement the existing broker-neutral BrokerAdapter contract.
+- Paper execution must reuse RiskAuthorization, ExecutionEngine, core Order, BrokerFillEvent, core Trade, and PortfolioAccountingEngine.
+- Paper adapters must never directly mutate Order, Trade, cash, positions, or PnL.
+- Paper market context and execution models must be explicit, versioned, and auditable.
+- Paper execution randomness must be deterministic or explicitly seeded and reproducible.
+- Engineering paper models must not be represented as realistic market microstructure without evidence.
+- Implementing paper broker support does not enable PAPER execution.
+- PAPER and LIVE activation remain separate governance actions.

@@ -134,7 +134,10 @@ class BrokerCancelPolicy(DomainModel):
     cancel_fill_race_behavior: Literal[
         "EFFECTIVE_BOUNDARY_REQUIRED_POST_BOUNDARY_BLOCK"
     ]
-    authority: Literal["TESTING_FAKE_BROKER_ONLY"]
+    authority: Literal[
+        "TESTING_FAKE_BROKER_ONLY",
+        "PAPER_BROKER_ENGINEERING_SIMULATION_ONLY",
+    ]
     created_at: UtcDateTime
     cancel_policy_hash: Sha256Hex
 
@@ -154,7 +157,11 @@ class BrokerCancelPolicy(DomainModel):
                 "cancel_fill_race_behavior": (
                     "EFFECTIVE_BOUNDARY_REQUIRED_POST_BOUNDARY_BLOCK"
                 ),
-                "authority": "TESTING_FAKE_BROKER_ONLY",
+                "authority": (
+                    "TESTING_FAKE_BROKER_ONLY"
+                    if adapter.authority == "DETERMINISTIC_FAKE_BROKER_ONLY"
+                    else "PAPER_BROKER_ENGINEERING_SIMULATION_ONLY"
+                ),
                 "created_at": created_at,
             },
             "cancel_policy",
