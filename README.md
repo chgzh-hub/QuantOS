@@ -1059,3 +1059,11 @@ QuantOS now has an execution-wide, analysis-first recovery coordinator, immutabl
 The engineering handoff is `READY_FOR_PAPER_BROKER_ENGINEERING`, not PAPER enablement. `PAPER_ENABLED = NO`, `LIVE_ENABLED = NO`, and real-broker readiness remains `NOT_EVALUATED`. A future paper adapter must use the same RiskAuthorization, ExecutionEngine, Order, and BrokerAdapter boundaries; it cannot use backtest shortcuts.
 
 See [Execution Recovery](docs/m4-execution-recovery.md), [End-to-End Failure Injection](docs/m4-end-to-end-failure-injection.md), [Paper-Broker Readiness](docs/m4-paper-broker-readiness.md), and [Execution Traceability](docs/m4-execution-traceability.md).
+
+## M4-07 Execution Engineering Closure & Paper-Broker Handoff
+
+M4 Execution Engineering is complete with state `M4_EXECUTION_ENGINEERING_COMPLETE` and handoff `READY_FOR_M5_PAPER_TRADING_ENGINEERING`. The complete RiskAuthorization-to-recovery execution chain is frozen as broker-neutral authority for the future paper layer.
+
+This handoff does not activate trading. `PAPER_ENABLED = NO`, `LIVE_ENABLED = NO`, real-broker integration is not started, and no broker credentials are present. Future paper support must reuse RiskAuthorization, ExecutionEngine, core Order/Trade, lifecycle, accounting, cancellation, reconciliation, and recovery; it may differ only at the broker adapter and explicit versioned simulation-model boundaries.
+
+See [M4 Engineering Closure](docs/m4-engineering-closure.md), [M4 to M5 Paper Handoff](docs/m4-to-m5-paper-handoff.md), [Paper Enablement Governance](docs/m4-paper-enablement-governance.md), and [Real-Broker Gaps](docs/m4-real-broker-gaps.md).

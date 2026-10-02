@@ -1297,3 +1297,13 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - PAPER must use the same RiskAuthorization and ExecutionEngine boundaries as future broker execution.
 - PAPER and LIVE must remain disabled until separately governed.
 - Recovery may rebuild local derived state but must not fabricate broker fills or rewrite economic history.
+
+## 96. M4 Closure and Paper-Broker Handoff Safety
+
+- Paper trading must reuse the same RiskAuthorization, ExecutionEngine, Order, Trade, and PortfolioAccounting boundaries as broker-neutral execution.
+- PaperBrokerAdapter must implement the broker-neutral BrokerAdapter contract rather than bypassing execution services.
+- Paper fills may only affect portfolio state through BrokerFillEvent → core Trade → PortfolioAccountingEngine.
+- Implementing paper support does not automatically authorize PAPER execution.
+- PAPER activation requires explicit versioned governance and must remain separate from LIVE authorization.
+- Fake-broker validation does not establish real-broker compatibility.
+- Real broker credentials must not be introduced until a separately authorized broker-integration milestone.
