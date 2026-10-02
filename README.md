@@ -1075,3 +1075,12 @@ QuantOS now has a SIMULATION-only, deterministic PaperBrokerAdapter foundation t
 This is engineering infrastructure, not trading activation. `PAPER_ENABLED = NO`, `LIVE_ENABLED = NO`, no real broker is connected, no credentials exist, and no research or 2027 data is accessed. The initial models are synthetic fixtures and do not claim realistic execution economics.
 
 See [Paper Broker Architecture](docs/m5-paper-broker-architecture.md), [Paper Execution Policy](docs/m5-paper-execution-policy.md), [Deterministic Simulation Foundation](docs/m5-paper-simulation-foundation.md), and [Paper Provenance](docs/m5-paper-provenance.md).
+
+
+## M5-02 Paper Execution Models
+
+QuantOS now has an explicit, versioned Paper market-data authority and deterministic Fill V2, slippage, latency, and commission model composition. Quote, bar, and reference-price contexts are immutable; freshness, future-context, sequence, no-lookahead, quantity, time-ordering, and LIMIT-price protections fail closed. Model and context hashes flow into auditable per-fill economic provenance while M4 remains the sole Trade and portfolio-accounting authority.
+
+This is engineering simulation only. `PAPER_ENABLED = NO`, `LIVE_ENABLED = NO`, there is no provider or real-broker call, and the synthetic models make no execution-realism claim.
+
+See [Paper Market Data Authority](docs/m5-paper-market-data-authority.md), [Paper Fill Models](docs/m5-paper-fill-models.md), [Paper Latency, Slippage, and Commission](docs/m5-paper-latency-slippage-commission.md), and [Paper Model Provenance](docs/m5-paper-model-provenance.md).

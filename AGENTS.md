@@ -1318,3 +1318,15 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Engineering paper models must not be represented as realistic market microstructure without evidence.
 - Implementing paper broker support does not enable PAPER execution.
 - PAPER and LIVE activation remain separate governance actions.
+
+
+## 98. M5 Paper Execution Model Safety
+
+- Paper execution prices must come from explicit versioned PaperMarketContext authority.
+- Paper fill, slippage, latency, and commission behavior must be explicit, versioned, and auditable.
+- Paper execution models must never use future market context to determine current fills.
+- Risk valuation marks and paper execution prices are separate authorities and must not be conflated.
+- Paper execution models must preserve Order limit-price protection.
+- Paper model randomness must be deterministic or explicitly seeded and reproducible.
+- Paper simulation assumptions must not be represented as realistic market behavior without evidence.
+- PAPER and LIVE remain disabled until separately governed.

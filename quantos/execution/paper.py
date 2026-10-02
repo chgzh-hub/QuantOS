@@ -92,6 +92,7 @@ class PaperVenueOrderStatus(StrEnum):
 
 class PaperModelKind(StrEnum):
     FILL = "fill"
+    SLIPPAGE = "slippage"
     LATENCY = "latency"
     COMMISSION = "commission"
 
