@@ -57,7 +57,7 @@ def test_paper_venue_migration_upgrade_downgrade_upgrade(
     try:
         with patch.dict(os.environ, environment):
             config = Config("alembic.ini")
-            command.upgrade(config, "head")
+            command.upgrade(config, "0016_paper_venue_state")
             revision, tables = asyncio.run(_state(isolated))
             assert revision == "0016_paper_venue_state"
             assert TABLES <= tables
@@ -67,10 +67,15 @@ def test_paper_venue_migration_upgrade_downgrade_upgrade(
             assert revision == "0015_execution_recovery"
             assert TABLES.isdisjoint(tables)
 
+            command.upgrade(config, "0016_paper_venue_state")
+            revision, tables = asyncio.run(_state(isolated))
+            assert revision == "0016_paper_venue_state"
+            assert TABLES <= tables
+
             command.upgrade(config, "head")
             command.check(config)
             revision, tables = asyncio.run(_state(isolated))
-            assert revision == "0016_paper_venue_state"
+            assert revision == "0017_paper_market_session"
             assert TABLES <= tables
     finally:
         asyncio.run(_drop_database(test_database_settings, database_name))

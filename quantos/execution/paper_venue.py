@@ -50,6 +50,7 @@ class DurablePaperVenueOrderStatus(StrEnum):
     PARTIALLY_FILLED = "partially_filled"
     FILLED = "filled"
     CANCELLED = "cancelled"
+    EXPIRED = "expired"
     REJECTED = "rejected"
 
 
@@ -62,6 +63,7 @@ class PaperVenueEventType(StrEnum):
     ORDER_FILLED = "order_filled"
     CANCEL_ACCEPTED = "cancel_accepted"
     CANCEL_REJECTED = "cancel_rejected"
+    ORDER_EXPIRED = "order_expired"
     SESSION_CLOSED = "session_closed"
     RECOVERY_MARKED = "recovery_marked"
 
@@ -229,6 +231,7 @@ class PaperVenueOrder(DomainModel):
     status: DurablePaperVenueOrderStatus
     accepted_at: UtcDateTime
     cancelled_at: UtcDateTime | None
+    expired_at: UtcDateTime | None = None
     filled_quantity: NonNegativeDecimal
     order_hash: Sha256Hex
 
@@ -258,6 +261,7 @@ class PaperVenueOrder(DomainModel):
                 "status": DurablePaperVenueOrderStatus.OPEN,
                 "accepted_at": accepted_at,
                 "cancelled_at": None,
+                "expired_at": None,
                 "filled_quantity": Decimal("0"),
             }
         )
@@ -298,6 +302,21 @@ class PaperVenueOrder(DomainModel):
             }
         )
 
+    def expire(self, *, expired_at: datetime) -> PaperVenueOrder:
+        if self.status not in {
+            DurablePaperVenueOrderStatus.OPEN,
+            DurablePaperVenueOrderStatus.PARTIALLY_FILLED,
+        }:
+            raise PaperVenueError(PaperVenueErrorCode.PAPER_VENUE_ACTION_FORBIDDEN)
+        return _order_finish(
+            {
+                **self.model_dump(exclude={"order_hash"}),
+                "status": DurablePaperVenueOrderStatus.EXPIRED,
+                "expired_at": expired_at,
+                "cancelled_at": None,
+            }
+        )
+
     @model_validator(mode="after")
     def validate_order(self) -> Self:
         if (self.order_type is OrderType.LIMIT) != (self.limit_price is not None):
@@ -308,6 +327,10 @@ class PaperVenueOrder(DomainModel):
             self.cancelled_at is not None
         ):
             raise ValueError("paper venue cancel semantics differ")
+        if (self.status is DurablePaperVenueOrderStatus.EXPIRED) != (
+            self.expired_at is not None
+        ):
+            raise ValueError("paper venue expiry semantics differ")
         expected = portfolio_semantic_hash(
             self.model_dump(mode="json", exclude={"order_hash"})
         )
@@ -507,6 +530,7 @@ class PaperVenueReconciliation(DomainModel):
             venue_terminal = order.status in {
                 DurablePaperVenueOrderStatus.FILLED,
                 DurablePaperVenueOrderStatus.CANCELLED,
+                DurablePaperVenueOrderStatus.EXPIRED,
             }
             local_terminal = local_status in {
                 OrderStatus.FILLED,

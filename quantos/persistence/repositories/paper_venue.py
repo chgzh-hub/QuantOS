@@ -242,6 +242,52 @@ class SQLAlchemyPaperVenueRepository:
             await session.flush()
             return after
 
+    async def expire_order(
+        self,
+        *,
+        session_id: UUID,
+        venue_order_id: str,
+        expired_at: datetime,
+    ) -> PaperVenueOrder:
+        async with self._session() as session:
+            session_value = self._session_model(
+                await self._locked_session(session, session_id)
+            )
+            if session_value.status is not PaperVenueSessionStatus.OPEN:
+                raise PaperVenueError(PaperVenueErrorCode.PAPER_VENUE_SESSION_NOT_OPEN)
+            row = await session.scalar(
+                select(PaperVenueOrderORM)
+                .where(
+                    PaperVenueOrderORM.session_id == session_id,
+                    PaperVenueOrderORM.venue_order_id == venue_order_id,
+                )
+                .with_for_update()
+            )
+            if row is None:
+                raise PaperVenueError(PaperVenueErrorCode.PAPER_VENUE_ORDER_NOT_FOUND)
+            before = self._order_model(row)
+            if before.status is DurablePaperVenueOrderStatus.EXPIRED:
+                return before
+            after = before.expire(expired_at=expired_at)
+            self._update_order_row(row, after)
+            event = PaperVenueEvent.create(
+                session_id=session_id,
+                venue_order_id=venue_order_id,
+                sequence=await self._next_event_sequence(session, session_id),
+                event_type=PaperVenueEventType.ORDER_EXPIRED,
+                before_status=before.status.value,
+                after_status=after.status.value,
+                payload={
+                    "order_hash": after.order_hash,
+                    "reason_code": "SESSION_EXPIRED",
+                    "local_status_mapping": "cancelled",
+                },
+                effective_timestamp=expired_at,
+            )
+            session.add(self._event_row(event))
+            await session.flush()
+            return after
+
     async def close_session(
         self, session_id: UUID, *, closed_at: datetime
     ) -> PaperVenueSession:
@@ -391,6 +437,7 @@ class SQLAlchemyPaperVenueRepository:
             filled_quantity=value.filled_quantity,
             accepted_at=value.accepted_at,
             cancelled_at=value.cancelled_at,
+            expired_at=value.expired_at,
             order_hash=value.order_hash,
             order_payload=value.model_dump(mode="json"),
         )
@@ -434,9 +481,10 @@ class SQLAlchemyPaperVenueRepository:
         row.status = value.status.value
         row.filled_quantity = value.filled_quantity
         row.cancelled_at = value.cancelled_at
+        row.expired_at = value.expired_at
         row.order_hash = value.order_hash
         row.order_payload = value.model_dump(mode="json")
-        row.updated_at = value.cancelled_at or value.accepted_at
+        row.updated_at = value.cancelled_at or value.expired_at or value.accepted_at
 
     @staticmethod
     def _update_session_row(

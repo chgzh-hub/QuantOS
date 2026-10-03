@@ -1341,3 +1341,15 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Paper venue state must not directly mutate core Order, Trade, or PortfolioAccounting state.
 - OPEN paper sessions must not silently change execution models or market authority.
 - PAPER and LIVE remain disabled until separately governed.
+
+
+## 100. M5 Paper Market-Session and Orderbook Safety
+
+- Paper market-session state must be explicit and separate from durable PaperVenueSession identity.
+- Paper orderbooks should be deterministic projections of durable venue facts rather than a second independent economic truth.
+- Paper matching priority must be explicit, versioned, deterministic, and must not be represented as real exchange queue position.
+- HALTED paper sessions must not generate new fills.
+- Market-session closure must deterministically resolve session-bound orders according to explicit time-in-force policy.
+- Paper venue matching must reuse versioned PaperExecutionModelSet and must not reimplement fill, slippage, latency, or commission economics.
+- Internal paper orders must not self-match unless a separately governed exchange-simulation model is introduced.
+- PAPER and LIVE remain disabled until separately governed.

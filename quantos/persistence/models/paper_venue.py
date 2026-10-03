@@ -71,6 +71,7 @@ class PaperVenueOrderORM(Base):
         DateTime(timezone=True), nullable=False
     )
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     order_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     order_payload: Mapped[dict[str, object]] = mapped_column(JSONB, nullable=False)
     created_at: Mapped[datetime] = mapped_column(

@@ -1093,3 +1093,12 @@ QuantOS now has a durable simulated venue boundary with deterministic PaperVenue
 This is a restart-safe engineering foundation only. `PAPER_ENABLED = NO`, `LIVE_ENABLED = NO`, and there are no real-broker, Provider, research, credential, or 2027 side effects.
 
 See [Paper Venue State](docs/m5-paper-venue-state.md), [Paper Session](docs/m5-paper-session.md), [Paper Venue Recovery](docs/m5-paper-venue-recovery.md), and [Paper/Local Reconciliation](docs/m5-paper-local-reconciliation.md).
+
+
+## M5-04 Paper Orderbook & Session Control
+
+QuantOS now has an explicit Paper market-session lifecycle, append-only session events, deterministic price-time engineering priority, a restart-safe orderbook projection, context-bound matching evaluations, and idempotent DAY/GTC close handling. The orderbook is derived from durable venue facts and is not a second economic truth.
+
+This is a deterministic engineering orderbook, not real exchange microstructure. It makes no claims about queue position, hidden liquidity, market impact, routing, or auctions. `PAPER_ENABLED = NO` and `LIVE_ENABLED = NO`.
+
+See [Paper Market Session](docs/m5-paper-market-session.md), [Paper Orderbook](docs/m5-paper-orderbook.md), [Paper Venue Lifecycle](docs/m5-paper-venue-lifecycle.md), and [Paper Time-in-Force](docs/m5-paper-time-in-force.md).

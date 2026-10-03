@@ -45,6 +45,8 @@ def test_database_resources_are_lazy_and_register_only_approved_tables() -> None
         "instruments",
         "order_intents",
         "orders",
+        "paper_market_session_events",
+        "paper_market_sessions",
         "paper_venue_events",
         "paper_venue_fills",
         "paper_venue_orders",
