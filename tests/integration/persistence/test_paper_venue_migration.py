@@ -75,7 +75,7 @@ def test_paper_venue_migration_upgrade_downgrade_upgrade(
             command.upgrade(config, "head")
             command.check(config)
             revision, tables = asyncio.run(_state(isolated))
-            assert revision == "0017_paper_market_session"
+            assert revision == "0018_paper_runtime"
             assert TABLES <= tables
     finally:
         asyncio.run(_drop_database(test_database_settings, database_name))

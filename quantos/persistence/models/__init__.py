@@ -54,6 +54,10 @@ from quantos.persistence.models.paper_market_session import (
     PaperMarketSessionEventORM,
     PaperMarketSessionORM,
 )
+from quantos.persistence.models.paper_runtime import (
+    PaperRuntimeEventORM,
+    PaperRuntimeSessionORM,
+)
 from quantos.persistence.models.paper_venue import (
     PaperVenueEventORM,
     PaperVenueFillORM,
@@ -102,6 +106,8 @@ __all__ = [
     "OrderORM",
     "PaperMarketSessionEventORM",
     "PaperMarketSessionORM",
+    "PaperRuntimeEventORM",
+    "PaperRuntimeSessionORM",
     "PaperVenueEventORM",
     "PaperVenueFillORM",
     "PaperVenueOrderORM",

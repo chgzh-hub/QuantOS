@@ -1353,3 +1353,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Paper venue matching must reuse versioned PaperExecutionModelSet and must not reimplement fill, slippage, latency, or commission economics.
 - Internal paper orders must not self-match unless a separately governed exchange-simulation model is introduced.
 - PAPER and LIVE remain disabled until separately governed.
+
+
+## 101. M5 Paper Runtime Orchestration Safety
+
+- Paper runtime orchestration must call existing Risk, Execution, Order, Fill, Trade, Accounting, Venue, and Reconciliation services rather than reimplement their business logic.
+- Paper runtime event ordering must be explicit, deterministic, and safety-first.
+- Economic event timestamps must come from explicit runtime/model clocks rather than uncontrolled wall-clock time.
+- Runtime restart must inspect durable downstream facts before retrying an event that may already have caused an external or economic effect.
+- Runtime pause or stop must not be interpreted as broker cancellation or market-session closure.
+- Replay must verify durable orchestration history and must not duplicate economic side effects.
+- PAPER and LIVE remain disabled until separately governed.

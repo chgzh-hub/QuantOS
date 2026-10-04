@@ -65,7 +65,7 @@ def test_paper_market_session_migration_upgrade_downgrade_upgrade(
             config = Config("alembic.ini")
             command.upgrade(config, "head")
             revision, tables, columns = asyncio.run(_state(isolated))
-            assert revision == "0017_paper_market_session"
+            assert revision == "0018_paper_runtime"
             assert TABLES <= tables
             assert "expired_at" in columns
 
@@ -78,7 +78,7 @@ def test_paper_market_session_migration_upgrade_downgrade_upgrade(
             command.upgrade(config, "head")
             command.check(config)
             revision, tables, columns = asyncio.run(_state(isolated))
-            assert revision == "0017_paper_market_session"
+            assert revision == "0018_paper_runtime"
             assert TABLES <= tables
             assert "expired_at" in columns
     finally:

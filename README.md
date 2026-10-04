@@ -1102,3 +1102,12 @@ QuantOS now has an explicit Paper market-session lifecycle, append-only session 
 This is a deterministic engineering orderbook, not real exchange microstructure. It makes no claims about queue position, hidden liquidity, market impact, routing, or auctions. `PAPER_ENABLED = NO` and `LIVE_ENABLED = NO`.
 
 See [Paper Market Session](docs/m5-paper-market-session.md), [Paper Orderbook](docs/m5-paper-orderbook.md), [Paper Venue Lifecycle](docs/m5-paper-venue-lifecycle.md), and [Paper Time-in-Force](docs/m5-paper-time-in-force.md).
+
+
+## M5-05 Paper Runtime Orchestration
+
+QuantOS now has an engineering-only Paper runtime coordinator, explicit deterministic clock, safety-first durable event loop, restart/resume inspection, runtime readiness, and an end-to-end synthetic session runner. The runtime routes work through existing M4/M5 services and never becomes Order, Fill, Trade, or Accounting authority.
+
+Runtime pause and stop are distinct from broker cancellation and market close. Replay verifies durable history without repeating economic side effects. `PAPER_ENABLED = NO`, `LIVE_ENABLED = NO`, and there are no real-broker, Provider, research, credential, or 2027 side effects.
+
+See [Paper Runtime](docs/m5-paper-runtime.md), [Paper Event Loop](docs/m5-paper-event-loop.md), [Paper Session Runner](docs/m5-paper-session-runner.md), and [Paper Runtime Recovery](docs/m5-paper-runtime-recovery.md).
