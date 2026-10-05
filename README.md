@@ -1120,3 +1120,12 @@ QuantOS now has a deterministic operational-readiness aggregator, immutable Pape
 Technical readiness does not authorize operation. Explicit versioned human approval bound to exact account, venue, policy, model, market-data, and runtime authorities is required. M5-06 performs no activation: `PAPER_ACTIVATION_AUTHORIZED = NO`, `PAPER_ENABLED = NO`, and `LIVE_ENABLED = NO`.
 
 See [Paper Operational Readiness](docs/m5-paper-operational-readiness.md), [Paper Activation Governance](docs/m5-paper-activation-governance.md), [Startup and Shutdown Runbook](docs/m5-paper-startup-shutdown-runbook.md), [Operator Controls](docs/m5-paper-operator-controls.md), and [Incident Response](docs/m5-paper-incident-response.md).
+
+
+## M5-07 Paper Engineering Closure
+
+M5 Paper engineering is formally complete and frozen as `M5_PAPER_ENGINEERING_COMPLETE`, with handoff `READY_FOR_PAPER_ACTIVATION_MILESTONE`. The broker-neutral Risk → Execution → internal durable Paper Venue → Runtime → Trade/Accounting → Operational Readiness → Governance chain is closed without introducing a second trading stack.
+
+Closure is not activation. The operational market feed is not configured, activation blockers remain explicit, and `PAPER_ACTIVATION_AUTHORIZED = NO`, `PAPER_ENABLED = NO`, and `LIVE_ENABLED = NO`. The next milestone may review and remediate prerequisites only after separate authorization.
+
+See [M5 Engineering Closure](docs/m5-engineering-closure.md), [Paper Activation Handoff](docs/m5-paper-activation-handoff.md), [Activation Blockers](docs/m5-paper-activation-blockers.md), [Activation Scope](docs/m5-paper-activation-scope.md), and [Traceability Closure](docs/m5-paper-traceability-closure.md).

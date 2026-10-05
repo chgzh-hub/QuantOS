@@ -1375,3 +1375,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Shutdown or runtime stop must not be interpreted as automatic order cancellation.
 - Paper operational incidents must preserve durable economic facts and must never reset the system by deleting Trade, Fill, Order, or Accounting history.
 - PAPER and LIVE authorization remain separate governance domains.
+
+
+## 103. M5 Paper Engineering Closure Safety
+
+- Completing Paper engineering does not authorize or enable PAPER trading.
+- PAPER activation must occur only in a separate explicitly authorized activation milestone with immutable human governance approval.
+- Paper activation scope must be explicit and must not exceed approved instruments, order types, TIF, account, venue, policies, models, or effective window.
+- Synthetic PaperMarketContext validation does not establish operational market-data readiness.
+- Incomplete features such as GTC carry-forward or automated CLOSE_POSITIONS must remain explicit and must constrain activation scope.
+- External broker paper/sandbox integration must be treated as a separate integration domain from the internal durable PaperBrokerAdapter.
+- PAPER and LIVE remain separate governance domains.
