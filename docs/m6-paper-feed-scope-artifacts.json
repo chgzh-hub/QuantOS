@@ -1,0 +1,518 @@
+{
+  "content_hash": "e4c6d403288ca6386644f9d07fe5994f6c5f260b4495e9717f9774bae8d742f0",
+  "architecture": {
+    "content_hash": "9d385976317cdb5ddbc44c96d49190d82a134f83eb171f51dbec46a76373d8d6",
+    "m601_hashes": [
+      "b2f7cc9aede8122ec7491b1d9791c34f4cfbe82f6b478d8e296f2d2df9f44c5c",
+      "d8fdc35062281164ef9f288a1b99a5a2fc833d024f4e2629e1354e938cc4bb26",
+      "c81aa4256b1e44878be6fce1d17cc3a094226e6cd7a7909d0967f0008c707e50",
+      "d4865f01263a02e34ff3e3f809b47c7281bf3a462e31c1fc3365f07d54358f6c"
+    ],
+    "paper_activation_authorized": false,
+    "paper_enabled": false,
+    "live_enabled": false,
+    "contract": "CONTRACT_READY",
+    "test_adapter": "TEST_ADAPTER_READY",
+    "components": [
+      "provider-neutral protocol",
+      "versioned identity and numerical outage policy",
+      "append-only normalized feed audit",
+      "ephemeral connection latch",
+      "Decimal quote/bar",
+      "freshness/sequence/authority/scope boundary",
+      "explicit operational context distinct from synthetic M5 context"
+    ],
+    "real_provider_configured": false,
+    "real_provider_validated": false
+  },
+  "scope_decision": {
+    "content_hash": "1480bfd5ac6b4ccbbdd160509034fe6802fa3b4f74831ec9a43aba5dcb572d12",
+    "m601_hashes": [
+      "b2f7cc9aede8122ec7491b1d9791c34f4cfbe82f6b478d8e296f2d2df9f44c5c",
+      "d8fdc35062281164ef9f288a1b99a5a2fc833d024f4e2629e1354e938cc4bb26",
+      "c81aa4256b1e44878be6fce1d17cc3a094226e6cd7a7909d0967f0008c707e50",
+      "d4865f01263a02e34ff3e3f809b47c7281bf3a462e31c1fc3365f07d54358f6c"
+    ],
+    "paper_activation_authorized": false,
+    "paper_enabled": false,
+    "live_enabled": false,
+    "status": "NOT_CONFIGURED",
+    "requirements": [
+      "explicit operator-selected exact instrument/exchange pairs",
+      "immutable durable version and effective window",
+      "no research-universe or provider-capability inheritance",
+      "MARKET/LIMIT only",
+      "DAY only",
+      "no GTC",
+      "no automated CLOSE_POSITIONS",
+      "internal durable venue",
+      "policy/model/feed authority binding"
+    ]
+  },
+  "evaluation": {
+    "content_hash": "3dbe62ac48f928db4c146d673de91c01a5a4764d3c5bbfbe1509279659cc7e74",
+    "m601_hashes": [
+      "b2f7cc9aede8122ec7491b1d9791c34f4cfbe82f6b478d8e296f2d2df9f44c5c",
+      "d8fdc35062281164ef9f288a1b99a5a2fc833d024f4e2629e1354e938cc4bb26",
+      "c81aa4256b1e44878be6fce1d17cc3a094226e6cd7a7909d0967f0008c707e50",
+      "d4865f01263a02e34ff3e3f809b47c7281bf3a462e31c1fc3365f07d54358f6c"
+    ],
+    "paper_activation_authorized": false,
+    "paper_enabled": false,
+    "live_enabled": false,
+    "scenarios": [
+      {
+        "content_hash": "e7768862506443d52e363d65d7f7dfccd656c310ad0e62a8ab33c762511283d7",
+        "scenario_id": "protocol",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[protocol]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "09429763014b09ecb588bcfcbfb33985165fd21d0f5590036a048b0d89f59324",
+        "scenario_id": "identity",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[identity]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "2cdf81d82f0d3406f3d3b292f48f9932a109f03a27a2e3dcb62a92e558e75ed7",
+        "scenario_id": "capability",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[capability]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "374ea9171604224cd25b9847520257cb19d4e8867fc17afc11468f6b346d9d44",
+        "scenario_id": "connect",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[connect]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "807e20281590c952b8bd9e845d3a1cd68db552b307ee48fd077ee84255f649d0",
+        "scenario_id": "disconnect",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[disconnect]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "f9811cff2a16ff0d81b8f67688e4bd1209e7d8698fac5ce5520b04ff14551aa7",
+        "scenario_id": "quote_valid",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[quote_valid]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "535471acb464d5c0525f641cebc2de79e3a608392daec78bbeef334f5d9779e0",
+        "scenario_id": "quote_duplicate",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[quote_duplicate]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "346613c8f6f41ca6ce10ad7e32b66e142e0b847214ed5f4447a1721d56f0c374",
+        "scenario_id": "quote_crossed",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[quote_crossed]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "48a4ba07b8d182d7f3e7700fbe877e59ad53cf5e96c5cec35de83556fd3d236c",
+        "scenario_id": "quote_zero_bid",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[quote_zero_bid]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "e52a65f8bd5d7aaf29f63b9c98da3a41d216418fac502bdee8e9fba24fa5b761",
+        "scenario_id": "quote_zero_ask",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[quote_zero_ask]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "f57eadc3900a46491e2c71d76d277309c67ef85f2ac375bf7024ee62f42dbac1",
+        "scenario_id": "quote_future",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[quote_future]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "701542cc52c64a058d2e2e437a3bb7afd2e709e4868299a9be83437c67ff664b",
+        "scenario_id": "quote_stale",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[quote_stale]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "711878afb422eedc44209f76ae46d6e956576b571c56699fa8bc268301d7ecd4",
+        "scenario_id": "quote_out_of_order",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[quote_out_of_order]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "ce58b9f1589e5ae43a6f3b1200d62626cec9a3af0b5b4e7835fe4e0d5eb17182",
+        "scenario_id": "bar_valid",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[bar_valid]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "6a4f532c239039dbcd897646827476226f70aac261e66b5ed7f34642b89f8955",
+        "scenario_id": "bar_ohlc",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[bar_ohlc]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "98c4a88dc17169aaf9696ff0ea800c0f13f8d0977366d4c7b7dd4d77c10f4810",
+        "scenario_id": "bar_volume",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[bar_volume]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "0dec2997c937d3aa62319c7ed75491b94f6d5b9a0ef4a4f4e26af137731a8880",
+        "scenario_id": "bar_timeframe",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[bar_timeframe]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "178286daf18f7bdce3c1c6faa54ace12bffdef5c955a87ea4a05bbacd5112ad5",
+        "scenario_id": "connect_failure",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[connect_failure]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "5999c1c653fdc054241c991a0ac7197e492e11baed4dbad8737c754cea6af82b",
+        "scenario_id": "reconnect",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[reconnect]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "5a391be94dce0af72cda6f6d88e288f448996901646784476c14068983d17ac0",
+        "scenario_id": "reconnect_stale",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[reconnect_stale]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "a1ca59117880f653787a3732c895ebdaab9a154b19cb194cf99b64842cc7a71d",
+        "scenario_id": "sequence_gap",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[sequence_gap]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "1d63a74820117018251bd09c856b70e8f8461af01b34d4ce69aac292d8c71120",
+        "scenario_id": "restart",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[restart]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "06f77a2b2537837982c10de06e652f7e0a740866f326e820e127647d7eb97db5",
+        "scenario_id": "scope_missing",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[scope_missing]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "cde9a9a6972bc86aad18bf6930f0f88d078e82422ca6fae06e05c83df645e5ad",
+        "scenario_id": "scope_draft",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[scope_draft]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "a78b3bdb00924045dec4f325059119d003136bf1ef67ededb58f68457696f83c",
+        "scenario_id": "scope_test_only",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[scope_test_only]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "544699bd6012be342473518a19b877a12fb457cc37385a577594d86bbec59c4d",
+        "scenario_id": "scope_allowed",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[scope_allowed]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "39916d22670ec1ad69b4691cd95c1f71a01f1b70c8ac1a14bd2901470e892698",
+        "scenario_id": "scope_unknown",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[scope_unknown]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "2a2329bd4128427131bec43dbb743d905af99dab1260b247b28dc318c08387b3",
+        "scenario_id": "scope_exchange",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[scope_exchange]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "4cb667e531b8f84a21ea1dd2b55c3da7f9ad513be7a1cb45a8d59ace6bcbf2fe",
+        "scenario_id": "market_allowed",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[market_allowed]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "1952c36e18ccd607c8c6a903056af7be825dfd09883f424eb9e0586f322d75e0",
+        "scenario_id": "limit_allowed",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[limit_allowed]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "0ad5333d636097bd6e9bbc4b8f94c2faabd19e3f18012af2871590033d3e0201",
+        "scenario_id": "day_allowed",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[day_allowed]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "d34dfa2a4179e0fe41a2ff3571768c09b551c55749419834a0825fea80ceadee",
+        "scenario_id": "gtc_blocked",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[gtc_blocked]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "5086b3bfb201f78cd03f3490643035deaa832ea8917dd61a6eaa8bf8e7fa2c6b",
+        "scenario_id": "capability_supported",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[capability_supported]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "42fb71ef1774c90635da9d22a1a070abd1671ef21973881ea59f8cad81f9348c",
+        "scenario_id": "capability_unsupported",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[capability_unsupported]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "eec2f276c8163beb5b569103596da6cd60eeb8759fc60c359356439167cac9d5",
+        "scenario_id": "schema_mismatch",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[schema_mismatch]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "6ead7d4be89fcfcc3f081fa47f26b427b99a0a97759a39298f4b6dc7b53cef26",
+        "scenario_id": "provider_mismatch",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[provider_mismatch]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "3030b4329b207d91e3c59cb4ba2bba6fc71974ff398e3f00b0cca63a36e888a7",
+        "scenario_id": "healthy",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[healthy]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "5f2edfa25cf403446f9a56905dc98acd489f14c14ea2d6a2063d04ab60d0ce93",
+        "scenario_id": "degraded",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[degraded]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "fc5b81ee6f1a8f5831cc895382e440bd97fcf266a715430c4032e9886b7407a4",
+        "scenario_id": "blocked",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[blocked]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "cf8177a028eaaf4edc8f90f493b4c264b273399851a1388a358b38cb31ba3d55",
+        "scenario_id": "not_configured",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[not_configured]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "4797442fc1881a073e2d63aca67c26f1d8f9bd0f6c229dff89f00adfe40355b8",
+        "scenario_id": "feed_blocker",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[feed_blocker]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "6a0321b895e8663e3a9bb4d48ba87e63a2ee3f183c5f5c7ed808c5da099d87b8",
+        "scenario_id": "scope_blocker",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[scope_blocker]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "96eaa7ff2b8c5725da18a2b70c70b5a8025369b7cf1e1598e51c30f258b95383",
+        "scenario_id": "both_blockers",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[both_blockers]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "96e1e2dc51c2b163804531b8d8d8879207a53ec3e50fb444049c0c053468959c",
+        "scenario_id": "test_config",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[test_config]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "3f5dd84d40bb92edbe88ab126f4a7af17ba395cc79656ca6957514e729ff1d87",
+        "scenario_id": "activation_denied",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[activation_denied]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "0e438622193f337308021b06fa0c8ce5d6de92a41de2bd1c7138cee2b55b51b5",
+        "scenario_id": "human_absent",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[human_absent]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "b588d4523d1bdab6981c1bc562654e162d74903bae389b8482dc3f82df3f5674",
+        "scenario_id": "activation_authority_absent",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[activation_authority_absent]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "7087f7ffee71bfe43e9f0a0361db200cc4d5af868c1a404db1bb7756b0c98eeb",
+        "scenario_id": "paper_disabled",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[paper_disabled]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "171a7458215073ab23184a8b9d3a01b244387a6e97ecc00dfe3e388d835d263c",
+        "scenario_id": "live_disabled",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[live_disabled]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "dc8f3cecc0349dd0a9f61b9b9844817d27e1073c5d07dfe13c7f5cff122c631d",
+        "scenario_id": "zero_provider",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[zero_provider]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "ecb4b64bf38215fea0bb78cbc9ad0fea24b88833f42cf348a5984bfe6e3a9633",
+        "scenario_id": "zero_broker",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[zero_broker]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "dff19905e8dd5846d3615bc082da45740013757b20b74d9b9f334440fb9b98c1",
+        "scenario_id": "zero_research",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[zero_research]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "a60abf7e15340069523d2159282386d8682adebcde39a84fb78fe62d7ac0c974",
+        "scenario_id": "zero_2027",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[zero_2027]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "235650c946b3fc951b9290ea0c17b6924f9c8e7e5f6bedfc03aac5d599ead716",
+        "scenario_id": "message_conflict",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[message_conflict]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "4072c26f96eaa1d029130c092d89dc3b5272f2e6a69193e00723681661f10888",
+        "scenario_id": "reconnect_failure",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[reconnect_failure]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "4475a93eb862ad699b72494efaa9bd8cd01928f0ff33e9f5b175453c187b794a",
+        "scenario_id": "authority_mismatch",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[authority_mismatch]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "15945eb451063ac9dfdd705be3789a9faa359d2e2f3959d32ec5268ede36c411",
+        "scenario_id": "scope_revoked",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[scope_revoked]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "d1033623832b7a0000945467a7841f4180e1aacb45bbad3c07d529744ed4ab2d",
+        "scenario_id": "audit_failure",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[audit_failure]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "0e9c5957c482e68b9d53d433450f0dd3349d707c98a5fe11eb94352d92ea8e74",
+        "scenario_id": "float_rejected",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[float_rejected]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "4a7d162ff219be71533c4d129edb4f74150ea5851afc81a683bc22049c4266b0",
+        "scenario_id": "naive_rejected",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[naive_rejected]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "687b7f3ed0595a495c41b22d8d59348e52abf515a79d72edf4f2e37a0f259133",
+        "scenario_id": "scope_policy",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[scope_policy]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "4c957145837cab64b6777f1cbc98149e38a6d525a20f88fb6147ce21b9a28da0",
+        "scenario_id": "scope_model",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[scope_model]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "3c31f84b10f083ed9610b843560e0fa3d228a88d4c22823033a6a6d09283e694",
+        "scenario_id": "scope_venue",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[scope_venue]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "6ae1bedd3f95039ddfaa148b86c7dc200d64e3fca3812f9a5a2f0c2116a16752",
+        "scenario_id": "scope_expired",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[scope_expired]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "385ce9f821457b368e0860c76b53f5e1802a6cfd57f04feb3586fe87aa3af5db",
+        "scenario_id": "scope_future",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[scope_future]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "890340c5c89578a935caac765ba3705250b47cd99ed64ec70dbc9cf471b4f870",
+        "scenario_id": "hash_tamper",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[hash_tamper]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "e2c69c7e0c6cf16545bd7bd705328fa55c4b8b989af8676c830901303e8bbb89",
+        "scenario_id": "duplicate_after_reconnect",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[duplicate_after_reconnect]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "36763d81a14558655511b4ef2f19a45785520174785cea6ebcc0f24a15231e14",
+        "scenario_id": "future_received",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[future_received]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "34766457de309d23df8dbc3c74cb6c2f977e94a7ba52f5575caace14d3da732e",
+        "scenario_id": "late_message",
+        "test_node": "tests.unit.governance.test_paper_feed.test_feed_scenario[late_message]",
+        "outcome": "passed"
+      }
+    ],
+    "integration_nodes": [
+      "tests.integration.persistence.test_paper_feed.test_feed_migration_roundtrip",
+      "tests.integration.persistence.test_paper_feed.test_feed_persistence[audit_failure]",
+      "tests.integration.persistence.test_paper_feed.test_feed_persistence[restart]",
+      "tests.integration.persistence.test_paper_feed.test_feed_scope_revision_invalidates_existing_session"
+    ],
+    "test_evidence_hash": "993b3e917970e9b74728d6b76e6569f67726ce34eef010a5cfdb47841c4e990d"
+  },
+  "registry": {
+    "content_hash": "30f97f86dce2e31696d37365b28f16857ad01879b8cff124cf2fad546871746d",
+    "m601_hashes": [
+      "b2f7cc9aede8122ec7491b1d9791c34f4cfbe82f6b478d8e296f2d2df9f44c5c",
+      "d8fdc35062281164ef9f288a1b99a5a2fc833d024f4e2629e1354e938cc4bb26",
+      "c81aa4256b1e44878be6fce1d17cc3a094226e6cd7a7909d0967f0008c707e50",
+      "d4865f01263a02e34ff3e3f809b47c7281bf3a462e31c1fc3365f07d54358f6c"
+    ],
+    "paper_activation_authorized": false,
+    "paper_enabled": false,
+    "live_enabled": false,
+    "architecture_hash": "9d385976317cdb5ddbc44c96d49190d82a134f83eb171f51dbec46a76373d8d6",
+    "scope_decision_hash": "1480bfd5ac6b4ccbbdd160509034fe6802fa3b4f74831ec9a43aba5dcb572d12",
+    "evaluation_hash": "3dbe62ac48f928db4c146d673de91c01a5a4764d3c5bbfbe1509279659cc7e74",
+    "remaining_blockers": [
+      "PAPER_MARKET_DATA_SOURCE_NOT_OPERATIONAL",
+      "INSTRUMENT_ALLOWLIST_NOT_CONFIGURED",
+      "HUMAN_GOVERNANCE_APPROVAL_ABSENT",
+      "PAPER_ACTIVATION_AUTHORITY_ABSENT",
+      "PAPER_ENVIRONMENT_DISABLED"
+    ],
+    "configuration_status": "NOT_CONFIGURED / BLOCKS_PAPER_ACTIVATION",
+    "state": "M6_PAPER_FEED_SCOPE_FOUNDATION_READY_CONFIGURATION_PENDING",
+    "handoff": "AWAITING_OPERATIONAL_FEED_AND_INSTRUMENT_SCOPE_INPUTS",
+    "next_inputs": [
+      "explicit operational provider identity/configuration and validation",
+      "explicit instrument UUID/symbol/exchange scope and effective window",
+      "explicit policy/model binding",
+      "separate human governance/activation milestone; never implied by tests"
+    ]
+  }
+}

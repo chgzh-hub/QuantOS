@@ -1131,6 +1131,17 @@ Closure is not activation. The operational market feed is not configured, activa
 See [M5 Engineering Closure](docs/m5-engineering-closure.md), [Paper Activation Handoff](docs/m5-paper-activation-handoff.md), [Activation Blockers](docs/m5-paper-activation-blockers.md), [Activation Scope](docs/m5-paper-activation-scope.md), and [Traceability Closure](docs/m5-paper-traceability-closure.md).
 
 
+## M6-02 Operational Paper Feed and Instrument Scope
+
+Provider-neutral feed and explicit durable instrument-scope engineering are
+implemented; no real Provider or formal instrument universe is configured.
+PAPER activation authorization, PAPER and LIVE remain disabled.
+
+See [Operational Feed](docs/m6-paper-operational-market-feed.md),
+[Recovery](docs/m6-paper-feed-recovery.md),
+[Allowlist](docs/m6-paper-instrument-allowlist.md), and
+[Readiness](docs/m6-paper-feed-scope-readiness.md).
+
 ## M6-01 Paper Activation Prerequisite Remediation
 
 QuantOS now has a fail-closed Paper activation prerequisite layer: row-locked

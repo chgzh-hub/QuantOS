@@ -56,6 +56,11 @@ from quantos.persistence.models.paper_activation_governance import (
     PaperGovernanceApprovalORM,
     RiskAuthorizationRevocationAuditORM,
 )
+from quantos.persistence.models.paper_feed import (
+    PaperInstrumentAllowlistORM,
+    PaperMarketFeedAuditORM,
+    PaperMarketFeedSessionORM,
+)
 from quantos.persistence.models.paper_market_session import (
     PaperMarketSessionEventORM,
     PaperMarketSessionORM,
@@ -87,6 +92,9 @@ def register_models() -> None:
 
 
 __all__ = [
+    "PaperInstrumentAllowlistORM",
+    "PaperMarketFeedAuditORM",
+    "PaperMarketFeedSessionORM",
     "AuditRecordORM",
     "BacktestArtifactORM",
     "BacktestMetricsORM",

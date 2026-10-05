@@ -54,7 +54,7 @@ def test_paper_runtime_migration_upgrade_downgrade_upgrade(
             config = Config("alembic.ini")
             command.upgrade(config, "head")
             revision, tables = asyncio.run(_state(isolated))
-            assert revision == "0019_paper_activation_governance"
+            assert revision == "0020_paper_market_feed_scope"
             assert TABLES <= tables
 
             command.downgrade(config, "0017_paper_market_session")
@@ -65,7 +65,7 @@ def test_paper_runtime_migration_upgrade_downgrade_upgrade(
             command.upgrade(config, "head")
             command.check(config)
             revision, tables = asyncio.run(_state(isolated))
-            assert revision == "0019_paper_activation_governance"
+            assert revision == "0020_paper_market_feed_scope"
             assert TABLES <= tables
     finally:
         asyncio.run(_drop_database(test_database_settings, database_name))

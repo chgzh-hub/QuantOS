@@ -1401,3 +1401,12 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Any bound authority change must invalidate activation eligibility without rewriting historical approval.
 - ACTIVE Paper authority must remain blocked until a separately authorized activation milestone.
 - PAPER and LIVE authorization remain separate governance domains.
+
+## 105. Operational Paper Feed and Explicit Scope Safety
+
+- Operational Paper market data must come through an explicit provider-neutral authority boundary and must never be inferred from synthetic engineering fixtures.
+- Provider connectivity alone does not imply market-feed readiness; freshness, schema, sequence, scope, and authority must also be valid.
+- Instrument activation scope must be explicitly configured and must never be inherited automatically from research universes or provider capabilities.
+- Market-feed outages or stale data must stop new market-dependent economic actions without deleting durable order, fill, trade, or accounting facts.
+- Provider secrets must never be stored in domain artifacts, logs, Git, or governance records.
+- PAPER activation remains separately governed.
