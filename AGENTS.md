@@ -1364,3 +1364,14 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Runtime pause or stop must not be interpreted as broker cancellation or market-session closure.
 - Replay must verify durable orchestration history and must not duplicate economic side effects.
 - PAPER and LIVE remain disabled until separately governed.
+
+
+## 102. M5 Paper Operational Readiness Safety
+
+- Paper technical readiness must remain separate from Paper activation authorization.
+- PAPER activation requires explicit versioned human governance approval and must never be inferred from passing tests or environment variables.
+- Paper startup must fail closed when durable execution, venue, runtime, reconciliation, or governance authority is not ready.
+- Operator controls must call formal runtime, cancellation, reconciliation, and recovery services rather than mutate persistence directly.
+- Shutdown or runtime stop must not be interpreted as automatic order cancellation.
+- Paper operational incidents must preserve durable economic facts and must never reset the system by deleting Trade, Fill, Order, or Accounting history.
+- PAPER and LIVE authorization remain separate governance domains.

@@ -1111,3 +1111,12 @@ QuantOS now has an engineering-only Paper runtime coordinator, explicit determin
 Runtime pause and stop are distinct from broker cancellation and market close. Replay verifies durable history without repeating economic side effects. `PAPER_ENABLED = NO`, `LIVE_ENABLED = NO`, and there are no real-broker, Provider, research, credential, or 2027 side effects.
 
 See [Paper Runtime](docs/m5-paper-runtime.md), [Paper Event Loop](docs/m5-paper-event-loop.md), [Paper Session Runner](docs/m5-paper-session-runner.md), and [Paper Runtime Recovery](docs/m5-paper-runtime-recovery.md).
+
+
+## M5-06 Paper Operational Readiness
+
+QuantOS now has a deterministic operational-readiness aggregator, immutable Paper governance model, typed operator controls, executable startup/shutdown checklists, incident-safe emergency-stop plan, and activation dry run. Health, technical readiness, and activation authorization remain distinct. Existing Risk, Execution, Venue, Session, Runtime, Recovery, Reconciliation, and kill-switch authorities are aggregated rather than reimplemented.
+
+Technical readiness does not authorize operation. Explicit versioned human approval bound to exact account, venue, policy, model, market-data, and runtime authorities is required. M5-06 performs no activation: `PAPER_ACTIVATION_AUTHORIZED = NO`, `PAPER_ENABLED = NO`, and `LIVE_ENABLED = NO`.
+
+See [Paper Operational Readiness](docs/m5-paper-operational-readiness.md), [Paper Activation Governance](docs/m5-paper-activation-governance.md), [Startup and Shutdown Runbook](docs/m5-paper-startup-shutdown-runbook.md), [Operator Controls](docs/m5-paper-operator-controls.md), and [Incident Response](docs/m5-paper-incident-response.md).
