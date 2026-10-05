@@ -1129,3 +1129,24 @@ M5 Paper engineering is formally complete and frozen as `M5_PAPER_ENGINEERING_CO
 Closure is not activation. The operational market feed is not configured, activation blockers remain explicit, and `PAPER_ACTIVATION_AUTHORIZED = NO`, `PAPER_ENABLED = NO`, and `LIVE_ENABLED = NO`. The next milestone may review and remediate prerequisites only after separate authorization.
 
 See [M5 Engineering Closure](docs/m5-engineering-closure.md), [Paper Activation Handoff](docs/m5-paper-activation-handoff.md), [Activation Blockers](docs/m5-paper-activation-blockers.md), [Activation Scope](docs/m5-paper-activation-scope.md), and [Traceability Closure](docs/m5-paper-traceability-closure.md).
+
+
+## M6-01 Paper Activation Prerequisite Remediation
+
+QuantOS now has a fail-closed Paper activation prerequisite layer: row-locked
+kill-switch revocation reuses the existing RiskAuthorization ledger, governance
+approvals use immutable records plus append-only events, activation authority is
+durable but cannot become ACTIVE, and feed/allowlist readiness is explicit. A
+structured Preflight and Dry Run report precise remaining blockers without
+enabling operation.
+
+This milestone performs no activation. The operational feed, instrument
+allowlist, human approval, activation authority, and Paper environment remain
+unconfigured or disabled. `PAPER_ACTIVATION_AUTHORIZED = NO`,
+`PAPER_ENABLED = NO`, and `LIVE_ENABLED = NO`.
+
+See [Paper Activation Prerequisites](docs/m6-paper-activation-prerequisites.md),
+[Kill-Switch Revocation](docs/m6-kill-switch-revocation.md),
+[Paper Governance Persistence](docs/m6-paper-governance-persistence.md),
+[Paper Market Feed Authority](docs/m6-paper-market-feed-authority.md), and
+[Paper Activation Remediation](docs/m6-paper-activation-remediation.md).

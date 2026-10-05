@@ -50,6 +50,12 @@ from quantos.persistence.models.order_lifecycle import (
     ExecutionOrderLinkORM,
     OrderLifecycleEventORM,
 )
+from quantos.persistence.models.paper_activation_governance import (
+    PaperActivationAuthorityORM,
+    PaperGovernanceApprovalEventORM,
+    PaperGovernanceApprovalORM,
+    RiskAuthorizationRevocationAuditORM,
+)
 from quantos.persistence.models.paper_market_session import (
     PaperMarketSessionEventORM,
     PaperMarketSessionORM,
@@ -104,6 +110,9 @@ __all__ = [
     "OrderSubmissionEventORM",
     "OrderSubmissionRecordORM",
     "OrderORM",
+    "PaperActivationAuthorityORM",
+    "PaperGovernanceApprovalEventORM",
+    "PaperGovernanceApprovalORM",
     "PaperMarketSessionEventORM",
     "PaperMarketSessionORM",
     "PaperRuntimeEventORM",
@@ -120,6 +129,7 @@ __all__ = [
     "RiskAuditRecordORM",
     "RiskAuthorizationEventORM",
     "RiskAuthorizationORM",
+    "RiskAuthorizationRevocationAuditORM",
     "RiskEvaluationORM",
     "SignalORM",
     "StrategyApprovalRecordORM",

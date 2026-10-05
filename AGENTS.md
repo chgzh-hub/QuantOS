@@ -1386,3 +1386,18 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Incomplete features such as GTC carry-forward or automated CLOSE_POSITIONS must remain explicit and must constrain activation scope.
 - External broker paper/sandbox integration must be treated as a separate integration domain from the internal durable PaperBrokerAdapter.
 - PAPER and LIVE remain separate governance domains.
+
+
+## 104. Paper Activation Prerequisite and Governance Safety
+
+- Completing Paper activation prerequisites does not authorize or enable Paper trading.
+- Kill-switch revocation must reuse the durable RiskAuthorization ledger and must not create a parallel authorization system.
+- STOP_NEW_ORDERS may revoke only available, unconsumed authorization; already-started execution and economic history must not be undone.
+- Authorization revocation is not order cancellation, and order cancellation is not position liquidation.
+- Automated CLOSE_POSITIONS must remain unsupported until a separately governed implementation exists.
+- Synthetic engineering market context must never satisfy operational Paper market-feed readiness.
+- Paper activation scope requires an explicit instrument and exchange allowlist and must never inherit a research universe implicitly.
+- Governance approval requires an explicit human command, immutable authority bindings, and append-only lifecycle events.
+- Any bound authority change must invalidate activation eligibility without rewriting historical approval.
+- ACTIVE Paper authority must remain blocked until a separately authorized activation milestone.
+- PAPER and LIVE authorization remain separate governance domains.
