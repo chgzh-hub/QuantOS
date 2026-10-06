@@ -132,11 +132,12 @@ def test_feed_migration_roundtrip(test_database_settings: Settings) -> None:
                 revision == "0019_paper_activation_governance"
                 and tables_expected.isdisjoint(tables)
             )
-            command.upgrade(config, "0020_paper_market_feed_scope")
+            command.upgrade(config, "head")
             command.check(config)
             revision, tables = asyncio.run(_state(isolated))
             assert (
-                revision == "0020_paper_market_feed_scope" and tables_expected <= tables
+                revision == "0021_dual_market_feed_authority"
+                and tables_expected <= tables
             )
     finally:
         asyncio.run(_drop_database(test_database_settings, name))

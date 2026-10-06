@@ -1161,3 +1161,12 @@ See [Paper Activation Prerequisites](docs/m6-paper-activation-prerequisites.md),
 [Paper Governance Persistence](docs/m6-paper-governance-persistence.md),
 [Paper Market Feed Authority](docs/m6-paper-market-feed-authority.md), and
 [Paper Activation Remediation](docs/m6-paper-activation-remediation.md).
+
+
+## M6-03 CN/US Operational Feed Integration
+
+QuantOS now has a provider-neutral A-share QMT/MiniQMT/XtData gateway contract, a market-data-only Alpaca adapter, durable provider/Instrument mappings, explicit CN/US market-rule authorities, and conservative per-market readiness. The current implementation is an engineering foundation: the QMT Windows environment and Alpaca credentials are not configured, real-provider smokes were not run, and the formal activation allowlist remains absent.
+
+`PAPER_ACTIVATION_AUTHORIZED = NO`, `PAPER_ENABLED = NO`, and `LIVE_ENABLED = NO`. No external Paper broker or real broker is enabled.
+
+See [QMT Gateway](docs/m6-qmt-market-data-gateway.md), [Alpaca Adapter](docs/m6-alpaca-market-data-adapter.md), [Provider Mapping](docs/m6-provider-instrument-mapping.md), [CN/US Rules](docs/m6-cn-us-market-rules.md), and [Dual-Market Readiness](docs/m6-dual-market-feed-readiness.md).

@@ -1410,3 +1410,15 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Market-feed outages or stale data must stop new market-dependent economic actions without deleting durable order, fill, trade, or accounting facts.
 - Provider secrets must never be stored in domain artifacts, logs, Git, or governance records.
 - PAPER activation remains separately governed.
+
+
+## 106. CN/US Operational Feed Integration Safety
+
+- A-share QMT/XtData integration must remain behind a gateway/provider boundary and must not require the macOS QuantOS core to import Windows-only SDKs.
+- Market-data gateways must never perform strategy, risk, execution, trade, or portfolio-accounting decisions.
+- Provider symbols must be mapped explicitly to canonical QuantOS instrument identities; provider symbols are not domain identities.
+- CN and US market-rule authorities must remain explicit and versioned rather than being inferred from symbol strings.
+- CN MARKET order semantics must remain unauthorized until an explicit mapping to supported exchange order semantics is governed.
+- Operational readiness must be evaluated per provider and per market; one ready market must not imply dual-market readiness.
+- Real provider credentials must never be committed, logged, persisted in artifacts, or exposed in test output.
+- PAPER and LIVE remain disabled until separately governed.
