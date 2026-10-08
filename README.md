@@ -1190,3 +1190,26 @@ See [Operational Configuration](docs/m6-dual-market-operational-configuration.md
 [QMT Validation](docs/m6-qmt-operational-validation.md),
 [Alpaca Validation](docs/m6-alpaca-operational-validation.md), and
 [Configuration Readiness](docs/m6-dual-market-configuration-readiness.md).
+
+## M6-05 Runtime Configuration and Real Provider Validation
+
+QuantOS now has explicit non-secret QMT and Alpaca runtime-configuration
+contracts, sanitized Provider-validation evidence, per-instrument metadata and
+rule-source evidence, four independent readiness records, and fail-closed
+Activation Preflight/Dry Run V6.
+
+The current task process has neither complete QMT nor complete Alpaca
+configuration. Both real smokes are therefore recorded as
+`NOT_RUN_CONFIGURATION_MISSING`, Provider and Trading API call counts remain
+zero, all mappings/rules/instruments remain pending, and no Instrument Master
+record is mutated. M6-05 reuses the 0022 validation-audit persistence and adds
+no migration.
+
+`PAPER_ACTIVATION_AUTHORIZED = NO`, `PAPER_ENABLED = NO`, and
+`LIVE_ENABLED = NO`.
+
+See [Runtime Configuration](docs/m6-runtime-provider-configuration.md),
+[QMT Runtime Validation](docs/m6-qmt-runtime-validation.md),
+[Alpaca Runtime Validation](docs/m6-alpaca-runtime-validation.md),
+[Instrument Metadata Validation](docs/m6-instrument-metadata-validation.md), and
+[Market Rule Source Validation](docs/m6-market-rule-source-validation.md).
