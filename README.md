@@ -1170,3 +1170,23 @@ QuantOS now has a provider-neutral A-share QMT/MiniQMT/XtData gateway contract, 
 `PAPER_ACTIVATION_AUTHORIZED = NO`, `PAPER_ENABLED = NO`, and `LIVE_ENABLED = NO`. No external Paper broker or real broker is enabled.
 
 See [QMT Gateway](docs/m6-qmt-market-data-gateway.md), [Alpaca Adapter](docs/m6-alpaca-market-data-adapter.md), [Provider Mapping](docs/m6-provider-instrument-mapping.md), [CN/US Rules](docs/m6-cn-us-market-rules.md), and [Dual-Market Readiness](docs/m6-dual-market-feed-readiness.md).
+
+## M6-04 Dual-Market Operational Configuration and Formal Scope
+
+QuantOS now has a durable, immutable, non-secret dual-market operational
+configuration and a formal non-test candidate scope for CN 510300/159915 and US
+SPY/QQQ. Candidate provider mappings and CN/US rule bindings remain fail-closed
+until canonical metadata, official rule sources, local runtime configuration,
+and actual sanitized provider evidence are available.
+
+The current process has neither complete QMT nor complete Alpaca configuration,
+so both real-provider smokes are recorded as `NOT_RUN_CONFIGURATION_MISSING`
+with zero provider and trading calls. Scope configuration is not governance:
+`PAPER_ACTIVATION_AUTHORIZED = NO`, `PAPER_ENABLED = NO`, and
+`LIVE_ENABLED = NO`.
+
+See [Operational Configuration](docs/m6-dual-market-operational-configuration.md),
+[Formal Scope](docs/m6-formal-paper-instrument-scope.md),
+[QMT Validation](docs/m6-qmt-operational-validation.md),
+[Alpaca Validation](docs/m6-alpaca-operational-validation.md), and
+[Configuration Readiness](docs/m6-dual-market-configuration-readiness.md).

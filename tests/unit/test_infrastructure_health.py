@@ -49,6 +49,8 @@ def test_database_resources_are_lazy_and_register_only_approved_tables() -> None
         "paper_instrument_allowlists",
         "paper_market_feed_sessions",
         "provider_instrument_mappings",
+        "dual_market_operational_configurations",
+        "operational_provider_validation_audits",
         "paper_gateway_identities",
         "paper_gateway_audits",
         "paper_market_feed_audits",

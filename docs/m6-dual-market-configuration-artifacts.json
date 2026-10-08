@@ -1,0 +1,638 @@
+{
+  "content_hash": "de108856526ecc37531596f2edfe1fc1b64b7ac5ab8cefdedd3b2d611fa0dd29",
+  "architecture": {
+    "content_hash": "5982e1489c2dcc393bbc01b3448d29d5b663ab53316b5fbc66d320c529c5c713",
+    "m603_hashes": [
+      "f80ec4c9102747bfef987e5b8a3475b4f62aec62c50bd2127b4f6b84d18d7236",
+      "fbd5302b19da0ac53ec24b7af05934847953b6771c0e3d87742404e3afb6815a",
+      "7032d0d0349d18a1e6bea3370edda1488a7411b6da69e4bf3e3f7e6bf0999269",
+      "2e87fa186e95f001143ed7aedcc6a6abb992ae668d65febd4f3a90029b2f22ce"
+    ],
+    "paper_governance_approved": false,
+    "paper_activation_authorized": false,
+    "paper_enabled": false,
+    "live_enabled": false,
+    "configuration_hash": "dcaac44aecdfe1c1a5211c7ffc007e7e06b6848259c2cdf50f99fcc450d7c0dc",
+    "formal_scope_hash": "cab643dddd1e6c370047cbd58a861f6d0734d2a5878f01cd397bef099162e442",
+    "secret_boundary": "RUNTIME_ONLY_NEVER_PERSIST",
+    "qmt_state": "CONFIGURATION_PENDING",
+    "alpaca_state": "CONFIGURATION_PENDING"
+  },
+  "scope_decision": {
+    "content_hash": "65127f10ffdb2618e8686342a6c4de4882f7979c66a591e9c54538d8290b8281",
+    "m603_hashes": [
+      "f80ec4c9102747bfef987e5b8a3475b4f62aec62c50bd2127b4f6b84d18d7236",
+      "fbd5302b19da0ac53ec24b7af05934847953b6771c0e3d87742404e3afb6815a",
+      "7032d0d0349d18a1e6bea3370edda1488a7411b6da69e4bf3e3f7e6bf0999269",
+      "2e87fa186e95f001143ed7aedcc6a6abb992ae668d65febd4f3a90029b2f22ce"
+    ],
+    "paper_governance_approved": false,
+    "paper_activation_authorized": false,
+    "paper_enabled": false,
+    "live_enabled": false,
+    "scope_hash": "cab643dddd1e6c370047cbd58a861f6d0734d2a5878f01cd397bef099162e442",
+    "allowlist_hash": "410aecbb4330472de571f9b6f4367e674d054071efd31bda2ae63586a28d99d3",
+    "cn_symbols": [
+      "510300",
+      "159915"
+    ],
+    "us_symbols": [
+      "SPY",
+      "QQQ"
+    ],
+    "cn_order_types": [
+      "LIMIT"
+    ],
+    "us_order_types": [
+      "MARKET",
+      "LIMIT"
+    ],
+    "tif": [
+      "DAY"
+    ],
+    "test_only": false,
+    "governance_approved": false
+  },
+  "evaluation": {
+    "content_hash": "848876526d2dd6e773b54f7f571f8fab574e1c934b6ea2e76c958301495e1b70",
+    "m603_hashes": [
+      "f80ec4c9102747bfef987e5b8a3475b4f62aec62c50bd2127b4f6b84d18d7236",
+      "fbd5302b19da0ac53ec24b7af05934847953b6771c0e3d87742404e3afb6815a",
+      "7032d0d0349d18a1e6bea3370edda1488a7411b6da69e4bf3e3f7e6bf0999269",
+      "2e87fa186e95f001143ed7aedcc6a6abb992ae668d65febd4f3a90029b2f22ce"
+    ],
+    "paper_governance_approved": false,
+    "paper_activation_authorized": false,
+    "paper_enabled": false,
+    "live_enabled": false,
+    "scenarios": [
+      {
+        "content_hash": "1f6459bca8a18b293c7e90dc52cbb41a42c9fc818c4160a512f7413b756b97b7",
+        "scenario_id": "discovery_all_absent",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[discovery_all_absent]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "5e31d3882ce70228526a538f6124f4ad979c5c8b972f004d3431d875b6e66d9b",
+        "scenario_id": "discovery_invalid_port",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[discovery_invalid_port]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "d8b9c882ac93c74e8ea339d092b5c82a2ed89a2248cd34a39280c23217e9086c",
+        "scenario_id": "discovery_invalid_gateway_id",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[discovery_invalid_gateway_id]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "f9b7b5a6de3e9ed7caeb9393862bbd96c987ee4dca80130ea2136280771f92cc",
+        "scenario_id": "discovery_invalid_feed",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[discovery_invalid_feed]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "729a28b6939f1530cb3564fb8a21ffdb1c7dc54f7f6ec8679ff5af713ddf0026",
+        "scenario_id": "discovery_invalid_security",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[discovery_invalid_security]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "bbf521bf55a342bfe0d9b97d84f1758fa89279ceb5d40984d9a0e16a063cffb2",
+        "scenario_id": "discovery_secret_not_retained",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[discovery_secret_not_retained]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "b5f8447aac649ccabb576f72bb256714928e92e2c151b32d7c265931261ac5f4",
+        "scenario_id": "configuration_states",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[configuration_states]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "19ba01fcc3a468f911668688722c948b6417aca25223b5d28db8436c402ea082",
+        "scenario_id": "configuration_no_trading_active",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[configuration_no_trading_active]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "76f76ff97bbc2eb18244704b30fb488fa628b3f91a8aca988c8ea71a0a532603",
+        "scenario_id": "configuration_expired",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[configuration_expired]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "74f435511dc5e721d8aeb89140a6f3d5716b883e1ac0a96382503c2dcd46689e",
+        "scenario_id": "configuration_hash_tamper",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[configuration_hash_tamper]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "747d2e94ee3bc17438621ff1b8a6143400bd56f1bdb2ceb16e7bb2a23c60c458",
+        "scenario_id": "qmt_configuration_pending",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[qmt_configuration_pending]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "fc658d4abd56d1eec2672f4e81995458a55ccf1fc3fe3eb5f6e55d5a2dcb1526",
+        "scenario_id": "alpaca_configuration_pending",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[alpaca_configuration_pending]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "ef5f8231b2b7f804ed232749d8ebd62fe651895be4ec75367e641dcc64443e64",
+        "scenario_id": "qmt_endpoint_missing",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[qmt_endpoint_missing]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "cd6d43ea68e0b53f5bee75899e5a507f154bbfe153d4a173d941625b16dc4ccc",
+        "scenario_id": "qmt_heartbeat_stale",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[qmt_heartbeat_stale]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "22964b0f45ec974cf3aeed0dafba38ffd8ccb462dfec83036e58434ea715afca",
+        "scenario_id": "qmt_wrong_gateway_identity",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[qmt_wrong_gateway_identity]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "c16fa0842541b0138af9a9ab0669a3e25641af21219107e2fe0c4706fbda792d",
+        "scenario_id": "qmt_subscription_failure",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[qmt_subscription_failure]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "0f1c7be4c955aabbba1e38f3b11cbab3ba58810571bcc71b25ae128c1a8f8409",
+        "scenario_id": "qmt_mapping_mismatch",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[qmt_mapping_mismatch]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "27487bbb4cecb43cdcc7ddb51131901b0b9d05e84b714adb49039759aa952f6b",
+        "scenario_id": "qmt_future_data",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[qmt_future_data]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "c15c5bbbada55e3db101eb385d115b3eae4080f9763cc6b9eb503a6395af4819",
+        "scenario_id": "qmt_stale_data",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[qmt_stale_data]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "09a69c25cdcc03cae0f61c18dd86ec136f8c66043c5c7170a1af9d6ab79875e7",
+        "scenario_id": "alpaca_key_absent",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[alpaca_key_absent]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "9ffde1373dc53d85357f913b445203c29969db1c2679848bf9f955fdcae3e24c",
+        "scenario_id": "alpaca_secret_absent",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[alpaca_secret_absent]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "ccb8f249e62e6c9c431da732f78d41f681729c68936efa44d1b6c82f33d1dbc1",
+        "scenario_id": "alpaca_auth_failure",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[alpaca_auth_failure]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "ac4c88054609c0391b2e0d65d9c757bbab0b03eceaa76ce7f447084b7cd5098c",
+        "scenario_id": "alpaca_feed_capability_mismatch",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[alpaca_feed_capability_mismatch]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "6993ce965951aabf28315bb24e0474d712df8a55de1119869b6dd107465f4845",
+        "scenario_id": "alpaca_spy_missing",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[alpaca_spy_missing]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "0811ea0d60896106ce586795750c98f9b94658ed66bccea6ccd67eaf97a389f9",
+        "scenario_id": "alpaca_qqq_missing",
+        "classification": "CONFIGURATION_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[alpaca_qqq_missing]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "b296c959c5c05eafe6bfd3a0f8290d1a74c149c0ed38777438a179d8e3158a29",
+        "scenario_id": "trading_endpoint_zero",
+        "classification": "REAL_PROVIDER_SMOKE",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[trading_endpoint_zero]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "338df134c17d4f4835c6a3efde8c55de5328ae8f320af7c4b64e0c7fcc7eb1a0",
+        "scenario_id": "provider_symbol_mismatch",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[provider_symbol_mismatch]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "a411fd098e85c61883747397c71f353a920ce31dfc9bebc431a9e827acdd3974",
+        "scenario_id": "provider_smoke_not_run",
+        "classification": "REAL_PROVIDER_SMOKE",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[provider_smoke_not_run]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "dd6516a3957d395fc6e3cd0a95a0bf15923c507eb2a3bf0cd4638e8d3a49a77b",
+        "scenario_id": "cn_510300_identity",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[cn_510300_identity]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "ed742ca0ce976cbb8146b74bfc5d46958c7826d2615ff951cc553d3984d06037",
+        "scenario_id": "cn_159915_identity",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[cn_159915_identity]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "b3ed951b9847ea01e1f761f5379f77ddef1de3cdefce03d95f349fe7d6e8c239",
+        "scenario_id": "us_spy_identity",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[us_spy_identity]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "a845e02f4f17d2d4b0fb20dceff1df20cfc56305c6ca0b84529e3f0ed9524b83",
+        "scenario_id": "us_qqq_identity",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[us_qqq_identity]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "7664e72db516410c9351691e10ee668dc188be13bda5cb0c9c5db4fa5df4c28a",
+        "scenario_id": "cn_metadata_pending",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[cn_metadata_pending]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "af56f330f2dfb32f8a550522973fa9e472e1c0e60e5e72190c958bd2ad941ac8",
+        "scenario_id": "us_provenance_pending",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[us_provenance_pending]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "7bc942b100f298e87e30d7c297b4e7f10d59fea7bb4cd10934be74fb333b4e90",
+        "scenario_id": "formal_scope_membership",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[formal_scope_membership]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "712b01077b1b82f40f2541b30fcfdee691af06455adb4ea856bc2762c5782196",
+        "scenario_id": "formal_scope_not_test",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[formal_scope_not_test]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "2013704c7648e43e76b313e6a122fce4cd560dec0e0f68548c19d2bbcc16b7a2",
+        "scenario_id": "formal_scope_not_governance",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[formal_scope_not_governance]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "17075f9166acf42d6e37f5dd7423f231811e383d4fc9c27beeb119ec3680b77d",
+        "scenario_id": "formal_scope_not_operational",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[formal_scope_not_operational]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "6af873685ad044f849940c1d272305953e69014324efb2a707049798cf79e51b",
+        "scenario_id": "formal_scope_tamper",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[formal_scope_tamper]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "9ed9e37ca64bd91c80a17b9aa90317f67b841be23bb7b768f9e02ee2cef4b8e1",
+        "scenario_id": "formal_scope_expired",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[formal_scope_expired]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "9d8b60be1e6af29918772c679737154d1b9320cea974843829d0dd214f9ec72c",
+        "scenario_id": "formal_scope_duplicate_identity",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[formal_scope_duplicate_identity]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "d8188666c52552f08552596e49f27d1c5baf57a863e04e429dd84b003ef06ad8",
+        "scenario_id": "mapping_set_complete",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[mapping_set_complete]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "831d87cd5522f0a9ab944d759311872d895fee185d0369b73f84fc89eeed3703",
+        "scenario_id": "mapping_validation_pending",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[mapping_validation_pending]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "e78b2300b1fa546dffd3f7946cdd339315fa9a3dba99d80d6cbc9744df551ebf",
+        "scenario_id": "mapping_tamper",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[mapping_tamper]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "fddbe42ff904456ed2b3e41a2be3e8d4f3144b5a9f2625154384d4d5f94d1676",
+        "scenario_id": "mapping_provider_mismatch",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[mapping_provider_mismatch]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "e7be092072d55d863fc59d22afcc1d6e5d99228257a93a27b2abbe08cfec207c",
+        "scenario_id": "rule_binding_complete",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[rule_binding_complete]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "e3aebdbb54d7fcf290749bd7d505356338aa29b0d8d310440280e00da4df52c7",
+        "scenario_id": "rule_binding_mismatch",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[rule_binding_mismatch]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "b25952a66e93823e12190fa220ac2cd6807c0c42bc1039f10f47ab55fe470f42",
+        "scenario_id": "cn_limit_only",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[cn_limit_only]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "5682c1e10b8436e5cd4a659f66e7031e4981d2a53477619237b59322d6c41456",
+        "scenario_id": "cn_day_only",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[cn_day_only]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "479c3c474034ee1487602ca47fd0f3dea88eccccc9e1210ae0dbba95f0b31dac",
+        "scenario_id": "cn_market_blocked",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[cn_market_blocked]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "4039815be1224a0ed54dc1378da3572d5a9602868842e1af64bd3052db60ad90",
+        "scenario_id": "us_market_limit",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[us_market_limit]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "aa9b45311c09bffe3064c3b4ac4d8f6667325274d30cfb7b4fd16a1c72080729",
+        "scenario_id": "us_day_only",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[us_day_only]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "0d3172b2d588274972fb5cf8066ee5a7c1b128e1d2844883516587b1c519a722",
+        "scenario_id": "us_gtc_blocked",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[us_gtc_blocked]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "1da2f013075178e36e541eb1cc3b2dd824b115cdeae941779b22b5f1aff661cf",
+        "scenario_id": "us_extended_blocked",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[us_extended_blocked]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "c08fce9dd90c06478abf60207da21d8a0eaa2eeec0559ff1a560f44b78354605",
+        "scenario_id": "us_fractional_blocked",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[us_fractional_blocked]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "274736d9ef5209b46b8a3891fe18d54474c055e8c251963bdf8b54aae22a473b",
+        "scenario_id": "rule_source_pending",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[rule_source_pending]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "520518f317a8a8eed180b0809752c8ac3ae3db02a69ceddc4a31525137f8452e",
+        "scenario_id": "calendar_authority_pending",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[calendar_authority_pending]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "ec8daa7ffef55da0a25edc5e9bcada605c3745277ab61c80157daf0235ee42cc",
+        "scenario_id": "one_market_only_readiness",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[one_market_only_readiness]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "f82518a356223ee831c3c8d176a4c58b909462befaf0de1e2e8de5e006c91779",
+        "scenario_id": "dual_market_not_ready",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[dual_market_not_ready]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "12683c1754d7d097744e7e95c9e75ae548af42656d4a08a2e15261706685f48c",
+        "scenario_id": "allowlist_blocker_resolved",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[allowlist_blocker_resolved]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "18ef4ecd5719ce75c09b95a1ccbe91b3b28e5c88ecaced761ef0d4d8a3748fa8",
+        "scenario_id": "feed_blocker_retained",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[feed_blocker_retained]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "98dd73da7af6c28f051b1f679f8a1f64fefb469159189c935902c4d1276abd8a",
+        "scenario_id": "human_governance_absent",
+        "classification": "GOVERNANCE",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[human_governance_absent]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "cdf285fc7f263cb91f5163e94be82e8cd31801bb2e417e39fd216013c7509823",
+        "scenario_id": "activation_authority_absent",
+        "classification": "GOVERNANCE",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[activation_authority_absent]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "18e3c79a0e2ad1de532981adc2932be7674e9b77b80d0e6d66f446991c1bcdaa",
+        "scenario_id": "paper_environment_disabled",
+        "classification": "GOVERNANCE",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[paper_environment_disabled]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "2693e4f1fb7a8076eabb8ed45bab02c07816584b51d843b26f7b54b1ad9bb626",
+        "scenario_id": "preflight_v5_denied",
+        "classification": "GOVERNANCE",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[preflight_v5_denied]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "2a76a66ff819cb79f44425dfd4d92b95cc65fb106f8cd16bbd0590a08d9a647e",
+        "scenario_id": "dry_run_v5_denied",
+        "classification": "GOVERNANCE",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[dry_run_v5_denied]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "10591194d34767e42fa6fb77fc29d32dcc5ef9560d9afaa40f83963cb7e59345",
+        "scenario_id": "audit_evidence_hash",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[audit_evidence_hash]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "f2bc3cf4e038ca169e13e82460149ecdf56cf78da25deea7b89d354ad190dc8d",
+        "scenario_id": "audit_secret_zero",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[audit_secret_zero]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "2e9bf6d45f06699b95b553dc81f147bd90cd17df9952d319d97038fbdfcfcf95",
+        "scenario_id": "persistence_configuration",
+        "classification": "PERSISTENCE",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[persistence_configuration]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "56d05032cfb21e60427f13c99398e01fb8039cba26afda49fb3248cb7d5fc9f9",
+        "scenario_id": "persistence_audit",
+        "classification": "PERSISTENCE",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[persistence_audit]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "c0dba36f6c7664d8fb9e3fae8df90cd2367b1061a83abf23a27df6247232a28d",
+        "scenario_id": "migration_roundtrip",
+        "classification": "PERSISTENCE",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[migration_roundtrip]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "7c6772d9868296b995848619b7570b11d69d598f4b5fe2c3137f517a9d54c6c8",
+        "scenario_id": "research_access_zero",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[research_access_zero]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "82efbcdc32b99fe191ffce5ba99cdd201759c71684bc1327c93ad5db79d52619",
+        "scenario_id": "future_2027_access_zero",
+        "classification": "CONTRACT_TEST",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[future_2027_access_zero]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "0ac057d7093adabad9de018fefd39591687e9d0794f47d961d60c88d496dcf68",
+        "scenario_id": "paper_activation_zero",
+        "classification": "GOVERNANCE",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[paper_activation_zero]",
+        "outcome": "passed"
+      },
+      {
+        "content_hash": "acd7efe4f1593b5a3fbadb8d08b92f5af2fab7925b670bf2149b778d2cbeceea",
+        "scenario_id": "live_activation_zero",
+        "classification": "GOVERNANCE",
+        "test_node": "tests.unit.governance.test_dual_market_configuration.test_m604_scenario[live_activation_zero]",
+        "outcome": "passed"
+      }
+    ],
+    "integration_nodes": [
+      "tests.integration.persistence.test_dual_market_configuration.test_configuration_persistence_roundtrip",
+      "tests.integration.persistence.test_dual_market_configuration.test_configuration_tamper_fails_closed",
+      "tests.integration.persistence.test_dual_market_configuration.test_dual_market_configuration_migration_roundtrip"
+    ],
+    "qmt_real_smoke": "NOT_RUN_CONFIGURATION_MISSING",
+    "alpaca_real_smoke": "NOT_RUN_CONFIGURATION_MISSING",
+    "provider_calls": 0,
+    "trading_endpoint_calls": 0,
+    "evidence_hash": "affcb717d2ab616d25a25f7a64f696c9b5add52815695ffdee149e8a0312a47c"
+  },
+  "registry": {
+    "content_hash": "b64216e826bde2c92891b9c14360964e171a80fc556124c7df11c50a997975e0",
+    "m603_hashes": [
+      "f80ec4c9102747bfef987e5b8a3475b4f62aec62c50bd2127b4f6b84d18d7236",
+      "fbd5302b19da0ac53ec24b7af05934847953b6771c0e3d87742404e3afb6815a",
+      "7032d0d0349d18a1e6bea3370edda1488a7411b6da69e4bf3e3f7e6bf0999269",
+      "2e87fa186e95f001143ed7aedcc6a6abb992ae668d65febd4f3a90029b2f22ce"
+    ],
+    "paper_governance_approved": false,
+    "paper_activation_authorized": false,
+    "paper_enabled": false,
+    "live_enabled": false,
+    "architecture_hash": "5982e1489c2dcc393bbc01b3448d29d5b663ab53316b5fbc66d320c529c5c713",
+    "scope_decision_hash": "65127f10ffdb2618e8686342a6c4de4882f7979c66a591e9c54538d8290b8281",
+    "evaluation_hash": "848876526d2dd6e773b54f7f571f8fab574e1c934b6ea2e76c958301495e1b70",
+    "feed_blocker": "PAPER_MARKET_DATA_SOURCE_NOT_OPERATIONAL",
+    "allowlist_blocker": "RESOLVED_FORMAL_CANDIDATE_CONFIGURED",
+    "qmt_state": "QMT_CONFIGURATION_PENDING",
+    "alpaca_state": "ALPACA_CONFIGURATION_PENDING",
+    "remaining_blockers": [
+      "PAPER_MARKET_DATA_SOURCE_NOT_OPERATIONAL",
+      "HUMAN_GOVERNANCE_APPROVAL_ABSENT",
+      "PAPER_ACTIVATION_AUTHORITY_ABSENT",
+      "PAPER_ENVIRONMENT_DISABLED",
+      "QMT_CONFIGURATION_OR_VALIDATION_PENDING",
+      "ALPACA_CONFIGURATION_OR_VALIDATION_PENDING",
+      "MARKET_RULE_SOURCE_VALIDATION_PENDING",
+      "CANONICAL_INSTRUMENT_VALIDATION_PENDING"
+    ],
+    "state": "M6_DUAL_MARKET_OPERATIONAL_SCOPE_CONFIGURED_PROVIDER_VALIDATION_PENDING",
+    "handoff": "AWAITING_QMT_AND_ALPACA_RUNTIME_CONFIGURATION"
+  }
+}

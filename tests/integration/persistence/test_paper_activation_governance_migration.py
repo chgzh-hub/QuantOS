@@ -75,7 +75,7 @@ def test_paper_activation_governance_upgrade_downgrade_upgrade(
             command.upgrade(config, "head")
             command.check(config)
             revision, tables = asyncio.run(_state(isolated))
-            assert revision == "0021_dual_market_feed_authority"
+            assert revision == "0022_dual_market_operational_config"
             assert TABLES <= tables
     finally:
         asyncio.run(_drop_database(test_database_settings, database_name))

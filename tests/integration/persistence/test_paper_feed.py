@@ -136,7 +136,7 @@ def test_feed_migration_roundtrip(test_database_settings: Settings) -> None:
             command.check(config)
             revision, tables = asyncio.run(_state(isolated))
             assert (
-                revision == "0021_dual_market_feed_authority"
+                revision == "0022_dual_market_operational_config"
                 and tables_expected <= tables
             )
     finally:

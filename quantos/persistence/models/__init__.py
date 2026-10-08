@@ -39,6 +39,10 @@ from quantos.persistence.models.core import (
     SystemStateRecordORM,
     TradeORM,
 )
+from quantos.persistence.models.dual_market_configuration import (
+    DualMarketOperationalConfigurationORM,
+    OperationalProviderValidationAuditORM,
+)
 from quantos.persistence.models.dual_market_feed import (
     PaperGatewayAuditORM,
     PaperGatewayIdentityORM,
@@ -111,6 +115,8 @@ __all__ = [
     "ExecutionAuditRecordORM",
     "ExecutionOrderLinkORM",
     "ExecutionRecoveryAuditRecordORM",
+    "DualMarketOperationalConfigurationORM",
+    "OperationalProviderValidationAuditORM",
     "PaperGatewayAuditORM",
     "PaperGatewayIdentityORM",
     "ProviderInstrumentMappingORM",

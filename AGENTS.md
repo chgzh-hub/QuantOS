@@ -1422,3 +1422,12 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Operational readiness must be evaluated per provider and per market; one ready market must not imply dual-market readiness.
 - Real provider credentials must never be committed, logged, persisted in artifacts, or exposed in test output.
 - PAPER and LIVE remain disabled until separately governed.
+
+## 107. Dual-Market Operational Configuration Safety
+
+- Formal Paper instrument scope configuration is distinct from governance authorization to trade.
+- Real provider readiness may only be claimed from actual sanitized provider-validation evidence, never from contract or fake-provider tests.
+- Provider credentials must remain outside durable configuration records and artifacts.
+- Dual-market readiness requires each market in the approved scope to satisfy its own provider, mapping, rule, freshness, and integrity checks.
+- A ready US feed must not imply A-share readiness, and vice versa.
+- PAPER remains disabled until separate explicit human governance and activation milestones.
