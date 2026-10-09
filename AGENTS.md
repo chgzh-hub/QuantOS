@@ -1431,3 +1431,16 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Dual-market readiness requires each market in the approved scope to satisfy its own provider, mapping, rule, freshness, and integrity checks.
 - A ready US feed must not imply A-share readiness, and vice versa.
 - PAPER remains disabled until separate explicit human governance and activation milestones.
+
+
+## 108. Local Provider Runtime Setup Safety
+
+- Provider configuration inspection must be offline by default and must reveal only presence or validation state.
+- Provider secrets, lengths, prefixes, suffixes, fingerprints, raw responses, and account data must never enter output, logs, artifacts, persistence, documentation, or Git.
+- Real provider smoke requires an explicit operator command and may call only market-data endpoints.
+- Alpaca runtime validation must reject Trading API clients and endpoints.
+- QMT/XtData remains a Windows gateway dependency; macOS QuantOS must not import the Windows SDK.
+- The QMT gateway may load only market-data functionality and must not expose account, order, cancel, strategy, risk, or portfolio functions.
+- Public or LAN gateway binding without explicit transport security and authentication must fail closed.
+- Gateway health and readiness remain distinct; readiness requires current boot identity, active required subscriptions, and fresh market data.
+- Passing a provider smoke does not create governance approval, activation authority, PAPER enablement, or LIVE enablement.

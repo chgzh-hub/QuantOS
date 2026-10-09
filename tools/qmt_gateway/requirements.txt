@@ -1,0 +1,3 @@
+# Python 3.12 standard library is sufficient for the gateway wrapper.
+# XtQuant/xtquant must come from the licensed QMT/MiniQMT installation supplied
+# by the broker. Do not install an unofficial similarly named public package.

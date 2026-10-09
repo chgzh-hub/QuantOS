@@ -1213,3 +1213,15 @@ See [Runtime Configuration](docs/m6-runtime-provider-configuration.md),
 [Alpaca Runtime Validation](docs/m6-alpaca-runtime-validation.md),
 [Instrument Metadata Validation](docs/m6-instrument-metadata-validation.md), and
 [Market Rule Source Validation](docs/m6-market-rule-source-validation.md).
+
+## M6-06 Local Provider Runtime Setup and Read-Only Smoke
+
+QuantOS now provides an offline-by-default provider doctor, an explicit read-only Alpaca market-data smoke boundary, a Mac-to-Windows QMT gateway contract validator, and a Windows XtData-only gateway bootstrap under `tools/qmt_gateway`. Run configuration inspection with:
+
+```bash
+.venv/bin/python -m quantos provider doctor --provider all
+```
+
+Network validation occurs only when `--smoke` is supplied. Current local QMT and Alpaca configuration remains incomplete, so no real Provider network call was made. Formal mappings, metadata, official rule evidence, and activation authority remain pending. `PAPER_ACTIVATION_AUTHORIZED = NO`, `PAPER_ENABLED = NO`, and `LIVE_ENABLED = NO`.
+
+See [Local Provider Setup](docs/m6-local-provider-setup.md), [Alpaca Local Setup](docs/m6-alpaca-local-setup.md), [Provider User Checklist](docs/m6-provider-user-checklist.md), and [Windows QMT Gateway](tools/qmt_gateway/README.md).
