@@ -1,18 +1,24 @@
-"""Alpaca market-data-only smoke validator with a hard trading-endpoint guard."""
+"""Alpaca Market Data-only smoke validation.
+
+The HTTP client deliberately exposes no account, order, or trading operation.
+Bulk responses are parsed per requested symbol so one malformed row cannot hide
+valid evidence for another symbol.
+"""
 
 from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime, timedelta, timezone
-from decimal import Decimal
-from typing import Annotated, Literal, Protocol, Self, cast
+from decimal import Decimal, InvalidOperation
+from enum import StrEnum
+from typing import Annotated, Literal, Protocol, Self, TypeAlias, cast
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlparse
 from urllib.request import Request, urlopen
 
-from pydantic import BeforeValidator, Field, model_validator
+from pydantic import BeforeValidator, Field, ValidationError, model_validator
 
 from quantos.core.types import NonEmptyStr, UtcDateTime
 from quantos.execution.paper_feed_models import FeedSealedModel
@@ -47,6 +53,13 @@ _FEED_QUERY_VALUES = {
 }
 
 
+class QuoteSideAvailability(StrEnum):
+    BOTH_SIDES = "BOTH_SIDES"
+    BID_ONLY = "BID_ONLY"
+    ASK_ONLY = "ASK_ONLY"
+    NO_VALID_SIDES = "NO_VALID_SIDES"
+
+
 class AlpacaSmokeAuthenticationError(RuntimeError):
     """Sanitized Market Data authentication failure."""
 
@@ -59,11 +72,50 @@ class AlpacaSmokeRequestError(RuntimeError):
     """Sanitized Market Data transport or HTTP failure."""
 
 
+class AlpacaSmokeContainerError(ValueError):
+    """Sanitized structural failure for a bulk response container."""
+
+    def __init__(self, reason_code: str) -> None:
+        self.reason_code = reason_code
+        super().__init__(reason_code)
+
+
 class AlpacaSmokeQuote(FeedSealedModel):
+    """Provider evidence DTO; not a tradable/core quote domain object."""
+
     symbol: NonEmptyStr
     timestamp: UtcDateTime
-    bid: PositiveDecimal
-    ask: PositiveDecimal
+    bid: NonNegativeDecimal
+    ask: NonNegativeDecimal
+    bid_size: NonNegativeDecimal = Decimal("1")
+    ask_size: NonNegativeDecimal = Decimal("1")
+    bid_exchange: str = "UNKNOWN"
+    ask_exchange: str = "UNKNOWN"
+
+    @property
+    def side_availability(self) -> QuoteSideAvailability:
+        bid_valid = (
+            self.bid > 0 and self.bid_size > 0 and bool(self.bid_exchange.strip())
+        )
+        ask_valid = (
+            self.ask > 0 and self.ask_size > 0 and bool(self.ask_exchange.strip())
+        )
+        if bid_valid and ask_valid:
+            return QuoteSideAvailability.BOTH_SIDES
+        if bid_valid:
+            return QuoteSideAvailability.BID_ONLY
+        if ask_valid:
+            return QuoteSideAvailability.ASK_ONLY
+        return QuoteSideAvailability.NO_VALID_SIDES
+
+    @model_validator(mode="after")
+    def two_sided_quote_is_not_crossed(self) -> Self:
+        if (
+            self.side_availability is QuoteSideAvailability.BOTH_SIDES
+            and self.bid > self.ask
+        ):
+            raise ValueError("ALPACA_QUOTE_CROSSED")
+        return self
 
 
 class AlpacaSmokeBar(FeedSealedModel):
@@ -76,33 +128,81 @@ class AlpacaSmokeBar(FeedSealedModel):
     volume: NonNegativeDecimal
 
 
+class AlpacaSymbolParseIssue(FeedSealedModel):
+    symbol: NonEmptyStr
+    reason_code: NonEmptyStr
+
+
+class AlpacaBulkQuoteResult(FeedSealedModel):
+    quotes: tuple[AlpacaSmokeQuote, ...]
+    issues: tuple[AlpacaSymbolParseIssue, ...] = ()
+
+
+class AlpacaBulkBarResult(FeedSealedModel):
+    bars: tuple[AlpacaSmokeBar, ...]
+    issues: tuple[AlpacaSymbolParseIssue, ...] = ()
+
+
+class AlpacaInstrumentSmokeEvidence(FeedSealedModel):
+    symbol: NonEmptyStr
+    quote_parse: SmokeCheckState
+    quote_availability: QuoteSideAvailability | None = None
+    bar_parse: SmokeCheckState
+    quote_freshness: SmokeCheckState
+    bar_freshness: SmokeCheckState
+    mapping: SmokeCheckState
+
+    @model_validator(mode="after")
+    def availability_requires_parsed_quote(self) -> Self:
+        if (self.quote_availability is not None) != (
+            self.quote_parse is SmokeCheckState.PASS
+        ):
+            raise ValueError("ALPACA_QUOTE_AVAILABILITY_EVIDENCE_INVALID")
+        return self
+
+
 class AlpacaSmokeValidationReport(FeedSealedModel):
     """Step-level sanitized evidence; never retains a request or raw response."""
 
     result: ProviderSmokeValidationResult
     quote_check: SmokeCheckState
     bar_check: SmokeCheckState
-    quote_instruments: tuple[NonEmptyStr, ...]
-    bar_instruments: tuple[NonEmptyStr, ...]
+    instrument_evidence: tuple[AlpacaInstrumentSmokeEvidence, ...]
+    parse_issues: tuple[AlpacaSymbolParseIssue, ...] = ()
     raw_payload_retained: Literal[False] = False
     secret_values_retained: Literal[False] = False
 
+    @property
+    def quote_instruments(self) -> tuple[str, ...]:
+        return tuple(
+            item.symbol
+            for item in self.instrument_evidence
+            if item.quote_parse is SmokeCheckState.PASS
+        )
+
+    @property
+    def bar_instruments(self) -> tuple[str, ...]:
+        return tuple(
+            item.symbol
+            for item in self.instrument_evidence
+            if item.bar_parse is SmokeCheckState.PASS
+        )
+
     @model_validator(mode="after")
     def step_evidence_is_consistent(self) -> Self:
-        expected = set(_EXPECTED_SYMBOLS)
-        quote_passed = (
-            self.quote_check is SmokeCheckState.PASS
-            and set(self.quote_instruments) == expected
-            and len(self.quote_instruments) == len(expected)
+        if tuple(item.symbol for item in self.instrument_evidence) != _EXPECTED_SYMBOLS:
+            raise ValueError("ALPACA_INSTRUMENT_EVIDENCE_INVALID")
+        quote_passed = all(
+            item.quote_parse is SmokeCheckState.PASS
+            for item in self.instrument_evidence
         )
-        bar_passed = (
-            self.bar_check is SmokeCheckState.PASS
-            and set(self.bar_instruments) == expected
-            and len(self.bar_instruments) == len(expected)
+        bar_passed = all(
+            item.bar_parse is SmokeCheckState.PASS
+            for item in self.instrument_evidence
         )
-        if self.quote_check is SmokeCheckState.PASS and not quote_passed:
+        if (self.quote_check is SmokeCheckState.PASS) != quote_passed:
             raise ValueError("ALPACA_QUOTE_STEP_EVIDENCE_INVALID")
-        if self.bar_check is SmokeCheckState.PASS and not bar_passed:
+        if (self.bar_check is SmokeCheckState.PASS) != bar_passed:
             raise ValueError("ALPACA_BAR_STEP_EVIDENCE_INVALID")
         if self.result.outcome is ProviderSmokeOutcome.PASSED and not (
             quote_passed and bar_passed
@@ -111,17 +211,19 @@ class AlpacaSmokeValidationReport(FeedSealedModel):
         return self
 
 
+QuoteClientResult: TypeAlias = (
+    AlpacaBulkQuoteResult | tuple[AlpacaSmokeQuote, ...]
+)
+BarClientResult: TypeAlias = AlpacaBulkBarResult | tuple[AlpacaSmokeBar, ...]
+
+
 class AlpacaReadOnlyClient(Protocol):
     @property
     def network_calls(self) -> int: ...
 
-    async def latest_quotes(
-        self, symbols: tuple[str, ...]
-    ) -> tuple[AlpacaSmokeQuote, ...]: ...
+    async def latest_quotes(self, symbols: tuple[str, ...]) -> QuoteClientResult: ...
 
-    async def latest_bars(
-        self, symbols: tuple[str, ...]
-    ) -> tuple[AlpacaSmokeBar, ...]: ...
+    async def latest_bars(self, symbols: tuple[str, ...]) -> BarClientResult: ...
 
 
 def _timestamp(value: object) -> datetime:
@@ -136,7 +238,16 @@ def _timestamp(value: object) -> datetime:
 def _decimal(value: object) -> Decimal:
     if isinstance(value, (bool, float)) or value is None:
         raise ValueError("ALPACA_SMOKE_SCHEMA_INVALID")
-    return Decimal(str(value))
+    try:
+        return Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        raise ValueError("ALPACA_SMOKE_SCHEMA_INVALID") from None
+
+
+def _text(value: object) -> str:
+    if not isinstance(value, str):
+        raise ValueError("ALPACA_SMOKE_SCHEMA_INVALID")
+    return value
 
 
 class AlpacaMarketDataHttpClient:
@@ -179,42 +290,124 @@ class AlpacaMarketDataHttpClient:
     def network_calls(self) -> int:
         return self._network_calls
 
-    async def latest_quotes(
-        self, symbols: tuple[str, ...]
-    ) -> tuple[AlpacaSmokeQuote, ...]:
+    async def latest_quotes(self, symbols: tuple[str, ...]) -> AlpacaBulkQuoteResult:
         payload = await asyncio.to_thread(
             self._get, "/v2/stocks/quotes/latest", symbols
         )
-        rows = self._object_map(payload, "quotes")
-        return tuple(
-            AlpacaSmokeQuote(
-                symbol=symbol,
-                timestamp=_timestamp(row.get("t")),
-                bid=_decimal(row.get("bp")),
-                ask=_decimal(row.get("ap")),
-            )
-            for symbol, row in self._ordered_rows(rows, symbols)
-        )
+        return self.parse_bulk_quotes(payload, symbols)
 
-    async def latest_bars(
-        self, symbols: tuple[str, ...]
-    ) -> tuple[AlpacaSmokeBar, ...]:
+    async def latest_bars(self, symbols: tuple[str, ...]) -> AlpacaBulkBarResult:
         payload = await asyncio.to_thread(
             self._get, "/v2/stocks/bars/latest", symbols
         )
-        rows = self._object_map(payload, "bars")
-        return tuple(
-            AlpacaSmokeBar(
-                symbol=symbol,
-                timestamp=_timestamp(row.get("t")),
-                open=_decimal(row.get("o")),
-                high=_decimal(row.get("h")),
-                low=_decimal(row.get("l")),
-                close=_decimal(row.get("c")),
-                volume=_decimal(row.get("v")),
-            )
-            for symbol, row in self._ordered_rows(rows, symbols)
+        return self.parse_bulk_bars(payload, symbols)
+
+    @staticmethod
+    def parse_bulk_quotes(
+        payload: object, symbols: tuple[str, ...]
+    ) -> AlpacaBulkQuoteResult:
+        rows = AlpacaMarketDataHttpClient._bulk_rows(
+            payload,
+            key="quotes",
+            missing_code="ALPACA_QUOTES_CONTAINER_MISSING",
+            invalid_code="ALPACA_QUOTES_CONTAINER_INVALID",
         )
+        quotes: list[AlpacaSmokeQuote] = []
+        issues = AlpacaMarketDataHttpClient._unexpected_issues(
+            rows, symbols, "ALPACA_QUOTE_UNEXPECTED_SYMBOL"
+        )
+        for symbol in symbols:
+            row = rows.get(symbol)
+            if row is None:
+                issues.append(
+                    AlpacaSymbolParseIssue(
+                        symbol=symbol,
+                        reason_code="ALPACA_QUOTE_SYMBOL_MISSING",
+                    )
+                )
+                continue
+            if not isinstance(row, dict):
+                issues.append(
+                    AlpacaSymbolParseIssue(
+                        symbol=symbol,
+                        reason_code="ALPACA_QUOTE_SYMBOL_PAYLOAD_INVALID",
+                    )
+                )
+                continue
+            try:
+                quotes.append(
+                    AlpacaSmokeQuote(
+                        symbol=symbol,
+                        timestamp=_timestamp(row.get("t")),
+                        bid=_decimal(row.get("bp")),
+                        ask=_decimal(row.get("ap")),
+                        bid_size=_decimal(row.get("bs")),
+                        ask_size=_decimal(row.get("as")),
+                        bid_exchange=_text(row.get("bx")),
+                        ask_exchange=_text(row.get("ax")),
+                    )
+                )
+            except (ValidationError, ValueError):
+                issues.append(
+                    AlpacaSymbolParseIssue(
+                        symbol=symbol,
+                        reason_code="ALPACA_QUOTE_SYMBOL_PAYLOAD_INVALID",
+                    )
+                )
+        return AlpacaBulkQuoteResult(quotes=tuple(quotes), issues=tuple(issues))
+
+    @staticmethod
+    def parse_bulk_bars(
+        payload: object, symbols: tuple[str, ...]
+    ) -> AlpacaBulkBarResult:
+        rows = AlpacaMarketDataHttpClient._bulk_rows(
+            payload,
+            key="bars",
+            missing_code="ALPACA_BARS_CONTAINER_MISSING",
+            invalid_code="ALPACA_BARS_CONTAINER_INVALID",
+        )
+        bars: list[AlpacaSmokeBar] = []
+        issues = AlpacaMarketDataHttpClient._unexpected_issues(
+            rows, symbols, "ALPACA_BAR_UNEXPECTED_SYMBOL"
+        )
+        for symbol in symbols:
+            row = rows.get(symbol)
+            if row is None:
+                issues.append(
+                    AlpacaSymbolParseIssue(
+                        symbol=symbol,
+                        reason_code="ALPACA_BAR_SYMBOL_MISSING",
+                    )
+                )
+                continue
+            if not isinstance(row, dict):
+                issues.append(
+                    AlpacaSymbolParseIssue(
+                        symbol=symbol,
+                        reason_code="ALPACA_BAR_SYMBOL_PAYLOAD_INVALID",
+                    )
+                )
+                continue
+            try:
+                bars.append(
+                    AlpacaSmokeBar(
+                        symbol=symbol,
+                        timestamp=_timestamp(row.get("t")),
+                        open=_decimal(row.get("o")),
+                        high=_decimal(row.get("h")),
+                        low=_decimal(row.get("l")),
+                        close=_decimal(row.get("c")),
+                        volume=_decimal(row.get("v")),
+                    )
+                )
+            except (ValidationError, ValueError):
+                issues.append(
+                    AlpacaSymbolParseIssue(
+                        symbol=symbol,
+                        reason_code="ALPACA_BAR_SYMBOL_PAYLOAD_INVALID",
+                    )
+                )
+        return AlpacaBulkBarResult(bars=tuple(bars), issues=tuple(issues))
 
     def _get(self, path: str, symbols: tuple[str, ...]) -> object:
         feed = _FEED_QUERY_VALUES[self._feed]
@@ -248,28 +441,35 @@ class AlpacaMarketDataHttpClient:
             raise AlpacaSmokeRequestError(
                 "ALPACA_MARKET_DATA_HTTP_REQUEST_FAILED"
             ) from None
-        except (TimeoutError, URLError, OSError):
+        except (TimeoutError, URLError, OSError, json.JSONDecodeError):
             raise AlpacaSmokeRequestError(
                 "ALPACA_MARKET_DATA_TRANSPORT_FAILED"
             ) from None
 
     @staticmethod
-    def _object_map(payload: object, key: str) -> Mapping[str, object]:
-        if not isinstance(payload, dict) or not isinstance(payload.get(key), dict):
-            raise ValueError("ALPACA_SMOKE_SCHEMA_INVALID")
+    def _bulk_rows(
+        payload: object, *, key: str, missing_code: str, invalid_code: str
+    ) -> Mapping[str, object]:
+        if not isinstance(payload, dict):
+            raise AlpacaSmokeContainerError(invalid_code)
+        if key not in payload:
+            raise AlpacaSmokeContainerError(missing_code)
+        if not isinstance(payload[key], dict):
+            raise AlpacaSmokeContainerError(invalid_code)
         return cast(dict[str, object], payload[key])
 
     @staticmethod
-    def _ordered_rows(
-        rows: Mapping[str, object], symbols: tuple[str, ...]
-    ) -> tuple[tuple[str, Mapping[str, object]], ...]:
-        result: list[tuple[str, Mapping[str, object]]] = []
-        for symbol in symbols:
-            row = rows.get(symbol)
-            if not isinstance(row, dict):
-                raise ValueError("ALPACA_SMOKE_SYMBOL_MISSING")
-            result.append((symbol, row))
-        return tuple(result)
+    def _unexpected_issues(
+        rows: Mapping[str, object], symbols: tuple[str, ...], reason_code: str
+    ) -> list[AlpacaSymbolParseIssue]:
+        if any(symbol not in symbols for symbol in rows):
+            return [
+                AlpacaSymbolParseIssue(
+                    symbol="UNEXPECTED",
+                    reason_code=reason_code,
+                )
+            ]
+        return []
 
 
 class AlpacaReadOnlyValidator:
@@ -294,170 +494,149 @@ class AlpacaReadOnlyValidator:
     async def validate_report(self) -> AlpacaSmokeValidationReport:
         validated_at = self._clock()
         symbols = _EXPECTED_SYMBOLS
+        quote_batch = AlpacaBulkQuoteResult(quotes=())
+        bar_batch = AlpacaBulkBarResult(bars=())
+        reason_codes: list[str] = []
+        connectivity = SmokeCheckState.PASS
+        authentication = SmokeCheckState.NOT_RUN
+        quote_attempted = True
+        bar_attempted = False
+
         try:
-            quotes = await self._client.latest_quotes(symbols)
+            quote_batch = self._normalize_quotes(
+                await self._client.latest_quotes(symbols), symbols
+            )
+            authentication = SmokeCheckState.PASS
         except AlpacaSmokeAuthenticationError:
-            return self._failed_report(
+            authentication = SmokeCheckState.FAIL
+            reason_codes.append("ALPACA_MARKET_DATA_AUTHENTICATION_FAILED")
+            return self._report(
                 validated_at=validated_at,
-                connectivity=SmokeCheckState.PASS,
-                authentication=SmokeCheckState.FAIL,
-                quote_check=SmokeCheckState.FAIL,
-                bar_check=SmokeCheckState.NOT_RUN,
-                reason_code="ALPACA_MARKET_DATA_AUTHENTICATION_FAILED",
+                quote_batch=quote_batch,
+                bar_batch=bar_batch,
+                connectivity=connectivity,
+                authentication=authentication,
+                reason_codes=reason_codes,
+                quote_attempted=quote_attempted,
+                bar_attempted=bar_attempted,
             )
         except AlpacaSmokeFeedPermissionError:
-            return self._failed_report(
-                validated_at=validated_at,
-                connectivity=SmokeCheckState.PASS,
-                authentication=SmokeCheckState.PASS,
-                quote_check=SmokeCheckState.FAIL,
-                bar_check=SmokeCheckState.NOT_RUN,
-                reason_code="ALPACA_MARKET_DATA_FEED_PERMISSION_FAILED",
-            )
+            authentication = SmokeCheckState.PASS
+            reason_codes.append("ALPACA_MARKET_DATA_FEED_PERMISSION_FAILED")
         except AlpacaSmokeRequestError:
-            return self._failed_report(
-                validated_at=validated_at,
-                connectivity=SmokeCheckState.FAIL,
-                authentication=SmokeCheckState.NOT_RUN,
-                quote_check=SmokeCheckState.FAIL,
-                bar_check=SmokeCheckState.NOT_RUN,
-                reason_code="ALPACA_QUOTE_REQUEST_FAILED",
-            )
+            connectivity = SmokeCheckState.FAIL
+            reason_codes.append("ALPACA_QUOTE_REQUEST_FAILED")
+        except AlpacaSmokeContainerError as exc:
+            authentication = SmokeCheckState.PASS
+            reason_codes.append(exc.reason_code)
         except Exception:
-            return self._failed_report(
-                validated_at=validated_at,
-                connectivity=SmokeCheckState.PASS,
-                authentication=SmokeCheckState.PASS,
-                quote_check=SmokeCheckState.FAIL,
-                bar_check=SmokeCheckState.NOT_RUN,
-                reason_code="ALPACA_QUOTE_RESPONSE_INVALID",
-            )
+            authentication = SmokeCheckState.PASS
+            reason_codes.append("ALPACA_QUOTE_RESPONSE_INVALID")
 
-        quote_instruments = tuple(item.symbol for item in quotes)
-        if quote_instruments != symbols:
-            return self._failed_report(
-                validated_at=validated_at,
-                connectivity=SmokeCheckState.PASS,
-                authentication=SmokeCheckState.PASS,
-                quote_check=SmokeCheckState.FAIL,
-                bar_check=SmokeCheckState.NOT_RUN,
-                quote_instruments=quote_instruments,
-                mapping=SmokeCheckState.FAIL,
-                reason_code="ALPACA_QUOTE_MAPPING_MISMATCH",
-            )
-
+        bar_attempted = True
         try:
-            bars = await self._client.latest_bars(symbols)
+            bar_batch = self._normalize_bars(
+                await self._client.latest_bars(symbols), symbols
+            )
+            if authentication is SmokeCheckState.NOT_RUN:
+                authentication = SmokeCheckState.PASS
+        except AlpacaSmokeAuthenticationError:
+            reason_codes.append("ALPACA_BAR_AUTHENTICATION_FAILED")
         except AlpacaSmokeFeedPermissionError:
-            return self._failed_report(
-                validated_at=validated_at,
-                connectivity=SmokeCheckState.PASS,
-                authentication=SmokeCheckState.PASS,
-                quote_check=SmokeCheckState.PASS,
-                bar_check=SmokeCheckState.FAIL,
-                quote_instruments=quote_instruments,
-                reason_code="ALPACA_BAR_FEED_PERMISSION_FAILED",
-            )
-        except (AlpacaSmokeAuthenticationError, AlpacaSmokeRequestError):
-            return self._failed_report(
-                validated_at=validated_at,
-                connectivity=SmokeCheckState.FAIL,
-                authentication=SmokeCheckState.PASS,
-                quote_check=SmokeCheckState.PASS,
-                bar_check=SmokeCheckState.FAIL,
-                quote_instruments=quote_instruments,
-                reason_code="ALPACA_BAR_REQUEST_FAILED",
-            )
+            reason_codes.append("ALPACA_BAR_FEED_PERMISSION_FAILED")
+        except AlpacaSmokeRequestError:
+            connectivity = SmokeCheckState.FAIL
+            reason_codes.append("ALPACA_BAR_REQUEST_FAILED")
+        except AlpacaSmokeContainerError as exc:
+            reason_codes.append(exc.reason_code)
         except Exception:
-            return self._failed_report(
-                validated_at=validated_at,
-                connectivity=SmokeCheckState.PASS,
-                authentication=SmokeCheckState.PASS,
-                quote_check=SmokeCheckState.PASS,
-                bar_check=SmokeCheckState.FAIL,
-                quote_instruments=quote_instruments,
-                reason_code="ALPACA_BAR_RESPONSE_INVALID",
-            )
+            reason_codes.append("ALPACA_BAR_RESPONSE_INVALID")
 
-        bar_instruments = tuple(item.symbol for item in bars)
-        if bar_instruments != symbols:
-            return self._failed_report(
-                validated_at=validated_at,
-                connectivity=SmokeCheckState.PASS,
-                authentication=SmokeCheckState.PASS,
-                quote_check=SmokeCheckState.PASS,
-                bar_check=SmokeCheckState.FAIL,
-                quote_instruments=quote_instruments,
-                bar_instruments=bar_instruments,
-                mapping=SmokeCheckState.FAIL,
-                reason_code="ALPACA_BAR_MAPPING_MISMATCH",
-            )
-
-        quote_times = tuple(item.timestamp for item in quotes)
-        bar_times = tuple(item.timestamp for item in bars)
-        if not self._fresh(quote_times, validated_at):
-            return self._failed_report(
-                validated_at=validated_at,
-                connectivity=SmokeCheckState.PASS,
-                authentication=SmokeCheckState.PASS,
-                quote_check=SmokeCheckState.PASS,
-                bar_check=SmokeCheckState.PASS,
-                quote_instruments=quote_instruments,
-                bar_instruments=bar_instruments,
-                mapping=SmokeCheckState.PASS,
-                freshness=SmokeCheckState.FAIL,
-                reason_code="ALPACA_QUOTE_FRESHNESS_FAILED",
-            )
-        if not self._fresh(bar_times, validated_at):
-            return self._failed_report(
-                validated_at=validated_at,
-                connectivity=SmokeCheckState.PASS,
-                authentication=SmokeCheckState.PASS,
-                quote_check=SmokeCheckState.PASS,
-                bar_check=SmokeCheckState.PASS,
-                quote_instruments=quote_instruments,
-                bar_instruments=bar_instruments,
-                mapping=SmokeCheckState.PASS,
-                freshness=SmokeCheckState.FAIL,
-                reason_code="ALPACA_BAR_FRESHNESS_FAILED",
-            )
-
-        result = ProviderSmokeValidationResult(
-            provider=OperationalProvider.ALPACA_MARKET_DATA,
+        return self._report(
             validated_at=validated_at,
-            configuration_status="CONFIGURED",
-            connectivity=SmokeCheckState.PASS,
-            authentication=SmokeCheckState.PASS,
-            capability=self._feed.value,
-            instruments=symbols,
-            freshness=SmokeCheckState.PASS,
-            mapping=SmokeCheckState.PASS,
-            network_calls=self._client.network_calls,
-            outcome=ProviderSmokeOutcome.PASSED,
-            reason_codes=(),
-        )
-        return AlpacaSmokeValidationReport(
-            result=result,
-            quote_check=SmokeCheckState.PASS,
-            bar_check=SmokeCheckState.PASS,
-            quote_instruments=quote_instruments,
-            bar_instruments=bar_instruments,
+            quote_batch=quote_batch,
+            bar_batch=bar_batch,
+            connectivity=connectivity,
+            authentication=authentication,
+            reason_codes=reason_codes,
+            quote_attempted=quote_attempted,
+            bar_attempted=bar_attempted,
         )
 
-    def _failed_report(
+    def _report(
         self,
         *,
         validated_at: datetime,
+        quote_batch: AlpacaBulkQuoteResult,
+        bar_batch: AlpacaBulkBarResult,
         connectivity: SmokeCheckState,
         authentication: SmokeCheckState,
-        quote_check: SmokeCheckState,
-        bar_check: SmokeCheckState,
-        reason_code: str,
-        quote_instruments: tuple[str, ...] = (),
-        bar_instruments: tuple[str, ...] = (),
-        freshness: SmokeCheckState = SmokeCheckState.NOT_RUN,
-        mapping: SmokeCheckState = SmokeCheckState.NOT_RUN,
+        reason_codes: list[str],
+        quote_attempted: bool,
+        bar_attempted: bool,
     ) -> AlpacaSmokeValidationReport:
+        quotes = {item.symbol: item for item in quote_batch.quotes}
+        bars = {item.symbol: item for item in bar_batch.bars}
+        issues = quote_batch.issues + bar_batch.issues
+        reason_codes.extend(item.reason_code for item in issues)
+        unexpected = any("UNEXPECTED_SYMBOL" in item.reason_code for item in issues)
+        evidence: list[AlpacaInstrumentSmokeEvidence] = []
+        for symbol in _EXPECTED_SYMBOLS:
+            quote = quotes.get(symbol)
+            bar = bars.get(symbol)
+            quote_parse = self._attempt_state(
+                value_present=quote is not None, attempted=quote_attempted
+            )
+            bar_parse = self._attempt_state(
+                value_present=bar is not None, attempted=bar_attempted
+            )
+            quote_freshness = self._freshness_state(
+                quote.timestamp if quote is not None else None, validated_at
+            )
+            bar_freshness = self._freshness_state(
+                bar.timestamp if bar is not None else None, validated_at
+            )
+            mapping = (
+                SmokeCheckState.PASS
+                if quote is not None and bar is not None and not unexpected
+                else SmokeCheckState.FAIL
+            )
+            if quote_freshness is SmokeCheckState.FAIL:
+                reason_codes.append(f"ALPACA_{symbol}_QUOTE_FRESHNESS_FAILED")
+            if bar_freshness is SmokeCheckState.FAIL:
+                reason_codes.append(f"ALPACA_{symbol}_BAR_FRESHNESS_FAILED")
+            evidence.append(
+                AlpacaInstrumentSmokeEvidence(
+                    symbol=symbol,
+                    quote_parse=quote_parse,
+                    quote_availability=(
+                        quote.side_availability if quote is not None else None
+                    ),
+                    bar_parse=bar_parse,
+                    quote_freshness=quote_freshness,
+                    bar_freshness=bar_freshness,
+                    mapping=mapping,
+                )
+            )
+
+        quote_check = self._parse_check(item.quote_parse for item in evidence)
+        bar_check = self._parse_check(item.bar_parse for item in evidence)
+        freshness = self._aggregate(
+            state
+            for item in evidence
+            for state in (item.quote_freshness, item.bar_freshness)
+        )
+        mapping = self._aggregate(item.mapping for item in evidence)
+        unique_reasons = tuple(dict.fromkeys(reason_codes))
+        passed = (
+            connectivity is SmokeCheckState.PASS
+            and authentication is SmokeCheckState.PASS
+            and quote_check is SmokeCheckState.PASS
+            and bar_check is SmokeCheckState.PASS
+            and freshness is SmokeCheckState.PASS
+            and mapping is SmokeCheckState.PASS
+            and not unique_reasons
+        )
         result = ProviderSmokeValidationResult(
             provider=OperationalProvider.ALPACA_MARKET_DATA,
             validated_at=validated_at,
@@ -465,23 +644,110 @@ class AlpacaReadOnlyValidator:
             connectivity=connectivity,
             authentication=authentication,
             capability=self._feed.value,
-            instruments=(),
+            instruments=_EXPECTED_SYMBOLS if passed else (),
             freshness=freshness,
             mapping=mapping,
             network_calls=self._client.network_calls,
-            outcome=ProviderSmokeOutcome.FAILED,
-            reason_codes=(reason_code,),
+            outcome=(
+                ProviderSmokeOutcome.PASSED
+                if passed
+                else ProviderSmokeOutcome.FAILED
+            ),
+            reason_codes=unique_reasons,
         )
         return AlpacaSmokeValidationReport(
             result=result,
             quote_check=quote_check,
             bar_check=bar_check,
-            quote_instruments=quote_instruments,
-            bar_instruments=bar_instruments,
+            instrument_evidence=tuple(evidence),
+            parse_issues=issues,
         )
 
-    def _fresh(self, timestamps: tuple[datetime, ...], now: datetime) -> bool:
-        return bool(timestamps) and all(
-            timestamp <= now and now - timestamp <= self._freshness_limit
-            for timestamp in timestamps
+    @staticmethod
+    def _normalize_quotes(
+        value: QuoteClientResult, symbols: tuple[str, ...]
+    ) -> AlpacaBulkQuoteResult:
+        if isinstance(value, AlpacaBulkQuoteResult):
+            return value
+        rows = {item.symbol: item for item in value}
+        issues: list[AlpacaSymbolParseIssue] = []
+        if any(symbol not in symbols for symbol in rows):
+            issues.append(
+                AlpacaSymbolParseIssue(
+                    symbol="UNEXPECTED",
+                    reason_code="ALPACA_QUOTE_UNEXPECTED_SYMBOL",
+                )
+            )
+        for symbol in symbols:
+            if symbol not in rows:
+                issues.append(
+                    AlpacaSymbolParseIssue(
+                        symbol=symbol,
+                        reason_code="ALPACA_QUOTE_SYMBOL_MISSING",
+                    )
+                )
+        return AlpacaBulkQuoteResult(
+            quotes=tuple(rows[symbol] for symbol in symbols if symbol in rows),
+            issues=tuple(issues),
         )
+
+    @staticmethod
+    def _normalize_bars(
+        value: BarClientResult, symbols: tuple[str, ...]
+    ) -> AlpacaBulkBarResult:
+        if isinstance(value, AlpacaBulkBarResult):
+            return value
+        rows = {item.symbol: item for item in value}
+        issues: list[AlpacaSymbolParseIssue] = []
+        if any(symbol not in symbols for symbol in rows):
+            issues.append(
+                AlpacaSymbolParseIssue(
+                    symbol="UNEXPECTED",
+                    reason_code="ALPACA_BAR_UNEXPECTED_SYMBOL",
+                )
+            )
+        for symbol in symbols:
+            if symbol not in rows:
+                issues.append(
+                    AlpacaSymbolParseIssue(
+                        symbol=symbol,
+                        reason_code="ALPACA_BAR_SYMBOL_MISSING",
+                    )
+                )
+        return AlpacaBulkBarResult(
+            bars=tuple(rows[symbol] for symbol in symbols if symbol in rows),
+            issues=tuple(issues),
+        )
+
+    def _freshness_state(
+        self, timestamp: datetime | None, now: datetime
+    ) -> SmokeCheckState:
+        if timestamp is None:
+            return SmokeCheckState.NOT_RUN
+        if timestamp <= now and now - timestamp <= self._freshness_limit:
+            return SmokeCheckState.PASS
+        return SmokeCheckState.FAIL
+
+    @staticmethod
+    def _parse_check(states: Iterable[SmokeCheckState]) -> SmokeCheckState:
+        values = tuple(states)
+        if any(state is SmokeCheckState.FAIL for state in values):
+            return SmokeCheckState.FAIL
+        if values and all(state is SmokeCheckState.PASS for state in values):
+            return SmokeCheckState.PASS
+        return SmokeCheckState.NOT_RUN
+
+    @staticmethod
+    def _attempt_state(*, value_present: bool, attempted: bool) -> SmokeCheckState:
+        if value_present:
+            return SmokeCheckState.PASS
+        return SmokeCheckState.FAIL if attempted else SmokeCheckState.NOT_RUN
+
+    @staticmethod
+    def _aggregate(states: Iterable[SmokeCheckState]) -> SmokeCheckState:
+        values = tuple(states)
+        if any(state is SmokeCheckState.FAIL for state in values):
+            return SmokeCheckState.FAIL
+        if values and all(state is SmokeCheckState.PASS for state in values):
+            return SmokeCheckState.PASS
+        return SmokeCheckState.NOT_RUN

@@ -22,6 +22,7 @@ from quantos.providers.qmt.read_only_validator import (
     QmtGatewayHttpClient,
     QmtGatewayReadOnlyValidator,
 )
+from quantos.providers.smoke import SmokeCheckState
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -53,12 +54,6 @@ def _feed(value: str) -> AlpacaFeedClass:
     return mapping[value]
 
 
-def _instrument_check(
-    symbol: str, instruments: set[str], fallback: str
-) -> str:
-    return "PASS" if symbol in instruments else fallback
-
-
 async def _smoke(selection: ProviderSelection, discovery: object) -> tuple[str, ...]:
     lines: list[str] = []
     if selection in {ProviderSelection.ALPACA, ProviderSelection.ALL}:
@@ -80,24 +75,32 @@ async def _smoke(selection: ProviderSelection, discovery: object) -> tuple[str, 
                 clock=lambda: datetime.now(timezone.utc),
             ).validate_report()
             result = report.result
-            quote_instruments = set(report.quote_instruments)
-            bar_instruments = set(report.bar_instruments)
             lines.extend(
                 (
                     f"Alpaca auth: {result.authentication.value}",
                     f"Feed: {result.capability}",
-                    "SPY quote: "
-                    + _instrument_check(
-                        "SPY", quote_instruments, report.quote_check.value
-                    ),
-                    "QQQ quote: "
-                    + _instrument_check(
-                        "QQQ", quote_instruments, report.quote_check.value
-                    ),
-                    "SPY bar: "
-                    + _instrument_check("SPY", bar_instruments, report.bar_check.value),
-                    "QQQ bar: "
-                    + _instrument_check("QQQ", bar_instruments, report.bar_check.value),
+                )
+            )
+            for evidence in report.instrument_evidence:
+                availability = (
+                    evidence.quote_availability.value
+                    if evidence.quote_availability is not None
+                    else SmokeCheckState.NOT_RUN.value
+                )
+                lines.extend(
+                    (
+                        f"{evidence.symbol} quote parse: {evidence.quote_parse.value}",
+                        f"{evidence.symbol} quote usability: {availability}",
+                        f"{evidence.symbol} bar: {evidence.bar_parse.value}",
+                        f"{evidence.symbol} quote freshness: "
+                        f"{evidence.quote_freshness.value}",
+                        f"{evidence.symbol} bar freshness: "
+                        f"{evidence.bar_freshness.value}",
+                        f"{evidence.symbol} mapping: {evidence.mapping.value}",
+                    )
+                )
+            lines.extend(
+                (
                     f"Freshness: {result.freshness.value}",
                     f"Mapping: {result.mapping.value}",
                     f"Alpaca smoke: {result.outcome.value}",
