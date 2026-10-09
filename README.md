@@ -23,6 +23,16 @@ uv sync --all-groups
 
 该命令会依据 `pyproject.toml` 和 `uv.lock` 创建或同步项目级 `.venv`。
 
+## 仓库路径 preflight
+
+仓库路径不得包含以空白字符结尾的路径组件。运行本地测试时，pytest 会在收集测试前自动执行通用路径检查；也可以独立运行：
+
+```bash
+uv run python tools/check_repo_path.py
+```
+
+该检查验证当前 project root 与 Git root 一致，并扫描 repository-owned 配置中的失效历史路径引用。检查不绑定用户名或固定机器路径，因此可在 CI 和其他开发机器运行。
+
 ## 启动开发 API
 
 在仓库根目录运行：

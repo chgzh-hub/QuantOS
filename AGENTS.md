@@ -1444,3 +1444,7 @@ Behavioral Strategy/Backtest/Sizing/Execution/Accounting/Analytics code must not
 - Public or LAN gateway binding without explicit transport security and authentication must fail closed.
 - Gateway health and readiness remain distinct; readiness requires current boot identity, active required subscriptions, and fresh market data.
 - Passing a provider smoke does not create governance approval, activation authority, PAPER enablement, or LIVE enablement.
+
+## 109. Repository Path Integrity Safety
+
+The QuantOS repository must never be opened, referenced, patched, or executed from a path containing trailing whitespace. The historical legacy path /Users/QuantOS[space] is invalid. All tools must resolve the repository root before modifying files, and repository-owned configuration should use relative paths instead of user-specific absolute paths whenever possible.
