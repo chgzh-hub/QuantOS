@@ -53,6 +53,12 @@ def _feed(value: str) -> AlpacaFeedClass:
     return mapping[value]
 
 
+def _instrument_check(
+    symbol: str, instruments: set[str], fallback: str
+) -> str:
+    return "PASS" if symbol in instruments else fallback
+
+
 async def _smoke(selection: ProviderSelection, discovery: object) -> tuple[str, ...]:
     lines: list[str] = []
     if selection in {ProviderSelection.ALPACA, ProviderSelection.ALL}:
@@ -68,19 +74,38 @@ async def _smoke(selection: ProviderSelection, discovery: object) -> tuple[str, 
                 feed=feed,
                 credentials=credentials,
             )
-            result = await AlpacaReadOnlyValidator(
+            report = await AlpacaReadOnlyValidator(
                 client=alpaca_client,
                 feed=feed,
                 clock=lambda: datetime.now(timezone.utc),
-            ).validate()
+            ).validate_report()
+            result = report.result
+            quote_instruments = set(report.quote_instruments)
+            bar_instruments = set(report.bar_instruments)
             lines.extend(
                 (
                     f"Alpaca auth: {result.authentication.value}",
                     f"Feed: {result.capability}",
+                    "SPY quote: "
+                    + _instrument_check(
+                        "SPY", quote_instruments, report.quote_check.value
+                    ),
+                    "QQQ quote: "
+                    + _instrument_check(
+                        "QQQ", quote_instruments, report.quote_check.value
+                    ),
+                    "SPY bar: "
+                    + _instrument_check("SPY", bar_instruments, report.bar_check.value),
+                    "QQQ bar: "
+                    + _instrument_check("QQQ", bar_instruments, report.bar_check.value),
+                    f"Freshness: {result.freshness.value}",
+                    f"Mapping: {result.mapping.value}",
                     f"Alpaca smoke: {result.outcome.value}",
                     f"Trading API calls: {result.trading_calls}",
                 )
             )
+            if result.reason_codes:
+                lines.append(f"Alpaca failure: {','.join(result.reason_codes)}")
     if selection in {ProviderSelection.QMT, ProviderSelection.ALL}:
         configured = bool(getattr(discovery, "qmt_configured"))
         if not configured:
