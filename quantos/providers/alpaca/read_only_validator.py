@@ -344,6 +344,53 @@ class AlpacaMarketDataHttpClient:
             result[symbol] = parsed[symbol]
         return result
 
+    async def historical_bars_paginated(
+        self,
+        symbol: str,
+        *,
+        start: datetime,
+        end: datetime | None = None,
+        timeframe: Literal["1Day", "1Min"] = "1Day",
+        page_limit: int = 1000,
+        max_pages: int = 50,
+    ) -> tuple[AlpacaSmokeBar, ...]:
+        """Fetch full read-only raw historical bars for one symbol via pagination."""
+        if page_limit < 1 or page_limit > 10000:
+            raise ValueError("ALPACA_PAGE_LIMIT_INVALID")
+        collected: list[AlpacaSmokeBar] = []
+        page_token: str | None = None
+        for _ in range(max_pages):
+            params: dict[str, str] = {
+                "timeframe": timeframe,
+                "limit": str(page_limit),
+                "start": start.astimezone(timezone.utc).strftime(
+                    "%Y-%m-%dT%H:%M:%SZ"
+                ),
+                "adjustment": "raw",
+                "sort": "asc",
+            }
+            if end is not None:
+                params["end"] = end.astimezone(timezone.utc).strftime(
+                    "%Y-%m-%dT%H:%M:%SZ"
+                )
+            if page_token is not None:
+                params["page_token"] = page_token
+            payload = await asyncio.to_thread(
+                self._get, "/v2/stocks/bars", (symbol,), params
+            )
+            parsed = self.parse_multi_bars(payload, (symbol,))
+            collected.extend(parsed[symbol])
+            if isinstance(payload, dict) and isinstance(
+                payload.get("next_page_token"), str
+            ):
+                page_token = payload["next_page_token"]
+                if not page_token:
+                    break
+            else:
+                break
+        collected.sort(key=lambda item: item.timestamp)
+        return tuple(collected)
+
     @staticmethod
     def parse_bulk_quotes(
         payload: object, symbols: tuple[str, ...]

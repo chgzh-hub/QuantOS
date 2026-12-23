@@ -51,6 +51,11 @@ from quantos.services.us_shadow_observer import (
     observe_alpaca_bars,
     write_shadow_observable_snapshot,
 )
+from quantos.services.us_watchlist_downloader import (
+    DEFAULT_US_WATCHLIST_DIR,
+    DEFAULT_US_WATCHLIST_SYMBOLS,
+    download_us_watchlist_history,
+)
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -195,6 +200,36 @@ def _parser() -> argparse.ArgumentParser:
         "--file",
         default=str(DEFAULT_US_GOVERNANCE_EVIDENCE_PATH),
         help="path to US governance evidence JSON file to verify",
+    )
+
+    research = commands.add_parser(
+        "research", help="read-only historical market data research utilities"
+    )
+    research_commands = research.add_subparsers(dest="research_command", required=True)
+    fetch_wl = research_commands.add_parser(
+        "fetch-us-watchlist",
+        help="download raw Alpaca historical bars for predeclared US research stocks",
+    )
+    fetch_wl.add_argument(
+        "--symbols",
+        default=",".join(DEFAULT_US_WATCHLIST_SYMBOLS),
+        help="comma-separated US ticker symbols (default: 11 predeclared stocks)",
+    )
+    fetch_wl.add_argument(
+        "--start",
+        default="2020-01-01",
+        help="inclusive start date in YYYY-MM-DD (default: 2020-01-01)",
+    )
+    fetch_wl.add_argument(
+        "--timeframe",
+        choices=("1Day", "1Min"),
+        default="1Day",
+        help="bar timeframe (default: 1Day)",
+    )
+    fetch_wl.add_argument(
+        "--out-dir",
+        default=str(DEFAULT_US_WATCHLIST_DIR),
+        help="output directory (default: data/raw/us_watchlist)",
     )
     return parser
 
@@ -729,6 +764,50 @@ def _verify_us_evidence_file(path: Path) -> tuple[int, tuple[str, ...]]:
     return exit_code, tuple(lines)
 
 
+async def _fetch_us_watchlist(
+    *,
+    symbols: tuple[str, ...],
+    start_date: str,
+    timeframe: Literal["1Day", "1Min"],
+    out_dir: Path,
+) -> tuple[str, ...]:
+    discovery, _ = provider_doctor(ProviderSelection.ALPACA)
+    if not discovery.alpaca_configured:
+        raise RuntimeError("ALPACA_CONFIGURATION_MISSING")
+    credentials = AlpacaCredentials.from_environment()
+    assert credentials is not None
+    feed = _feed(os.environ["QUANTOS_ALPACA_FEED"])
+    client = AlpacaMarketDataHttpClient(
+        endpoint=os.environ["QUANTOS_ALPACA_MARKET_DATA_ENDPOINT"],
+        feed=feed,
+        credentials=credentials,
+    )
+    start_dt = datetime.fromisoformat(start_date).replace(tzinfo=timezone.utc)
+    manifest = await download_us_watchlist_history(
+        client=client,
+        symbols=symbols,
+        start=start_dt,
+        timeframe=timeframe,
+        output_dir=out_dir,
+    )
+    lines = [
+        "=== QuantOS US Watchlist Historical Download (Read-Only) ===",
+        f"Feed: {feed.value} | Timeframe: {timeframe} | Start: {start_date}",
+        f"Network calls: {manifest['network_calls']} | Trading API calls: 0",
+        f"Output dir: {out_dir}",
+    ]
+    rows = manifest.get("symbols", [])
+    if isinstance(rows, list):
+        for row in rows:
+            if isinstance(row, dict):
+                lines.append(
+                    f"- {row.get('symbol')}: {row.get('status')} | "
+                    f"bars={row.get('bar_count')} | "
+                    f"{row.get('start_date')}..{row.get('end_date')}"
+                )
+    return tuple(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.command == "provider" and args.provider_command == "doctor":
@@ -820,4 +899,29 @@ def main(argv: list[str] | None = None) -> int:
         for line in verify_lines:
             print(line)
         return exit_code
+    if (
+        args.command == "research"
+        and args.research_command == "fetch-us-watchlist"
+    ):
+        symbols = tuple(
+            item.strip().upper()
+            for item in str(args.symbols).split(",")
+            if item.strip()
+        )
+        try:
+            fetch_lines = asyncio.run(
+                _fetch_us_watchlist(
+                    symbols=symbols,
+                    start_date=args.start,
+                    timeframe=args.timeframe,
+                    out_dir=Path(args.out_dir),
+                )
+            )
+        except Exception as exc:
+            print(f"US watchlist download failed: {type(exc).__name__}")
+            print("Trading API calls: 0")
+            return 1
+        for line in fetch_lines:
+            print(line)
+        return 0
     return 2
