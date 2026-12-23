@@ -302,6 +302,39 @@ class AlpacaMarketDataHttpClient:
         )
         return self.parse_bulk_bars(payload, symbols)
 
+    async def recent_bars(
+        self,
+        symbols: tuple[str, ...],
+        *,
+        timeframe: Literal["1Day", "1Min"] = "1Day",
+        limit: int = 20,
+        start: datetime | None = None,
+    ) -> dict[str, tuple[AlpacaSmokeBar, ...]]:
+        """Fetch recent read-only historical bars for shadow observation."""
+        if limit < 1 or limit > 1000:
+            raise ValueError("ALPACA_RECENT_BARS_LIMIT_INVALID")
+        start_dt = (
+            start
+            if start is not None
+            else (
+                datetime.now(timezone.utc)
+                - timedelta(days=45 if timeframe == "1Day" else 7)
+            )
+        )
+        params = {
+            "timeframe": timeframe,
+            "limit": str(limit),
+            "start": start_dt.astimezone(timezone.utc).strftime(
+                "%Y-%m-%dT%H:%M:%SZ"
+            ),
+            "adjustment": "raw",
+            "sort": "asc",
+        }
+        payload = await asyncio.to_thread(
+            self._get, "/v2/stocks/bars", symbols, params
+        )
+        return self.parse_multi_bars(payload, symbols)
+
     @staticmethod
     def parse_bulk_quotes(
         payload: object, symbols: tuple[str, ...]
@@ -409,11 +442,55 @@ class AlpacaMarketDataHttpClient:
                 )
         return AlpacaBulkBarResult(bars=tuple(bars), issues=tuple(issues))
 
-    def _get(self, path: str, symbols: tuple[str, ...]) -> object:
-        feed = _FEED_QUERY_VALUES[self._feed]
-        url = self._endpoint + path + "?" + urlencode(
-            {"symbols": ",".join(symbols), "feed": feed}
+    @staticmethod
+    def parse_multi_bars(
+        payload: object, symbols: tuple[str, ...]
+    ) -> dict[str, tuple[AlpacaSmokeBar, ...]]:
+        """Parse /v2/stocks/bars multi-bar response with strict Decimal validation."""
+        rows = AlpacaMarketDataHttpClient._bulk_rows(
+            payload,
+            key="bars",
+            missing_code="ALPACA_BARS_CONTAINER_MISSING",
+            invalid_code="ALPACA_BARS_CONTAINER_INVALID",
         )
+        parsed: dict[str, tuple[AlpacaSmokeBar, ...]] = {}
+        for symbol in symbols:
+            raw_list = rows.get(symbol)
+            if raw_list is None:
+                parsed[symbol] = ()
+                continue
+            if not isinstance(raw_list, list):
+                raise AlpacaSmokeContainerError("ALPACA_BAR_SYMBOL_PAYLOAD_INVALID")
+            symbol_bars: list[AlpacaSmokeBar] = []
+            for row in raw_list:
+                if not isinstance(row, dict):
+                    raise AlpacaSmokeContainerError("ALPACA_BAR_SYMBOL_PAYLOAD_INVALID")
+                symbol_bars.append(
+                    AlpacaSmokeBar(
+                        symbol=symbol,
+                        timestamp=_timestamp(row.get("t")),
+                        open=_decimal(row.get("o")),
+                        high=_decimal(row.get("h")),
+                        low=_decimal(row.get("l")),
+                        close=_decimal(row.get("c")),
+                        volume=_decimal(row.get("v")),
+                    )
+                )
+            symbol_bars.sort(key=lambda item: item.timestamp)
+            parsed[symbol] = tuple(symbol_bars)
+        return parsed
+
+    def _get(
+        self,
+        path: str,
+        symbols: tuple[str, ...],
+        extra_params: Mapping[str, str] | None = None,
+    ) -> object:
+        feed = _FEED_QUERY_VALUES[self._feed]
+        query: dict[str, str] = {"symbols": ",".join(symbols), "feed": feed}
+        if extra_params:
+            query.update(extra_params)
+        url = self._endpoint + path + "?" + urlencode(query)
         request = Request(
             url,
             headers={

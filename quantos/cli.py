@@ -46,6 +46,7 @@ from quantos.services.us_shadow_observer import (
     DEFAULT_US_SHADOW_OBSERVABLES_PATH,
     UsShadowBar,
     UsShadowSmaObserver,
+    observe_alpaca_bars,
     write_shadow_observable_snapshot,
 )
 
@@ -133,6 +134,35 @@ def _parser() -> argparse.ArgumentParser:
         "--write-observables",
         default=str(DEFAULT_US_SHADOW_OBSERVABLES_PATH),
         help="path to write read-only strategy observable snapshot JSON",
+    )
+    shadow_run.add_argument(
+        "--live-alpaca",
+        action="store_true",
+        help="explicitly fetch recent read-only Alpaca bars for SPY/QQQ",
+    )
+    shadow_run.add_argument(
+        "--timeframe",
+        choices=("1Day", "1Min"),
+        default="1Day",
+        help="bar timeframe for shadow observation (default: 1Day)",
+    )
+    shadow_run.add_argument(
+        "--fast-window",
+        type=int,
+        default=3,
+        help="fast SMA window (default: 3)",
+    )
+    shadow_run.add_argument(
+        "--slow-window",
+        type=int,
+        default=5,
+        help="slow SMA window (default: 5)",
+    )
+    shadow_run.add_argument(
+        "--limit",
+        type=int,
+        default=20,
+        help="maximum bars to request per symbol in --live-alpaca mode",
     )
 
     governance = commands.add_parser(
@@ -462,15 +492,43 @@ def _snapshot_inspect(
     return (0 if all_valid else 1), tuple(lines)
 
 
-def _run_us_shadow_drill(out_path: Path) -> tuple[str, ...]:
-    observer = UsShadowSmaObserver(fast_window=2, slow_window=3)
+def _run_us_shadow_drill(
+    out_path: Path,
+    *,
+    fast_window: int = 3,
+    slow_window: int = 5,
+) -> tuple[str, ...]:
+    observer = UsShadowSmaObserver(
+        fast_window=fast_window,
+        slow_window=slow_window,
+    )
     base_ts = datetime(2026, 12, 23, 14, 30, tzinfo=timezone.utc)
     sample_series: tuple[
         tuple[Literal["SPY", "QQQ"], Literal["ARCX", "XNAS"], tuple[Decimal, ...]],
         ...,
     ] = (
-        ("SPY", "ARCX", (Decimal("580.10"), Decimal("581.40"), Decimal("583.20"))),
-        ("QQQ", "XNAS", (Decimal("505.00"), Decimal("504.20"), Decimal("503.80"))),
+        (
+            "SPY",
+            "ARCX",
+            (
+                Decimal("578.50"),
+                Decimal("579.20"),
+                Decimal("580.10"),
+                Decimal("581.40"),
+                Decimal("583.20"),
+            ),
+        ),
+        (
+            "QQQ",
+            "XNAS",
+            (
+                Decimal("507.10"),
+                Decimal("506.40"),
+                Decimal("505.00"),
+                Decimal("504.20"),
+                Decimal("503.80"),
+            ),
+        ),
     )
     for symbol, exchange, prices in sample_series:
         for idx, price in enumerate(prices):
@@ -478,20 +536,77 @@ def _run_us_shadow_drill(out_path: Path) -> tuple[str, ...]:
                 UsShadowBar(
                     symbol=symbol,
                     exchange=exchange,
-                    timestamp=base_ts + timedelta(minutes=idx),
+                    timestamp=base_ts + timedelta(days=idx),
                     close=price,
                 )
             )
     snap = observer.to_runtime_observable_snapshot(
-        updated_at=datetime.now(timezone.utc)
+        updated_at=datetime.now(timezone.utc),
+        data_source="OFFLINE_DRILL",
+        timeframe="1Day",
     )
     written = write_shadow_observable_snapshot(snap, path=out_path)
     return (
         "=== QuantOS US Read-Only Shadow Drill ===",
+        "Data source: OFFLINE_DRILL",
         f"Strategy: {snap.strategy_name} v{snap.strategy_version}",
         f"State: {snap.state}",
         f"SPY direction: {snap.observables.get('spy_direction')}",
         f"QQQ direction: {snap.observables.get('qqq_direction')}",
+        "Order submitted: NO",
+        "Trading API calls: 0",
+        f"Observables written: {written}",
+    )
+
+
+async def _run_us_shadow_live_alpaca(
+    out_path: Path,
+    *,
+    timeframe: Literal["1Day", "1Min"] = "1Day",
+    fast_window: int = 3,
+    slow_window: int = 5,
+    limit: int = 20,
+) -> tuple[str, ...]:
+    discovery, _ = provider_doctor(ProviderSelection.ALPACA)
+    if not discovery.alpaca_configured:
+        raise RuntimeError("ALPACA_CONFIGURATION_MISSING")
+    credentials = AlpacaCredentials.from_environment()
+    assert credentials is not None
+    feed = _feed(os.environ["QUANTOS_ALPACA_FEED"])
+    client = AlpacaMarketDataHttpClient(
+        endpoint=os.environ["QUANTOS_ALPACA_MARKET_DATA_ENDPOINT"],
+        feed=feed,
+        credentials=credentials,
+    )
+    bars_by_symbol = await client.recent_bars(
+        ("SPY", "QQQ"),
+        timeframe=timeframe,
+        limit=limit,
+    )
+    snap = observe_alpaca_bars(
+        bars_by_symbol,
+        fast_window=fast_window,
+        slow_window=slow_window,
+        timeframe=timeframe,
+        updated_at=datetime.now(timezone.utc),
+    )
+    written = write_shadow_observable_snapshot(snap, path=out_path)
+    return (
+        "=== QuantOS US Read-Only Shadow Run (Live Alpaca) ===",
+        f"Data source: ALPACA_READ_ONLY (feed={feed.value}, timeframe={timeframe})",
+        f"Strategy: {snap.strategy_name} v{snap.strategy_version}",
+        f"State: {snap.state}",
+        f"SPY bars={len(bars_by_symbol.get('SPY', ()))}, "
+        f"close={snap.observables.get('spy_close')}, "
+        f"fast_sma={snap.observables.get('spy_fast_sma')}, "
+        f"slow_sma={snap.observables.get('spy_slow_sma')}, "
+        f"direction={snap.observables.get('spy_direction')}",
+        f"QQQ bars={len(bars_by_symbol.get('QQQ', ()))}, "
+        f"close={snap.observables.get('qqq_close')}, "
+        f"fast_sma={snap.observables.get('qqq_fast_sma')}, "
+        f"slow_sma={snap.observables.get('qqq_slow_sma')}, "
+        f"direction={snap.observables.get('qqq_direction')}",
+        f"Network calls: {client.network_calls}",
         "Order submitted: NO",
         "Trading API calls: 0",
         f"Observables written: {written}",
@@ -614,7 +729,31 @@ def main(argv: list[str] | None = None) -> int:
             print(line)
         return exit_code
     if args.command == "shadow" and args.shadow_command == "run":
-        for line in _run_us_shadow_drill(Path(args.write_observables)):
+        out_path = Path(args.write_observables)
+        if args.live_alpaca:
+            try:
+                shadow_lines = asyncio.run(
+                    _run_us_shadow_live_alpaca(
+                        out_path,
+                        timeframe=args.timeframe,
+                        fast_window=args.fast_window,
+                        slow_window=args.slow_window,
+                        limit=args.limit,
+                    )
+                )
+            except Exception as exc:
+                print(f"US live shadow run failed: {type(exc).__name__}")
+                print("Order submitted: NO")
+                print("Trading API calls: 0")
+                return 1
+            for line in shadow_lines:
+                print(line)
+            return 0
+        for line in _run_us_shadow_drill(
+            out_path,
+            fast_window=args.fast_window,
+            slow_window=args.slow_window,
+        ):
             print(line)
         return 0
     if (

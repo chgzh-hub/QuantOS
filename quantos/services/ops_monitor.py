@@ -476,13 +476,43 @@ def render_ops_dashboard_html() -> str:
       const strategies = data.us_observability.strategies || [];
       document.getElementById('strategy-obs-panel').innerHTML = strategies.length === 0
         ? '<div class="muted">暂无运行中的策略观测快照（PAPER_ENABLED = NO）。</div>'
-        : strategies.map(s =>
-            `<div style="padding:6px 0;border-bottom:1px solid var(--border);">
-              <strong>${s.strategy_name}</strong> v${s.strategy_version}
-              <span class="pill ok">${s.state}</span>
-              <span class="muted">${JSON.stringify(s.observables)}</span>
-            </div>`
-          ).join('');
+        : strategies.map(s => {
+            const o = s.observables || {};
+            const src = o.data_source || 'READ_ONLY';
+            const tf = o.timeframe || '-';
+            const rows = ['spy', 'qqq'].map(sym => {
+              const dir = o[`${sym}_direction`] || 'NO_DATA';
+              const dirCls = dir === 'LONG_TARGET' ? 'ok' : 'pending';
+              return `<tr>
+                <td><strong>${sym.toUpperCase()}</strong></td>
+                <td>${o[`${sym}_bars`] ?? 0}</td>
+                <td>${o[`${sym}_close`] ?? '-'}</td>
+                <td>${o[`${sym}_fast_sma`] ?? '-'}</td>
+                <td>${o[`${sym}_slow_sma`] ?? '-'}</td>
+                <td><span class="pill ${dirCls}">${dir}</span></td>
+              </tr>`;
+            }).join('');
+            return `<div style="margin-bottom:10px;">
+              <div style="margin-bottom:8px;">
+                <strong>${s.strategy_name}</strong> v${s.strategy_version}
+                <span class="pill ok">${s.state}</span>
+                <span class="pill pending">${src} (${tf})</span>
+                <span class="muted">
+                  最后 Bar: ${s.last_bar_time || '-'} | 下单: NO
+                </span>
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>标的</th><th>已观测 Bar</th><th>最新收盘</th>
+                    <th>Fast SMA (${o.fast_window ?? '-'})</th>
+                    <th>Slow SMA (${o.slow_window ?? '-'})</th><th>影子方向</th>
+                  </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>`;
+          }).join('');
       const usBlockers = data.preflight.market_tracks.us.blockers;
       document.getElementById('blockers').innerHTML =
         usBlockers.map(b => `<li><code>${b}</code></li>`).join('');

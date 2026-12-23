@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 from collections import deque
+from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 from decimal import Decimal
 from enum import StrEnum
@@ -23,6 +24,7 @@ from pydantic import BeforeValidator, ConfigDict, Field, model_validator
 
 from quantos.core.models.base import DomainModel
 from quantos.core.types import NonEmptyStr, UtcDateTime
+from quantos.providers.alpaca.read_only_validator import AlpacaSmokeBar
 from quantos.services.us_market_observability import (
     ObservableValue,
     StrategyRuntimeObservableSnapshot,
@@ -161,9 +163,15 @@ class UsShadowSmaObserver:
         return record
 
     def to_runtime_observable_snapshot(
-        self, *, updated_at: datetime | None = None
+        self,
+        *,
+        updated_at: datetime | None = None,
+        data_source: Literal["OFFLINE_DRILL", "ALPACA_READ_ONLY"] = "OFFLINE_DRILL",
+        timeframe: str = "1Day",
     ) -> StrategyRuntimeObservableSnapshot:
         observables: dict[str, ObservableValue] = {
+            "data_source": data_source,
+            "timeframe": timeframe,
             "fast_window": self._fast_window,
             "slow_window": self._slow_window,
             "order_submitted": False,
@@ -205,6 +213,40 @@ class UsShadowSmaObserver:
                 updated_at if updated_at is not None else datetime.now(timezone.utc)
             ),
         )
+
+
+def observe_alpaca_bars(
+    bars_by_symbol: Mapping[str, Sequence[AlpacaSmokeBar]],
+    *,
+    fast_window: int = 3,
+    slow_window: int = 5,
+    timeframe: str = "1Day",
+    updated_at: datetime | None = None,
+) -> StrategyRuntimeObservableSnapshot:
+    """Run read-only US shadow SMA observation over Alpaca historical bars."""
+    observer = UsShadowSmaObserver(
+        fast_window=fast_window,
+        slow_window=slow_window,
+    )
+    exchanges: dict[Literal["SPY", "QQQ"], Literal["ARCX", "XNAS"]] = {
+        "SPY": "ARCX",
+        "QQQ": "XNAS",
+    }
+    for symbol, exchange in exchanges.items():
+        for bar in bars_by_symbol.get(symbol, ()):
+            observer.observe_bar(
+                UsShadowBar(
+                    symbol=symbol,
+                    exchange=exchange,
+                    timestamp=bar.timestamp,
+                    close=bar.close,
+                )
+            )
+    return observer.to_runtime_observable_snapshot(
+        updated_at=updated_at,
+        data_source="ALPACA_READ_ONLY",
+        timeframe=timeframe,
+    )
 
 
 def write_shadow_observable_snapshot(

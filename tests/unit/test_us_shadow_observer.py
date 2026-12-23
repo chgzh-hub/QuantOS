@@ -8,11 +8,16 @@ from pathlib import Path
 
 import pytest
 
+from quantos.providers.alpaca.read_only_validator import (
+    AlpacaMarketDataHttpClient,
+    AlpacaSmokeBar,
+)
 from quantos.services.us_market_observability import UsMarketObservabilityRegistry
 from quantos.services.us_shadow_observer import (
     ShadowSignalDirection,
     UsShadowBar,
     UsShadowSmaObserver,
+    observe_alpaca_bars,
     write_shadow_observable_snapshot,
 )
 
@@ -110,3 +115,63 @@ def test_persisted_shadow_observables_load_into_registry(tmp_path: Path) -> None
     assert len(listed) == 1
     assert listed[0].strategy_name == "us_etf_sma_shadow"
     assert listed[0].observables["qqq_direction"] == "LONG_TARGET"
+
+
+def test_parse_multi_bars_and_observe_alpaca_bars() -> None:
+    payload = {
+        "bars": {
+            "SPY": [
+                {
+                    "t": "2026-12-21T05:00:00Z",
+                    "o": Decimal("580"),
+                    "h": Decimal("582"),
+                    "l": Decimal("579"),
+                    "c": Decimal("581"),
+                    "v": Decimal("1000"),
+                },
+                {
+                    "t": "2026-12-22T05:00:00Z",
+                    "o": Decimal("581"),
+                    "h": Decimal("584"),
+                    "l": Decimal("580"),
+                    "c": Decimal("583"),
+                    "v": Decimal("1200"),
+                },
+                {
+                    "t": "2026-12-23T05:00:00Z",
+                    "o": Decimal("583"),
+                    "h": Decimal("586"),
+                    "l": Decimal("582"),
+                    "c": Decimal("585"),
+                    "v": Decimal("1500"),
+                },
+            ],
+            "QQQ": [
+                {
+                    "t": "2026-12-21T05:00:00Z",
+                    "o": Decimal("505"),
+                    "h": Decimal("506"),
+                    "l": Decimal("502"),
+                    "c": Decimal("504"),
+                    "v": Decimal("900"),
+                },
+            ],
+        }
+    }
+    parsed = AlpacaMarketDataHttpClient.parse_multi_bars(payload, ("SPY", "QQQ"))
+    assert len(parsed["SPY"]) == 3
+    assert isinstance(parsed["SPY"][0], AlpacaSmokeBar)
+    assert len(parsed["QQQ"]) == 1
+
+    snap = observe_alpaca_bars(
+        parsed,
+        fast_window=2,
+        slow_window=3,
+        timeframe="1Day",
+        updated_at=BASE_TS,
+    )
+    assert snap.state == "OBSERVING"
+    assert snap.observables["data_source"] == "ALPACA_READ_ONLY"
+    assert snap.observables["spy_direction"] == "LONG_TARGET"
+    assert snap.observables["qqq_direction"] == "WARMING_UP"
+    assert snap.observables["order_submitted"] is False
