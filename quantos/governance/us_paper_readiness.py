@@ -14,8 +14,11 @@ Safety invariants:
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
+from datetime import datetime, timezone
 from enum import StrEnum
+from pathlib import Path
 from typing import Literal, Self
 
 from pydantic import model_validator
@@ -220,4 +223,75 @@ def evaluate_us_first_paper_readiness(
         alpaca_smoke_passed=smoke_passed,
         us_ready_for_human_review=us_ready,
         us_blocker_codes=deduped_us_blockers,
+    )
+
+
+class UsPaperGovernanceReviewPacket(FeedSealedModel):
+    """Auditable human-governance review packet for US-only Paper scope."""
+
+    packet_version: Literal["M6_10_US_ONLY_REVIEW_V1"] = "M6_10_US_ONLY_REVIEW_V1"
+    generated_at: UtcDateTime
+    scope_mode: Literal["US_ONLY_CN_RESERVED"] = "US_ONLY_CN_RESERVED"
+    us_track_status: MarketTrackStatus
+    cn_track_status: Literal[MarketTrackStatus.RESERVED_DEFERRED] = (
+        MarketTrackStatus.RESERVED_DEFERRED
+    )
+    cn_reservation_reason: NonEmptyStr
+    alpaca_smoke_evidence_hash: Sha256Hex | None = None
+    alpaca_smoke_outcome: ProviderSmokeOutcome | None = None
+    alpaca_feed_capability: AlpacaFeedClass | None = None
+    us_symbols: tuple[Literal["SPY", "QQQ"], ...] = ("SPY", "QQQ")
+    cn_reserved_symbols: tuple[Literal["510300", "159915"], ...] = (
+        "510300",
+        "159915",
+    )
+    us_ready_for_human_review: bool
+    remaining_us_blockers: tuple[NonEmptyStr, ...]
+    human_approval_required: Literal[True] = True
+    paper_governance_approved: Literal[False] = False
+    paper_activation_authorized: Literal[False] = False
+    paper_enabled: Literal[False] = False
+    live_enabled: Literal[False] = False
+
+
+def load_sanitized_alpaca_smoke_evidence(
+    path: Path,
+) -> SanitizedAlpacaSmokeEvidence:
+    """Load and tamper-verify a serialized SanitizedAlpacaSmokeEvidence JSON."""
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError("M6_10_ALPACA_EVIDENCE_INVALID_JSON")
+    recorded_hash = raw.get("content_hash")
+    if not isinstance(recorded_hash, str) or len(recorded_hash) != 64:
+        raise ValueError("M6_10_ALPACA_EVIDENCE_HASH_MISSING")
+    payload = {key: value for key, value in raw.items() if key != "content_hash"}
+    evidence = SanitizedAlpacaSmokeEvidence.model_validate(payload)
+    if evidence.content_hash != recorded_hash:
+        raise ValueError("M6_10_ALPACA_EVIDENCE_TAMPERED")
+    return evidence
+
+
+def build_us_paper_review_packet(
+    *,
+    assessment: UsFirstPaperReadinessAssessment,
+    alpaca_smoke: SanitizedAlpacaSmokeEvidence | None,
+    generated_at: datetime | None = None,
+) -> UsPaperGovernanceReviewPacket:
+    """Create a deterministic US-only human governance review packet."""
+    ts = generated_at if generated_at is not None else datetime.now(timezone.utc)
+    return UsPaperGovernanceReviewPacket(
+        generated_at=ts,
+        us_track_status=assessment.us_track_status,
+        cn_reservation_reason=assessment.cn_reservation_reason,
+        alpaca_smoke_evidence_hash=(
+            alpaca_smoke.content_hash if alpaca_smoke is not None else None
+        ),
+        alpaca_smoke_outcome=(
+            alpaca_smoke.outcome if alpaca_smoke is not None else None
+        ),
+        alpaca_feed_capability=(
+            alpaca_smoke.feed_capability if alpaca_smoke is not None else None
+        ),
+        us_ready_for_human_review=assessment.us_ready_for_human_review,
+        remaining_us_blockers=assessment.us_blocker_codes,
     )

@@ -69,9 +69,19 @@ def test_ops_endpoints_are_read_only_safe_and_secret_redacted(
             "CLOSE_POSITIONS",
         ]
 
+        obs_resp = client.get("/ops/us-observability")
+        assert obs_resp.status_code == 200
+        assert secret_key not in obs_resp.text
+        obs = obs_resp.json()
+        assert obs["read_only"] is True
+        assert obs["paper_enabled"] is False
+        assert obs["live_enabled"] is False
+        assert obs["us_feed"]["trading_api_calls"] == 0
+
         dash_resp = client.get("/ops/dashboard")
         assert dash_resp.status_code == 200
         assert "text/html" in dash_resp.headers["content-type"]
         assert "PAPER_ENABLED: NO" in dash_resp.text
         assert "LIVE_ENABLED: NO" in dash_resp.text
+        assert "Runtime Observables" in dash_resp.text
         assert secret_key not in dash_resp.text

@@ -12,7 +12,13 @@ from typing import Literal
 from uuid import UUID
 
 from quantos.data.snapshot import DatasetSnapshotStore
-from quantos.governance.us_paper_readiness import SanitizedAlpacaSmokeEvidence
+from quantos.execution.paper_feed_models import FeedInstrument
+from quantos.governance.dual_market_candidate import build_m604_candidate
+from quantos.governance.us_paper_readiness import (
+    SanitizedAlpacaSmokeEvidence,
+    build_us_paper_review_packet,
+    evaluate_us_first_paper_readiness,
+)
 from quantos.providers.alpaca.adapter import AlpacaCredentials, AlpacaFeedClass
 from quantos.providers.alpaca.read_only_validator import (
     AlpacaMarketDataHttpClient,
@@ -28,6 +34,10 @@ from quantos.providers.qmt.read_only_validator import (
     QmtGatewayReadOnlyValidator,
 )
 from quantos.providers.smoke import SmokeCheckState
+from quantos.services.us_market_observability import (
+    DEFAULT_ALPACA_SMOKE_EVIDENCE_PATH,
+    inspect_alpaca_smoke_evidence_file,
+)
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -66,6 +76,16 @@ def _parser() -> argparse.ArgumentParser:
         choices=("all", "us"),
         default="all",
         help="focus on US-only track (with CN reserved) or full dual-market view",
+    )
+    preflight_status.add_argument(
+        "--alpaca-evidence",
+        default=str(DEFAULT_ALPACA_SMOKE_EVIDENCE_PATH),
+        help="path to sanitized Alpaca smoke evidence JSON",
+    )
+    preflight_status.add_argument(
+        "--write-review-packet",
+        default=None,
+        help="optional path to write a US-only human governance review packet JSON",
     )
 
     snapshot = commands.add_parser(
@@ -216,13 +236,30 @@ async def _smoke(
     return tuple(lines)
 
 
-def _preflight_status_lines(market: str = "all") -> tuple[str, ...]:
+def _preflight_status_lines(
+    market: str = "all",
+    *,
+    alpaca_evidence_path: Path | None = None,
+    write_review_packet: Path | None = None,
+) -> tuple[str, ...]:
     selection = ProviderSelection.ALPACA if market == "us" else ProviderSelection.ALL
     discovery, doctor_lines = provider_doctor(selection)
+    evidence_state, loaded_evidence = inspect_alpaca_smoke_evidence_file(
+        alpaca_evidence_path
+    )
+    smoke_passed = (
+        evidence_state.evidence_status == "VALIDATED"
+        and evidence_state.outcome == "PASSED"
+    )
     blockers: list[str] = []
     if market == "us":
-        if not discovery.alpaca_configured:
-            blockers.append("ALPACA_CONFIGURATION_OR_VALIDATION_PENDING")
+        if evidence_state.evidence_status == "TAMPERED_OR_INVALID":
+            blockers.append("ALPACA_SMOKE_EVIDENCE_TAMPERED_OR_INVALID")
+        elif not smoke_passed:
+            if not discovery.alpaca_configured:
+                blockers.append("ALPACA_CONFIGURATION_OR_VALIDATION_PENDING")
+            else:
+                blockers.append("ALPACA_READ_ONLY_SMOKE_EVIDENCE_MISSING")
         blockers.extend(
             (
                 "US_CANONICAL_INSTRUMENT_VALIDATION_PENDING",
@@ -232,12 +269,28 @@ def _preflight_status_lines(market: str = "all") -> tuple[str, ...]:
                 "PAPER_ENVIRONMENT_DISABLED",
             )
         )
+        if smoke_passed:
+            evidence_line = (
+                f"ALPACA_SMOKE_EVIDENCE: PASSED "
+                f"(feed={evidence_state.feed_capability}, "
+                f"validated_at={evidence_state.validated_at}, "
+                f"hash={evidence_state.evidence_hash})"
+            )
+        elif evidence_state.evidence_status == "TAMPERED_OR_INVALID":
+            evidence_line = (
+                f"ALPACA_SMOKE_EVIDENCE: TAMPERED_OR_INVALID "
+                f"({evidence_state.error_code})"
+            )
+        else:
+            evidence_line = "ALPACA_SMOKE_EVIDENCE: MISSING"
+
         lines = [
             "=== QuantOS Paper Preflight Status (US-First / CN-Reserved, Offline) ===",
             "SCOPE_MODE: US_ONLY_CN_RESERVED",
             "US_TRACK_INSTRUMENTS: SPY/ARCX, QQQ/XNAS",
             "CN_TRACK_STATUS: RESERVED_DEFERRED (510300/SSE, 159915/SZSE; "
             "Windows QMT unavailable)",
+            evidence_line,
             "PAPER_GOVERNANCE_APPROVED: NO",
             "PAPER_ACTIVATION_AUTHORIZED: NO",
             "PAPER_ENABLED: NO",
@@ -247,6 +300,42 @@ def _preflight_status_lines(market: str = "all") -> tuple[str, ...]:
             f"--- Active US Blockers ({len(blockers)}) ---",
             *(f"- {code}" for code in blockers),
         ]
+        if write_review_packet is not None:
+            from uuid import uuid5
+
+            ns = UUID("407ab934-0dac-4cf5-a6c0-000000000610")
+            scope = build_m604_candidate(
+                discovery=discovery,
+                spy=FeedInstrument(
+                    instrument_id=uuid5(ns, "US:SPY:ARCX"),
+                    symbol="SPY",
+                    exchange="ARCX",
+                ),
+                qqq=FeedInstrument(
+                    instrument_id=uuid5(ns, "US:QQQ:XNAS"),
+                    symbol="QQQ",
+                    exchange="XNAS",
+                ),
+            ).scope
+            assessment = evaluate_us_first_paper_readiness(
+                formal_scope=scope,
+                alpaca_smoke=loaded_evidence,
+            )
+            packet = build_us_paper_review_packet(
+                assessment=assessment,
+                alpaca_smoke=loaded_evidence,
+            )
+            write_review_packet.parent.mkdir(parents=True, exist_ok=True)
+            write_review_packet.write_text(
+                json.dumps(
+                    packet.model_dump(mode="json"),
+                    indent=2,
+                    sort_keys=True,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            lines.append(f"US review packet written: {write_review_packet}")
         return tuple(lines)
 
     if not discovery.qmt_configured:
@@ -351,7 +440,16 @@ def main(argv: list[str] | None = None) -> int:
                 print(line)
         return doctor_exit_code(discovery)
     if args.command == "preflight" and args.preflight_command == "status":
-        for line in _preflight_status_lines(args.market):
+        packet_path = (
+            Path(args.write_review_packet)
+            if args.write_review_packet is not None
+            else None
+        )
+        for line in _preflight_status_lines(
+            args.market,
+            alpaca_evidence_path=Path(args.alpaca_evidence),
+            write_review_packet=packet_path,
+        ):
             print(line)
         return 0
     if args.command == "snapshot" and args.snapshot_command == "inspect":

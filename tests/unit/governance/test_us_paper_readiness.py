@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from datetime import date, datetime, timezone
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -21,7 +23,9 @@ from quantos.governance.runtime_provider_validation import (
 from quantos.governance.us_paper_readiness import (
     MarketTrackStatus,
     SanitizedAlpacaSmokeEvidence,
+    build_us_paper_review_packet,
     evaluate_us_first_paper_readiness,
+    load_sanitized_alpaca_smoke_evidence,
 )
 from quantos.providers.alpaca.adapter import AlpacaFeedClass
 from quantos.providers.configuration import discover_dual_market_environment
@@ -147,3 +151,47 @@ def test_alpaca_smoke_evidence_rejects_overclaim() -> None:
             symbols_checked=("SPY", "QQQ"),
             network_calls=4,
         )
+
+
+def test_load_sanitized_evidence_and_tamper_detection(tmp_path: Path) -> None:
+    evidence = _passed_alpaca_smoke()
+    evidence_file = tmp_path / "alpaca_smoke.json"
+    evidence_file.write_text(
+        json.dumps(evidence.model_dump(mode="json"), sort_keys=True),
+        encoding="utf-8",
+    )
+    loaded = load_sanitized_alpaca_smoke_evidence(evidence_file)
+    assert loaded.content_hash == evidence.content_hash
+    assert loaded.outcome is ProviderSmokeOutcome.PASSED
+
+    tampered_data = evidence.model_dump(mode="json")
+    tampered_data["network_calls"] = 999
+    evidence_file.write_text(
+        json.dumps(tampered_data, sort_keys=True),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="M6_10_ALPACA_EVIDENCE_TAMPERED"):
+        load_sanitized_alpaca_smoke_evidence(evidence_file)
+
+
+def test_build_us_paper_review_packet_preserves_governance_gates() -> None:
+    scope = _scope()
+    smoke = _passed_alpaca_smoke()
+    assessment = evaluate_us_first_paper_readiness(
+        formal_scope=scope,
+        alpaca_smoke=smoke,
+    )
+    packet = build_us_paper_review_packet(
+        assessment=assessment,
+        alpaca_smoke=smoke,
+        generated_at=NOW,
+    )
+    assert packet.scope_mode == "US_ONLY_CN_RESERVED"
+    assert packet.alpaca_smoke_evidence_hash == smoke.content_hash
+    assert packet.alpaca_smoke_outcome is ProviderSmokeOutcome.PASSED
+    assert packet.alpaca_feed_capability is AlpacaFeedClass.IEX_LIMITED
+    assert packet.human_approval_required is True
+    assert packet.paper_governance_approved is False
+    assert packet.paper_activation_authorized is False
+    assert packet.paper_enabled is False
+    assert packet.live_enabled is False

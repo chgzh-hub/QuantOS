@@ -133,6 +133,7 @@ def create_app(
         return JSONResponse(status_code=response_status, content=content)
 
     ops_monitor = OpsMonitorService()
+    application.state.us_observability = ops_monitor.observability_registry
 
     @application.get("/ops/overview")
     async def ops_overview() -> dict[str, Any]:
@@ -149,6 +150,10 @@ def create_app(
     @application.get("/ops/preflight")
     async def ops_preflight() -> dict[str, Any]:
         return ops_monitor.preflight_snapshot()
+
+    @application.get("/ops/us-observability")
+    async def ops_us_observability() -> dict[str, Any]:
+        return ops_monitor.us_observability_snapshot()
 
     @application.get("/ops/kill-switch")
     async def ops_kill_switch() -> dict[str, Any]:

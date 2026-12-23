@@ -13,11 +13,17 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from quantos.providers.configuration import (
     DualMarketEnvironmentDiscovery,
     discover_dual_market_environment,
+)
+from quantos.services.us_market_observability import (
+    DEFAULT_ALPACA_SMOKE_EVIDENCE_PATH,
+    UsMarketObservabilityRegistry,
+    inspect_alpaca_smoke_evidence_file,
 )
 
 _FORMAL_CANDIDATES: tuple[dict[str, str], ...] = (
@@ -58,6 +64,29 @@ _FORMAL_CANDIDATES: tuple[dict[str, str], ...] = (
 
 class OpsMonitorService:
     """Strictly read-only, secret-safe operational status aggregator."""
+
+    def __init__(
+        self,
+        *,
+        alpaca_evidence_path: Path | None = None,
+        observability_registry: UsMarketObservabilityRegistry | None = None,
+    ) -> None:
+        self._alpaca_evidence_path = (
+            DEFAULT_ALPACA_SMOKE_EVIDENCE_PATH
+            if alpaca_evidence_path is None
+            else alpaca_evidence_path
+        )
+        self._observability_registry = (
+            observability_registry
+            if observability_registry is not None
+            else UsMarketObservabilityRegistry(
+                alpaca_evidence_path=self._alpaca_evidence_path
+            )
+        )
+
+    @property
+    def observability_registry(self) -> UsMarketObservabilityRegistry:
+        return self._observability_registry
 
     def _discover(
         self, environ: Mapping[str, str] | None = None
@@ -108,9 +137,20 @@ class OpsMonitorService:
         self, environ: Mapping[str, str] | None = None
     ) -> dict[str, Any]:
         discovery = self._discover(environ)
+        feed_state, _ = inspect_alpaca_smoke_evidence_file(self._alpaca_evidence_path)
+        alpaca_smoke_passed = (
+            feed_state.evidence_status == "VALIDATED"
+            and feed_state.outcome == "PASSED"
+        )
+
         us_blockers: list[str] = []
-        if not discovery.alpaca_configured:
-            us_blockers.append("ALPACA_CONFIGURATION_OR_VALIDATION_PENDING")
+        if feed_state.evidence_status == "TAMPERED_OR_INVALID":
+            us_blockers.append("ALPACA_SMOKE_EVIDENCE_TAMPERED_OR_INVALID")
+        elif not alpaca_smoke_passed:
+            if not discovery.alpaca_configured:
+                us_blockers.append("ALPACA_CONFIGURATION_OR_VALIDATION_PENDING")
+            else:
+                us_blockers.append("ALPACA_READ_ONLY_SMOKE_EVIDENCE_MISSING")
         us_blockers.extend(
             (
                 "US_CANONICAL_INSTRUMENT_VALIDATION_PENDING",
@@ -123,7 +163,7 @@ class OpsMonitorService:
         blockers: list[str] = []
         if not discovery.qmt_configured:
             blockers.append("QMT_CONFIGURATION_OR_VALIDATION_PENDING")
-        if not discovery.alpaca_configured:
+        if not alpaca_smoke_passed and not discovery.alpaca_configured:
             blockers.append("ALPACA_CONFIGURATION_OR_VALIDATION_PENDING")
         blockers.extend(
             (
@@ -140,6 +180,19 @@ class OpsMonitorService:
             provider_ok = (
                 discovery.qmt_configured if is_cn else discovery.alpaca_configured
             )
+            market_data_state = (
+                "RESERVED_DEFERRED"
+                if is_cn
+                else (
+                    "VALIDATED"
+                    if alpaca_smoke_passed
+                    else (
+                        "BLOCKED"
+                        if feed_state.evidence_status == "TAMPERED_OR_INVALID"
+                        else "PENDING"
+                    )
+                )
+            )
             instruments.append(
                 {
                     **item,
@@ -147,8 +200,13 @@ class OpsMonitorService:
                         "RESERVED_DEFERRED" if is_cn else "ACTIVE_PREPARATION"
                     ),
                     "provider_config": "CONFIGURED" if provider_ok else "PENDING",
+                    "market_data_state": market_data_state,
                     "metadata_state": "PENDING",
-                    "mapping_state": "VALIDATION_PENDING",
+                    "mapping_state": (
+                        "VALIDATED"
+                        if (not is_cn and alpaca_smoke_passed)
+                        else "VALIDATION_PENDING"
+                    ),
                     "rule_source_state": "PENDING",
                     "readiness": "RESERVED_DEFERRED" if is_cn else "PENDING",
                 }
@@ -166,6 +224,7 @@ class OpsMonitorService:
                     "status": "ACTIVE_PREPARATION",
                     "provider": "ALPACA_MARKET_DATA",
                     "symbols": ["SPY", "QQQ"],
+                    "alpaca_smoke": feed_state.model_dump(mode="json"),
                     "blocker_count": len(us_blockers),
                     "blockers": us_blockers,
                 },
@@ -180,6 +239,9 @@ class OpsMonitorService:
             "blockers": blockers,
             "instruments": instruments,
         }
+
+    def us_observability_snapshot(self) -> dict[str, Any]:
+        return self._observability_registry.snapshot()
 
     def kill_switch_snapshot(self) -> dict[str, Any]:
         return {
@@ -232,6 +294,7 @@ class OpsMonitorService:
             },
             "providers": providers,
             "preflight": preflight,
+            "us_observability": self.us_observability_snapshot(),
             "kill_switch": kill_switch,
         }
 
@@ -313,7 +376,10 @@ def render_ops_dashboard_html() -> str:
 
   <div class="grid">
     <section class="card">
-      <h2>US 行情源（主推进：Alpaca Market Data）</h2>
+      <h2>US 行情源与实测证据（主推进：Alpaca）</h2>
+      <div id="us-evidence-panel" style="margin-bottom:10px;" class="muted">
+        加载中...
+      </div>
       <div id="alpaca-panel" class="muted">加载中...</div>
     </section>
     <section class="card">
@@ -335,11 +401,16 @@ def render_ops_dashboard_html() -> str:
       <thead>
         <tr>
           <th>标的</th><th>交易所</th><th>市场</th><th>通道状态</th><th>行情源</th>
-          <th>委托类型</th><th>配置</th><th>元数据</th><th>映射</th><th>规则</th>
+          <th>委托类型</th><th>配置</th><th>行情实测</th><th>元数据</th><th>映射</th><th>规则</th>
         </tr>
       </thead>
       <tbody id="inst-body"></tbody>
     </table>
+  </section>
+
+  <section class="card" style="margin-bottom: 16px;">
+    <h2>策略运行期观测变量（Read-Only Runtime Observables）</h2>
+    <div id="strategy-obs-panel" class="muted">暂无运行中的策略观测快照。</div>
   </section>
 
   <section class="card">
@@ -363,6 +434,15 @@ def render_ops_dashboard_html() -> str:
         `${data.service} v${data.version} | ${data.environment} | ${data.checked_at}`;
       document.getElementById('qmt-panel').innerHTML =
         renderFields(data.providers.qmt.fields);
+      const usEv = data.us_observability.us_feed;
+      const evCls = usEv.outcome === 'PASSED' ? 'ok' :
+        (usEv.evidence_status === 'TAMPERED_OR_INVALID' ? 'danger' : 'pending');
+      const shortHash = usEv.evidence_hash ? usEv.evidence_hash.slice(0, 16) : '-';
+      const evText = usEv.outcome || usEv.evidence_status;
+      const feedText = usEv.feed_capability || '-';
+      document.getElementById('us-evidence-panel').innerHTML =
+        `<div><span class="pill ${evCls}">SMOKE: ${evText}</span> ` +
+        `<span class="muted">Feed: ${feedText} | Hash: ${shortHash}</span></div>`;
       document.getElementById('alpaca-panel').innerHTML =
         renderFields(data.providers.alpaca.fields);
       document.getElementById('ks-panel').innerHTML =
@@ -378,17 +458,31 @@ def render_ops_dashboard_html() -> str:
         data.preflight.instruments.map(i => {
           const cfgCls = i.provider_config === 'CONFIGURED' ? 'ok' : 'pending';
           const trackCls = i.track_status === 'RESERVED_DEFERRED' ? 'ok' : 'pending';
+          const mdCls = i.market_data_state === 'VALIDATED' ? 'ok' :
+            (i.market_data_state === 'BLOCKED' ? 'danger' : 'pending');
+          const mapCls = i.mapping_state === 'VALIDATED' ? 'ok' : 'pending';
           return `<tr>
             <td><strong>${i.symbol}</strong></td>
             <td>${i.exchange}</td><td>${i.market}</td>
             <td><span class="pill ${trackCls}">${i.track_status}</span></td>
             <td>${i.provider}</td><td>${i.order_types}</td>
             <td><span class="pill ${cfgCls}">${i.provider_config}</span></td>
+            <td><span class="pill ${mdCls}">${i.market_data_state}</span></td>
             <td><span class="pill pending">${i.metadata_state}</span></td>
-            <td><span class="pill pending">${i.mapping_state}</span></td>
+            <td><span class="pill ${mapCls}">${i.mapping_state}</span></td>
             <td><span class="pill pending">${i.rule_source_state}</span></td>
           </tr>`;
         }).join('');
+      const strategies = data.us_observability.strategies || [];
+      document.getElementById('strategy-obs-panel').innerHTML = strategies.length === 0
+        ? '<div class="muted">暂无运行中的策略观测快照（PAPER_ENABLED = NO）。</div>'
+        : strategies.map(s =>
+            `<div style="padding:6px 0;border-bottom:1px solid var(--border);">
+              <strong>${s.strategy_name}</strong> v${s.strategy_version}
+              <span class="pill ok">${s.state}</span>
+              <span class="muted">${JSON.stringify(s.observables)}</span>
+            </div>`
+          ).join('');
       const usBlockers = data.preflight.market_tracks.us.blockers;
       document.getElementById('blockers').innerHTML =
         usBlockers.map(b => `<li><code>${b}</code></li>`).join('');
