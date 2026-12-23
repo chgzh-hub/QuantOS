@@ -51,6 +51,10 @@ from quantos.services.us_shadow_observer import (
     observe_alpaca_bars,
     write_shadow_observable_snapshot,
 )
+from quantos.services.us_watchlist_backtest import (
+    render_watchlist_backtest_markdown,
+    run_us_watchlist_backtest,
+)
 from quantos.services.us_watchlist_downloader import (
     DEFAULT_US_WATCHLIST_DIR,
     DEFAULT_US_WATCHLIST_SYMBOLS,
@@ -227,9 +231,56 @@ def _parser() -> argparse.ArgumentParser:
         help="bar timeframe (default: 1Day)",
     )
     fetch_wl.add_argument(
+        "--adjustment",
+        choices=("raw", "split"),
+        default="raw",
+        help="price adjustment mode (raw or split; split saved separately)",
+    )
+    fetch_wl.add_argument(
         "--out-dir",
         default=str(DEFAULT_US_WATCHLIST_DIR),
         help="output directory (default: data/raw/us_watchlist)",
+    )
+
+    bt_wl = research_commands.add_parser(
+        "backtest-us-watchlist",
+        help="run deterministic Decimal-only backtest vs benchmark for US watchlist",
+    )
+    bt_wl.add_argument(
+        "--symbols",
+        default=",".join(DEFAULT_US_WATCHLIST_SYMBOLS),
+        help="comma-separated US ticker symbols",
+    )
+    bt_wl.add_argument(
+        "--data-dir",
+        default=str(DEFAULT_US_WATCHLIST_DIR),
+        help="directory containing downloaded US watchlist JSON files",
+    )
+    bt_wl.add_argument(
+        "--adjustment",
+        choices=("raw", "split"),
+        default="raw",
+        help="dataset adjustment series to evaluate (raw or split)",
+    )
+    bt_wl.add_argument(
+        "--initial-cash",
+        default="100000",
+        help="initial cash per split in USD (Decimal string, default: 100000)",
+    )
+    bt_wl.add_argument(
+        "--slippage-bps",
+        default="5",
+        help="adverse slippage in basis points (default: 5)",
+    )
+    bt_wl.add_argument(
+        "--commission-bps",
+        default="1",
+        help="commission in basis points (default: 1)",
+    )
+    bt_wl.add_argument(
+        "--out",
+        default=None,
+        help="optional path to write the Markdown comparison report",
     )
     return parser
 
@@ -769,6 +820,7 @@ async def _fetch_us_watchlist(
     symbols: tuple[str, ...],
     start_date: str,
     timeframe: Literal["1Day", "1Min"],
+    adjustment: Literal["raw", "split"],
     out_dir: Path,
 ) -> tuple[str, ...]:
     discovery, _ = provider_doctor(ProviderSelection.ALPACA)
@@ -788,11 +840,13 @@ async def _fetch_us_watchlist(
         symbols=symbols,
         start=start_dt,
         timeframe=timeframe,
+        adjustment=adjustment,
         output_dir=out_dir,
     )
     lines = [
         "=== QuantOS US Watchlist Historical Download (Read-Only) ===",
-        f"Feed: {feed.value} | Timeframe: {timeframe} | Start: {start_date}",
+        f"Feed: {feed.value} | Timeframe: {timeframe} | "
+        f"Adjustment: {adjustment} | Start: {start_date}",
         f"Network calls: {manifest['network_calls']} | Trading API calls: 0",
         f"Output dir: {out_dir}",
     ]
@@ -914,6 +968,7 @@ def main(argv: list[str] | None = None) -> int:
                     symbols=symbols,
                     start_date=args.start,
                     timeframe=args.timeframe,
+                    adjustment=args.adjustment,
                     out_dir=Path(args.out_dir),
                 )
             )
@@ -923,5 +978,40 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         for line in fetch_lines:
             print(line)
+        return 0
+    if (
+        args.command == "research"
+        and args.research_command == "backtest-us-watchlist"
+    ):
+        symbols = tuple(
+            item.strip().upper()
+            for item in str(args.symbols).split(",")
+            if item.strip()
+        )
+        initial_cash = Decimal(str(args.initial_cash))
+        slippage_bps = Decimal(str(args.slippage_bps))
+        commission_bps = Decimal(str(args.commission_bps))
+        results = run_us_watchlist_backtest(
+            symbols=symbols,
+            data_dir=Path(args.data_dir),
+            adjustment=args.adjustment,
+            initial_cash=initial_cash,
+            slippage_bps=slippage_bps,
+            commission_bps=commission_bps,
+        )
+        report_md = render_watchlist_backtest_markdown(
+            results,
+            adjustment=args.adjustment,
+            initial_cash=initial_cash,
+            slippage_bps=slippage_bps,
+            commission_bps=commission_bps,
+        )
+        if args.out is not None:
+            out_path = Path(args.out)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(report_md, encoding="utf-8")
+            print(f"Backtest report written: {out_path}")
+        else:
+            print(report_md)
         return 0
     return 2

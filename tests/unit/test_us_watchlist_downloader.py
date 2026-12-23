@@ -31,6 +31,7 @@ class _FakePaginatedClient:
         start: datetime,
         end: datetime | None = None,
         timeframe: Literal["1Day", "1Min"] = "1Day",
+        adjustment: Literal["raw", "split"] = "raw",
         page_limit: int = 1000,
         max_pages: int = 50,
     ) -> tuple[AlpacaSmokeBar, ...]:

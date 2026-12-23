@@ -351,10 +351,11 @@ class AlpacaMarketDataHttpClient:
         start: datetime,
         end: datetime | None = None,
         timeframe: Literal["1Day", "1Min"] = "1Day",
+        adjustment: Literal["raw", "split"] = "raw",
         page_limit: int = 1000,
         max_pages: int = 50,
     ) -> tuple[AlpacaSmokeBar, ...]:
-        """Fetch full read-only raw historical bars for one symbol via pagination."""
+        """Fetch full read-only historical bars for one symbol via pagination."""
         if page_limit < 1 or page_limit > 10000:
             raise ValueError("ALPACA_PAGE_LIMIT_INVALID")
         collected: list[AlpacaSmokeBar] = []
@@ -366,7 +367,7 @@ class AlpacaMarketDataHttpClient:
                 "start": start.astimezone(timezone.utc).strftime(
                     "%Y-%m-%dT%H:%M:%SZ"
                 ),
-                "adjustment": "raw",
+                "adjustment": adjustment,
                 "sort": "asc",
             }
             if end is not None:

@@ -44,6 +44,7 @@ class PaginatedBarsClient(Protocol):
         start: datetime,
         end: datetime | None = None,
         timeframe: Literal["1Day", "1Min"] = "1Day",
+        adjustment: Literal["raw", "split"] = "raw",
         page_limit: int = 1000,
         max_pages: int = 50,
     ) -> tuple[AlpacaSmokeBar, ...]: ...
@@ -68,12 +69,14 @@ async def download_us_watchlist_history(
     start: datetime = datetime(2020, 1, 1, tzinfo=timezone.utc),
     end: datetime | None = None,
     timeframe: Literal["1Day", "1Min"] = "1Day",
+    adjustment: Literal["raw", "split"] = "raw",
     output_dir: Path = DEFAULT_US_WATCHLIST_DIR,
 ) -> dict[str, object]:
-    """Download raw bars for each predeclared US symbol and write a manifest."""
+    """Download bars for each predeclared US symbol; split-adjusted stays separate."""
     output_dir.mkdir(parents=True, exist_ok=True)
     summary_rows: list[dict[str, object]] = []
     downloaded_at = datetime.now(timezone.utc)
+    suffix = "" if adjustment == "raw" else f"_{adjustment}"
 
     for raw_symbol in symbols:
         symbol = raw_symbol.strip().upper()
@@ -85,14 +88,18 @@ async def download_us_watchlist_history(
                 start=start,
                 end=end,
                 timeframe=timeframe,
+                adjustment=adjustment,
             )
-            file_name = f"{symbol.replace('.', '_')}_{timeframe}.json"
+            file_name = f"{symbol.replace('.', '_')}_{timeframe}{suffix}.json"
             out_file = output_dir / file_name
             payload = {
-                "schema": "quantos.raw_us_watchlist_bars.v1",
+                "schema": "quantos.raw_us_watchlist_bars.v1"
+                if adjustment == "raw"
+                else "quantos.split_adjusted_us_watchlist_bars.v1",
                 "symbol": symbol,
                 "timeframe": timeframe,
-                "adjustment": "raw",
+                "adjustment": adjustment,
+                "provider_adjusted_not_raw": adjustment != "raw",
                 "downloaded_at": downloaded_at.isoformat(),
                 "bar_count": len(bars),
                 "start_timestamp": bars[0].timestamp.isoformat() if bars else None,
@@ -128,13 +135,16 @@ async def download_us_watchlist_history(
         "schema": "quantos.us_watchlist_manifest.v1",
         "downloaded_at": downloaded_at.isoformat(),
         "timeframe": timeframe,
+        "adjustment": adjustment,
+        "provider_adjusted_not_raw": adjustment != "raw",
         "requested_start": start.isoformat(),
         "requested_end": end.isoformat() if end is not None else None,
         "network_calls": client.network_calls,
         "trading_api_calls": 0,
         "symbols": summary_rows,
     }
-    manifest_path = output_dir / "manifest.json"
+    manifest_name = "manifest.json" if adjustment == "raw" else f"manifest{suffix}.json"
+    manifest_path = output_dir / manifest_name
     manifest_path.write_text(
         json.dumps(manifest, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
