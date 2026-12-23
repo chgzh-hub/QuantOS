@@ -6,8 +6,10 @@ import argparse
 import asyncio
 import os
 from datetime import datetime, timezone
+from pathlib import Path
 from uuid import UUID
 
+from quantos.data.snapshot import DatasetSnapshotStore
 from quantos.providers.alpaca.adapter import AlpacaCredentials, AlpacaFeedClass
 from quantos.providers.alpaca.read_only_validator import (
     AlpacaMarketDataHttpClient,
@@ -40,6 +42,34 @@ def _parser() -> argparse.ArgumentParser:
         "--smoke",
         action="store_true",
         help="explicitly run configured read-only market-data smoke",
+    )
+
+    preflight = commands.add_parser(
+        "preflight", help="offline paper activation preflight status"
+    )
+    preflight_commands = preflight.add_subparsers(
+        dest="preflight_command", required=True
+    )
+    preflight_commands.add_parser(
+        "status", help="display sanitized offline dual-market preflight status"
+    )
+
+    snapshot = commands.add_parser(
+        "snapshot", help="read-only immutable dataset snapshot inspection"
+    )
+    snapshot_commands = snapshot.add_subparsers(dest="snapshot_command", required=True)
+    inspect_cmd = snapshot_commands.add_parser(
+        "inspect", help="inspect snapshots and verify immutable manifest integrity"
+    )
+    inspect_cmd.add_argument(
+        "--root",
+        required=True,
+        help="DataHub root directory containing immutable snapshots",
+    )
+    inspect_cmd.add_argument(
+        "--snapshot-id",
+        default=None,
+        help="Optional UUID of a single snapshot to validate in detail",
     )
     return parser
 
@@ -138,6 +168,88 @@ async def _smoke(selection: ProviderSelection, discovery: object) -> tuple[str, 
     return tuple(lines)
 
 
+def _preflight_status_lines() -> tuple[str, ...]:
+    discovery, doctor_lines = provider_doctor(ProviderSelection.ALL)
+    blockers: list[str] = []
+    if not discovery.qmt_configured:
+        blockers.append("QMT_CONFIGURATION_OR_VALIDATION_PENDING")
+    if not discovery.alpaca_configured:
+        blockers.append("ALPACA_CONFIGURATION_OR_VALIDATION_PENDING")
+    blockers.extend(
+        (
+            "CANONICAL_INSTRUMENT_VALIDATION_PENDING",
+            "MARKET_RULE_SOURCE_VALIDATION_PENDING",
+            "HUMAN_GOVERNANCE_APPROVAL_ABSENT",
+            "PAPER_ACTIVATION_AUTHORITY_ABSENT",
+            "PAPER_ENVIRONMENT_DISABLED",
+        )
+    )
+    lines = [
+        "=== QuantOS Paper Preflight Status (Offline) ===",
+        "PAPER_GOVERNANCE_APPROVED: NO",
+        "PAPER_ACTIVATION_AUTHORIZED: NO",
+        "PAPER_ENABLED: NO",
+        "LIVE_ENABLED: NO",
+        "FORMAL_SCOPE_INSTRUMENTS: 510300/SSE, 159915/SZSE, SPY/ARCX, QQQ/XNAS",
+        "--- Provider Configuration (Sanitized) ---",
+        *doctor_lines,
+        f"--- Active Blockers ({len(blockers)}) ---",
+        *(f"- {code}" for code in blockers),
+    ]
+    return tuple(lines)
+
+
+def _snapshot_inspect(
+    root: Path, snapshot_id: str | None
+) -> tuple[int, tuple[str, ...]]:
+    store = DatasetSnapshotStore(root)
+    if snapshot_id is not None:
+        target_id = UUID(snapshot_id)
+        report = store.validate(target_id)
+        lines = [
+            f"Snapshot ID: {target_id}",
+            f"Valid: {'YES' if report.valid else 'NO'}",
+            f"Issues: {len(report.issues)}",
+        ]
+        if report.valid:
+            snap = store.get(target_id)
+            lines.extend(
+                (
+                    f"Name: {snap.name}",
+                    f"Schema Version: {snap.schema_version}",
+                    (
+                        f"Range: {snap.scope.start.isoformat()} -> "
+                        f"{snap.scope.end.isoformat()}"
+                    ),
+                    f"Instruments: {len(snap.scope.instruments)}",
+                    f"Components: {len(snap.components)}",
+                    f"Content Hash: {snap.snapshot_hash}",
+                )
+            )
+        else:
+            for issue in report.issues:
+                lines.append(f"- [{issue.issue_type.value}] {issue.message}")
+        return (0 if report.valid else 1), tuple(lines)
+
+    snapshots = store.list()
+    if not snapshots:
+        return 0, ("Snapshots found: 0",)
+    lines = [f"Snapshots found: {len(snapshots)}"]
+    all_valid = True
+    for snap in snapshots:
+        report = store.validate(snap.snapshot_id)
+        if not report.valid:
+            all_valid = False
+        status_label = "VALID" if report.valid else f"INVALID({len(report.issues)})"
+        lines.append(
+            f"- {snap.snapshot_id} | {snap.name} | {status_label} | "
+            f"instruments={len(snap.scope.instruments)} | "
+            f"components={len(snap.components)} | "
+            f"{snap.scope.start.date()}..{snap.scope.end.date()}"
+        )
+    return (0 if all_valid else 1), tuple(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.command == "provider" and args.provider_command == "doctor":
@@ -155,4 +267,20 @@ def main(argv: list[str] | None = None) -> int:
             for line in smoke_lines:
                 print(line)
         return doctor_exit_code(discovery)
+    if args.command == "preflight" and args.preflight_command == "status":
+        for line in _preflight_status_lines():
+            print(line)
+        return 0
+    if args.command == "snapshot" and args.snapshot_command == "inspect":
+        try:
+            exit_code, lines = _snapshot_inspect(
+                Path(args.root),
+                args.snapshot_id,
+            )
+        except Exception as exc:
+            print(f"Snapshot inspect failed: {type(exc).__name__}")
+            return 1
+        for line in lines:
+            print(line)
+        return exit_code
     return 2

@@ -28,6 +28,8 @@ class XtDataRuntime:
         self.quotes: dict[str, dict[str, object]] = {}
         self.bars: dict[str, dict[str, object]] = {}
         self.last_source_at: datetime | None = None
+        self.reconnect_count = 0
+        self.last_reconnect_at: datetime | None = None
         self._xtdata: Any = None
         self._lock = threading.Lock()
 
@@ -36,6 +38,10 @@ class XtDataRuntime:
         self.loaded = True
         self._xtdata.connect()
         self.connected = True
+        self._subscribe_allowed_symbols()
+
+    def _subscribe_allowed_symbols(self) -> None:
+        assert self._xtdata is not None
         for symbol in self.config.allowed_symbols:
             tick_id = self._xtdata.subscribe_quote(
                 symbol,
@@ -49,6 +55,25 @@ class XtDataRuntime:
             )
             self.subscription_ids[(symbol, "tick")] = int(tick_id)
             self.subscription_ids[(symbol, "1m")] = int(bar_id)
+
+    def reconnect_and_resubscribe(self) -> dict[str, object]:
+        """Reconnect XtData and resubscribe allowed market-data symbols only."""
+        if self._xtdata is None:
+            self._xtdata = importlib.import_module("xtquant.xtdata")
+            self.loaded = True
+        with self._lock:
+            old_ids = tuple(self.subscription_ids.values())
+            self.subscription_ids.clear()
+        for subscription_id in old_ids:
+            self._xtdata.unsubscribe_quote(subscription_id)
+        self._xtdata.connect()
+        self.connected = True
+        self._subscribe_allowed_symbols()
+        with self._lock:
+            self.reconnect_count += 1
+            self.last_reconnect_at = _now()
+            self.sequence += 1
+        return self.diagnostics()
 
     def stop(self) -> None:
         if self._xtdata is not None:
@@ -115,6 +140,42 @@ class XtDataRuntime:
             and fresh
         )
         return {"status": "ready" if ready else "not_ready"}
+
+    def diagnostics(self) -> dict[str, object]:
+        """Return sanitized runtime diagnostics without secrets or raw payloads."""
+        required = set(self.config.allowed_symbols)
+        with self._lock:
+            active = {symbol for symbol, _ in self.subscription_ids}
+            quote_symbols = sorted(self.quotes.keys())
+            bar_symbols = sorted(self.bars.keys())
+            last_source_at = self.last_source_at
+            reconnect_count = self.reconnect_count
+            last_reconnect_at = self.last_reconnect_at
+            sequence = self.sequence
+        age_seconds = (
+            round((_now() - last_source_at).total_seconds(), 3)
+            if last_source_at is not None
+            else None
+        )
+        return {
+            "gateway_id": str(self.config.gateway_id),
+            "boot_id": str(self.boot_id),
+            "protocol_version": self.config.protocol_version,
+            "xtdata_loaded": self.loaded,
+            "provider_connected": self.connected,
+            "ready": self.ready()["status"] == "ready",
+            "sequence": sequence,
+            "active_subscriptions": sorted(active),
+            "missing_subscriptions": sorted(required - active),
+            "quote_symbols": quote_symbols,
+            "bar_symbols": bar_symbols,
+            "reconnect_count": reconnect_count,
+            "last_reconnect_at": (
+                last_reconnect_at.isoformat() if last_reconnect_at is not None else None
+            ),
+            "last_source_age_seconds": age_seconds,
+            "trading_functions_enabled": False,
+        }
 
     def heartbeat(self) -> dict[str, object]:
         with self._lock:

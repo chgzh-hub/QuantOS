@@ -42,6 +42,8 @@ class GatewayHandler(BaseHTTPRequestHandler):
                 self._reply(status, payload)
             elif parsed.path == "/heartbeat":
                 self._reply(HTTPStatus.OK, self.server.runtime.heartbeat())
+            elif parsed.path == "/diagnostics":
+                self._reply(HTTPStatus.OK, self.server.runtime.diagnostics())
             elif parsed.path in {"/quote", "/bar"}:
                 symbol = parse_qs(parsed.query).get("symbol", [""])[0]
                 payload = (

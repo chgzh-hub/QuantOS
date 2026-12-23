@@ -1,0 +1,131 @@
+"""Unit tests for M6-08 CLI ops commands and QMT gateway diagnostics/resubscribe."""
+
+from __future__ import annotations
+
+import importlib
+import sys
+from pathlib import Path
+from types import ModuleType
+from uuid import uuid4
+
+import pytest
+
+from quantos.cli import main as cli_main
+
+
+def test_cli_preflight_status_is_offline_and_redacted(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    secret_marker = "SUPER_SECRET_ALPACA_TOKEN_999"
+    monkeypatch.setenv("QUANTOS_ALPACA_API_KEY", secret_marker)
+    monkeypatch.setenv("QUANTOS_ALPACA_API_SECRET", secret_marker)
+    exit_code = cli_main(["preflight", "status"])
+    out = capsys.readouterr().out
+    assert exit_code == 0
+    assert "PAPER_ENABLED: NO" in out
+    assert "LIVE_ENABLED: NO" in out
+    assert "510300/SSE, 159915/SZSE, SPY/ARCX, QQQ/XNAS" in out
+    assert "HUMAN_GOVERNANCE_APPROVAL_ABSENT" in out
+    assert secret_marker not in out
+
+
+def test_cli_snapshot_inspect_empty_root(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    exit_code = cli_main(["snapshot", "inspect", "--root", str(tmp_path)])
+    out = capsys.readouterr().out
+    assert exit_code == 0
+    assert "Snapshots found: 0" in out
+
+
+def test_cli_snapshot_inspect_invalid_uuid_fails_closed(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    exit_code = cli_main(
+        [
+            "snapshot",
+            "inspect",
+            "--root",
+            str(tmp_path),
+            "--snapshot-id",
+            "not-a-uuid",
+        ]
+    )
+    out = capsys.readouterr().out
+    assert exit_code == 1
+    assert "Snapshot inspect failed: ValueError" in out
+
+
+def test_qmt_gateway_reconnect_and_diagnostics(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    tools_dir = str(Path(__file__).resolve().parents[2] / "tools" / "qmt_gateway")
+    if tools_dir not in sys.path:
+        sys.path.insert(0, tools_dir)
+
+    config_mod = importlib.import_module("qmt_gateway.config")
+    runtime_mod = importlib.import_module("qmt_gateway.runtime")
+
+    unsubscribed: list[int] = []
+    connect_calls = 0
+    next_id = 100
+
+    class FakeXtData(ModuleType):
+        def connect(self) -> None:
+            nonlocal connect_calls
+            connect_calls += 1
+
+        def subscribe_quote(
+            self,
+            symbol: str,
+            *,
+            period: str,
+            callback: object,
+        ) -> int:
+            nonlocal next_id
+            next_id += 1
+            return next_id
+
+        def unsubscribe_quote(self, sub_id: int) -> None:
+            unsubscribed.append(sub_id)
+
+    fake_xtdata = FakeXtData("xtquant.xtdata")
+    monkeypatch.setattr(
+        runtime_mod.importlib,
+        "import_module",
+        lambda name: fake_xtdata if name == "xtquant.xtdata" else None,
+    )
+
+    cfg = config_mod.GatewayConfig(
+        listen_host="127.0.0.1",
+        listen_port=18888,
+        gateway_id=uuid4(),
+        target_identity="LOCAL_WINDOWS_QMT",
+        heartbeat_interval_seconds=10,
+        protocol_version="QMT_GATEWAY_PROTOCOL_V1",
+        allowed_symbols=("510300.SH", "159915.SZ"),
+        security_mode="LOCALHOST_ONLY",
+        credential_reference=None,
+        tls_certificate_path=None,
+        tls_private_key_path=None,
+    )
+    rt = runtime_mod.XtDataRuntime(cfg)
+    rt.start()
+    diag_before = rt.diagnostics()
+    assert diag_before["xtdata_loaded"] is True
+    assert diag_before["provider_connected"] is True
+    assert diag_before["reconnect_count"] == 0
+    assert diag_before["missing_subscriptions"] == []
+    assert diag_before["trading_functions_enabled"] is False
+    assert diag_before["ready"] is False
+
+    diag_after = rt.reconnect_and_resubscribe()
+    assert connect_calls == 2
+    assert len(unsubscribed) == 4
+    assert diag_after["reconnect_count"] == 1
+    assert diag_after["last_reconnect_at"] is not None
+    assert diag_after["active_subscriptions"] == ["159915.SZ", "510300.SH"]
+    assert diag_after["trading_functions_enabled"] is False
