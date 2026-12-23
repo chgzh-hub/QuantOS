@@ -30,10 +30,12 @@ logs/
 *.sqlite
 *.sqlite3
 
-# Local datasets: retain directory placeholders only
+# Local datasets and runtime evidence: retain directory placeholders only
 data/raw/*
 !data/raw/.gitkeep
 data/clean/*
 !data/clean/.gitkeep
 data/parquet/*
 !data/parquet/.gitkeep
+data/evidence/
+.keep
