@@ -108,6 +108,18 @@ class OpsMonitorService:
         self, environ: Mapping[str, str] | None = None
     ) -> dict[str, Any]:
         discovery = self._discover(environ)
+        us_blockers: list[str] = []
+        if not discovery.alpaca_configured:
+            us_blockers.append("ALPACA_CONFIGURATION_OR_VALIDATION_PENDING")
+        us_blockers.extend(
+            (
+                "US_CANONICAL_INSTRUMENT_VALIDATION_PENDING",
+                "US_MARKET_RULE_SOURCE_VALIDATION_PENDING",
+                "HUMAN_GOVERNANCE_APPROVAL_ABSENT",
+                "PAPER_ACTIVATION_AUTHORITY_ABSENT",
+                "PAPER_ENVIRONMENT_DISABLED",
+            )
+        )
         blockers: list[str] = []
         if not discovery.qmt_configured:
             blockers.append("QMT_CONFIGURATION_OR_VALIDATION_PENDING")
@@ -124,28 +136,46 @@ class OpsMonitorService:
         )
         instruments = []
         for item in _FORMAL_CANDIDATES:
+            is_cn = item["market"] == "CN"
             provider_ok = (
-                discovery.qmt_configured
-                if item["market"] == "CN"
-                else discovery.alpaca_configured
+                discovery.qmt_configured if is_cn else discovery.alpaca_configured
             )
             instruments.append(
                 {
                     **item,
+                    "track_status": (
+                        "RESERVED_DEFERRED" if is_cn else "ACTIVE_PREPARATION"
+                    ),
                     "provider_config": "CONFIGURED" if provider_ok else "PENDING",
                     "metadata_state": "PENDING",
                     "mapping_state": "VALIDATION_PENDING",
                     "rule_source_state": "PENDING",
-                    "readiness": "PENDING",
+                    "readiness": "RESERVED_DEFERRED" if is_cn else "PENDING",
                 }
             )
         return {
             "checked_at": datetime.now(timezone.utc).isoformat(),
+            "scope_mode": "US_ONLY_CN_RESERVED",
             "formal_scope_configured": True,
             "paper_governance_approved": False,
             "paper_activation_authorized": False,
             "paper_enabled": False,
             "live_enabled": False,
+            "market_tracks": {
+                "us": {
+                    "status": "ACTIVE_PREPARATION",
+                    "provider": "ALPACA_MARKET_DATA",
+                    "symbols": ["SPY", "QQQ"],
+                    "blocker_count": len(us_blockers),
+                    "blockers": us_blockers,
+                },
+                "cn": {
+                    "status": "RESERVED_DEFERRED",
+                    "provider": "QMT_GATEWAY",
+                    "symbols": ["510300", "159915"],
+                    "reason": "CN_INTERFACE_RESERVED_WINDOWS_QMT_UNAVAILABLE",
+                },
+            },
             "blocker_count": len(blockers),
             "blockers": blockers,
             "instruments": instruments,
@@ -283,12 +313,15 @@ def render_ops_dashboard_html() -> str:
 
   <div class="grid">
     <section class="card">
-      <h2>CN 行情网关（QMT / XtData）</h2>
-      <div id="qmt-panel" class="muted">加载中...</div>
+      <h2>US 行情源（主推进：Alpaca Market Data）</h2>
+      <div id="alpaca-panel" class="muted">加载中...</div>
     </section>
     <section class="card">
-      <h2>US 行情源（Alpaca Market Data）</h2>
-      <div id="alpaca-panel" class="muted">加载中...</div>
+      <h2>CN 行情网关（接口预留：QMT / XtData）</h2>
+      <div class="muted" style="margin-bottom:8px;">
+        状态：RESERVED_DEFERRED（等待 Windows QMT 环境，不阻塞美股）
+      </div>
+      <div id="qmt-panel" class="muted">加载中...</div>
     </section>
     <section class="card">
       <h2>Kill Switch 独立安全状态</h2>
@@ -297,12 +330,12 @@ def render_ops_dashboard_html() -> str:
   </div>
 
   <section class="card" style="margin-bottom: 16px;">
-    <h2>双市场正式候选标的 Preflight 门禁</h2>
+    <h2>双市场正式候选标的 Preflight 门禁（美股主推进 / A股预留）</h2>
     <table>
       <thead>
         <tr>
-          <th>标的</th><th>交易所</th><th>市场</th><th>行情源</th>
-          <th>委托类型</th><th>配置</th><th>元数据</th><th>映射</th><th>规则</th><th>就绪</th>
+          <th>标的</th><th>交易所</th><th>市场</th><th>通道状态</th><th>行情源</th>
+          <th>委托类型</th><th>配置</th><th>元数据</th><th>映射</th><th>规则</th>
         </tr>
       </thead>
       <tbody id="inst-body"></tbody>
@@ -310,7 +343,7 @@ def render_ops_dashboard_html() -> str:
   </section>
 
   <section class="card">
-    <h2>当前 Preflight 阻塞项（Fail-Closed）</h2>
+    <h2>美股（US）当前阻塞项（Fail-Closed）</h2>
     <ul id="blockers"></ul>
   </section>
 
@@ -344,19 +377,21 @@ def render_ops_dashboard_html() -> str:
       document.getElementById('inst-body').innerHTML =
         data.preflight.instruments.map(i => {
           const cfgCls = i.provider_config === 'CONFIGURED' ? 'ok' : 'pending';
+          const trackCls = i.track_status === 'RESERVED_DEFERRED' ? 'ok' : 'pending';
           return `<tr>
             <td><strong>${i.symbol}</strong></td>
             <td>${i.exchange}</td><td>${i.market}</td>
+            <td><span class="pill ${trackCls}">${i.track_status}</span></td>
             <td>${i.provider}</td><td>${i.order_types}</td>
             <td><span class="pill ${cfgCls}">${i.provider_config}</span></td>
             <td><span class="pill pending">${i.metadata_state}</span></td>
             <td><span class="pill pending">${i.mapping_state}</span></td>
             <td><span class="pill pending">${i.rule_source_state}</span></td>
-            <td><span class="pill pending">${i.readiness}</span></td>
           </tr>`;
         }).join('');
+      const usBlockers = data.preflight.market_tracks.us.blockers;
       document.getElementById('blockers').innerHTML =
-        data.preflight.blockers.map(b => `<li><code>${b}</code></li>`).join('');
+        usBlockers.map(b => `<li><code>${b}</code></li>`).join('');
     }
     refresh();
   </script>

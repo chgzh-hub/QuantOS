@@ -1,0 +1,149 @@
+"""Unit tests for M6-10 US-first Paper readiness with CN interface reservation."""
+
+from __future__ import annotations
+
+from datetime import date, datetime, timezone
+from uuid import uuid4
+
+import pytest
+
+from quantos.execution.paper_feed_models import FeedInstrument
+from quantos.governance.dual_market_candidate import build_m604_candidate
+from quantos.governance.dual_market_configuration import M6FormalPaperInstrumentScope
+from quantos.governance.dual_market_evidence_verifier import (
+    US_REQUIRED_RULE_CATEGORIES,
+)
+from quantos.governance.runtime_provider_validation import (
+    EvidenceValidationState,
+    InstrumentMetadataValidationEvidence,
+    MarketRuleSourceEvidence,
+)
+from quantos.governance.us_paper_readiness import (
+    MarketTrackStatus,
+    SanitizedAlpacaSmokeEvidence,
+    evaluate_us_first_paper_readiness,
+)
+from quantos.providers.alpaca.adapter import AlpacaFeedClass
+from quantos.providers.configuration import discover_dual_market_environment
+from quantos.providers.operational_models import (
+    MappingStatus,
+    OperationalMarket,
+    OperationalProvider,
+)
+from quantos.providers.smoke import ProviderSmokeOutcome, SmokeCheckState
+
+NOW = datetime(2026, 12, 23, 6, 0, tzinfo=timezone.utc)
+SHA = "b" * 64
+
+
+def _scope() -> M6FormalPaperInstrumentScope:
+    discovery = discover_dual_market_environment({})
+    spy = FeedInstrument(instrument_id=uuid4(), symbol="SPY", exchange="ARCX")
+    qqq = FeedInstrument(instrument_id=uuid4(), symbol="QQQ", exchange="XNAS")
+    return build_m604_candidate(discovery=discovery, spy=spy, qqq=qqq).scope
+
+
+def _passed_alpaca_smoke() -> SanitizedAlpacaSmokeEvidence:
+    return SanitizedAlpacaSmokeEvidence(
+        validated_at=NOW,
+        feed_capability=AlpacaFeedClass.IEX_LIMITED,
+        authentication=SmokeCheckState.PASS,
+        freshness=SmokeCheckState.PASS,
+        mapping=SmokeCheckState.PASS,
+        outcome=ProviderSmokeOutcome.PASSED,
+        symbols_checked=("SPY", "QQQ"),
+        network_calls=4,
+    )
+
+
+def test_us_first_without_smoke_stays_in_active_preparation_and_reserves_cn() -> None:
+    scope = _scope()
+    assessment = evaluate_us_first_paper_readiness(formal_scope=scope)
+    assert assessment.scope_mode == "US_ONLY_CN_RESERVED"
+    assert assessment.us_track_status is MarketTrackStatus.ACTIVE_PREPARATION
+    assert assessment.cn_track_status is MarketTrackStatus.RESERVED_DEFERRED
+    assert assessment.cn_reserved_symbols == ("510300", "159915")
+    assert assessment.us_ready_for_human_review is False
+    assert assessment.cn_ready_for_human_review is False
+    assert assessment.dual_market_ready is False
+    assert "ALPACA_READ_ONLY_SMOKE_EVIDENCE_MISSING" in assessment.us_blocker_codes
+    assert not any("510300" in b or "159915" in b for b in assessment.us_blocker_codes)
+
+
+def test_us_first_ready_for_human_review_without_cn_qmt_and_never_auto_enabled() -> (
+    None
+):
+    scope = _scope()
+    us_entries = [e for e in scope.entries if e.market is OperationalMarket.US]
+    metadata = tuple(
+        InstrumentMetadataValidationEvidence(
+            instrument=e.canonical_instrument.instrument,
+            provider=OperationalProvider.ALPACA_MARKET_DATA,
+            source_identity="ALPACA_ASSET_CATALOG_2026",
+            observed_metadata_hash=SHA,
+            validation_time=NOW,
+            validation_state=EvidenceValidationState.VALIDATED,
+            canonical_symbol_validated=True,
+            exchange_validated=True,
+            asset_type_validated=True,
+            currency_validated=True,
+            provider_code_validated=True,
+            instrument_master_present=True,
+        )
+        for e in us_entries
+    )
+    rules = tuple(
+        MarketRuleSourceEvidence(
+            market=OperationalMarket.US,
+            exchange=e.canonical_instrument.instrument.exchange,
+            instrument=e.canonical_instrument.instrument,
+            rule_categories=tuple(
+                sorted(US_REQUIRED_RULE_CATEGORIES, key=lambda c: c.value)
+            ),
+            source_identity="NYSE_ARCA_AND_NASDAQ_RULEBOOK_2026",
+            effective_date=date(2026, 1, 1),
+            recorded_date=date(2026, 12, 23),
+            source_document_hash=SHA,
+            validation_state=EvidenceValidationState.VALIDATED,
+        )
+        for e in us_entries
+    )
+    mappings = {
+        (
+            e.canonical_instrument.instrument.symbol,
+            e.canonical_instrument.instrument.exchange,
+        ): MappingStatus.APPROVED_FOR_SCOPE_CONFIGURATION
+        for e in us_entries
+    }
+
+    assessment = evaluate_us_first_paper_readiness(
+        formal_scope=scope,
+        alpaca_smoke=_passed_alpaca_smoke(),
+        metadata_evidence=metadata,
+        rule_evidence=rules,
+        mapping_states=mappings,
+    )
+    assert assessment.us_track_status is MarketTrackStatus.READY_FOR_HUMAN_REVIEW
+    assert assessment.cn_track_status is MarketTrackStatus.RESERVED_DEFERRED
+    assert assessment.us_ready_for_human_review is True
+    assert assessment.cn_ready_for_human_review is False
+    assert assessment.dual_market_ready is False
+    assert assessment.us_blocker_codes == ()
+    assert assessment.paper_governance_approved is False
+    assert assessment.paper_activation_authorized is False
+    assert assessment.paper_enabled is False
+    assert assessment.live_enabled is False
+
+
+def test_alpaca_smoke_evidence_rejects_overclaim() -> None:
+    with pytest.raises(ValueError, match="M6_10_ALPACA_SMOKE_EVIDENCE_OVERCLAIM"):
+        SanitizedAlpacaSmokeEvidence(
+            validated_at=NOW,
+            feed_capability=AlpacaFeedClass.IEX_LIMITED,
+            authentication=SmokeCheckState.PASS,
+            freshness=SmokeCheckState.FAIL,
+            mapping=SmokeCheckState.PASS,
+            outcome=ProviderSmokeOutcome.PASSED,
+            symbols_checked=("SPY", "QQQ"),
+            network_calls=4,
+        )

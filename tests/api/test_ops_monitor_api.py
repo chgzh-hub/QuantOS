@@ -48,8 +48,11 @@ def test_ops_endpoints_are_read_only_safe_and_secret_redacted(
         preflight_resp = client.get("/ops/preflight")
         assert preflight_resp.status_code == 200
         preflight = preflight_resp.json()
+        assert preflight["scope_mode"] == "US_ONLY_CN_RESERVED"
         assert preflight["paper_enabled"] is False
         assert preflight["live_enabled"] is False
+        assert preflight["market_tracks"]["us"]["status"] == "ACTIVE_PREPARATION"
+        assert preflight["market_tracks"]["cn"]["status"] == "RESERVED_DEFERRED"
         assert len(preflight["instruments"]) == 4
         symbols = {item["symbol"] for item in preflight["instruments"]}
         assert symbols == {"510300", "159915", "SPY", "QQQ"}

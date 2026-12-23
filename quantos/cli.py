@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import os
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Literal
 from uuid import UUID
 
 from quantos.data.snapshot import DatasetSnapshotStore
+from quantos.governance.us_paper_readiness import SanitizedAlpacaSmokeEvidence
 from quantos.providers.alpaca.adapter import AlpacaCredentials, AlpacaFeedClass
 from quantos.providers.alpaca.read_only_validator import (
     AlpacaMarketDataHttpClient,
@@ -43,6 +46,11 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="explicitly run configured read-only market-data smoke",
     )
+    doctor.add_argument(
+        "--write-evidence",
+        default=None,
+        help="optional path to write sanitized Alpaca smoke evidence JSON",
+    )
 
     preflight = commands.add_parser(
         "preflight", help="offline paper activation preflight status"
@@ -50,8 +58,14 @@ def _parser() -> argparse.ArgumentParser:
     preflight_commands = preflight.add_subparsers(
         dest="preflight_command", required=True
     )
-    preflight_commands.add_parser(
-        "status", help="display sanitized offline dual-market preflight status"
+    preflight_status = preflight_commands.add_parser(
+        "status", help="display sanitized offline preflight status"
+    )
+    preflight_status.add_argument(
+        "--market",
+        choices=("all", "us"),
+        default="all",
+        help="focus on US-only track (with CN reserved) or full dual-market view",
     )
 
     snapshot = commands.add_parser(
@@ -84,7 +98,12 @@ def _feed(value: str) -> AlpacaFeedClass:
     return mapping[value]
 
 
-async def _smoke(selection: ProviderSelection, discovery: object) -> tuple[str, ...]:
+async def _smoke(
+    selection: ProviderSelection,
+    discovery: object,
+    *,
+    write_evidence: Path | None = None,
+) -> tuple[str, ...]:
     lines: list[str] = []
     if selection in {ProviderSelection.ALPACA, ProviderSelection.ALL}:
         configured = bool(getattr(discovery, "alpaca_configured"))
@@ -139,6 +158,35 @@ async def _smoke(selection: ProviderSelection, discovery: object) -> tuple[str, 
             )
             if result.reason_codes:
                 lines.append(f"Alpaca failure: {','.join(result.reason_codes)}")
+            if write_evidence is not None:
+                checked: list[Literal["SPY", "QQQ"]] = []
+                for ev in report.instrument_evidence:
+                    if ev.symbol == "SPY":
+                        checked.append("SPY")
+                    elif ev.symbol == "QQQ":
+                        checked.append("QQQ")
+                sanitized = SanitizedAlpacaSmokeEvidence(
+                    validated_at=result.validated_at,
+                    feed_capability=feed,
+                    authentication=result.authentication,
+                    freshness=result.freshness,
+                    mapping=result.mapping,
+                    outcome=result.outcome,
+                    symbols_checked=tuple(checked),
+                    network_calls=result.network_calls,
+                    reason_codes=result.reason_codes,
+                )
+                write_evidence.parent.mkdir(parents=True, exist_ok=True)
+                write_evidence.write_text(
+                    json.dumps(
+                        sanitized.model_dump(mode="json"),
+                        indent=2,
+                        sort_keys=True,
+                    )
+                    + "\n",
+                    encoding="utf-8",
+                )
+                lines.append(f"Alpaca sanitized evidence written: {write_evidence}")
     if selection in {ProviderSelection.QMT, ProviderSelection.ALL}:
         configured = bool(getattr(discovery, "qmt_configured"))
         if not configured:
@@ -168,9 +216,39 @@ async def _smoke(selection: ProviderSelection, discovery: object) -> tuple[str, 
     return tuple(lines)
 
 
-def _preflight_status_lines() -> tuple[str, ...]:
-    discovery, doctor_lines = provider_doctor(ProviderSelection.ALL)
+def _preflight_status_lines(market: str = "all") -> tuple[str, ...]:
+    selection = ProviderSelection.ALPACA if market == "us" else ProviderSelection.ALL
+    discovery, doctor_lines = provider_doctor(selection)
     blockers: list[str] = []
+    if market == "us":
+        if not discovery.alpaca_configured:
+            blockers.append("ALPACA_CONFIGURATION_OR_VALIDATION_PENDING")
+        blockers.extend(
+            (
+                "US_CANONICAL_INSTRUMENT_VALIDATION_PENDING",
+                "US_MARKET_RULE_SOURCE_VALIDATION_PENDING",
+                "HUMAN_GOVERNANCE_APPROVAL_ABSENT",
+                "PAPER_ACTIVATION_AUTHORITY_ABSENT",
+                "PAPER_ENVIRONMENT_DISABLED",
+            )
+        )
+        lines = [
+            "=== QuantOS Paper Preflight Status (US-First / CN-Reserved, Offline) ===",
+            "SCOPE_MODE: US_ONLY_CN_RESERVED",
+            "US_TRACK_INSTRUMENTS: SPY/ARCX, QQQ/XNAS",
+            "CN_TRACK_STATUS: RESERVED_DEFERRED (510300/SSE, 159915/SZSE; "
+            "Windows QMT unavailable)",
+            "PAPER_GOVERNANCE_APPROVED: NO",
+            "PAPER_ACTIVATION_AUTHORIZED: NO",
+            "PAPER_ENABLED: NO",
+            "LIVE_ENABLED: NO",
+            "--- US Provider Configuration (Sanitized) ---",
+            *doctor_lines,
+            f"--- Active US Blockers ({len(blockers)}) ---",
+            *(f"- {code}" for code in blockers),
+        ]
+        return tuple(lines)
+
     if not discovery.qmt_configured:
         blockers.append("QMT_CONFIGURATION_OR_VALIDATION_PENDING")
     if not discovery.alpaca_configured:
@@ -258,8 +336,13 @@ def main(argv: list[str] | None = None) -> int:
         for line in lines:
             print(line)
         if args.smoke:
+            evidence_path = (
+                Path(args.write_evidence) if args.write_evidence is not None else None
+            )
             try:
-                smoke_lines = asyncio.run(_smoke(selection, discovery))
+                smoke_lines = asyncio.run(
+                    _smoke(selection, discovery, write_evidence=evidence_path)
+                )
             except Exception:
                 print("Provider smoke: FAILED")
                 print("Trading API calls: 0")
@@ -268,7 +351,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(line)
         return doctor_exit_code(discovery)
     if args.command == "preflight" and args.preflight_command == "status":
-        for line in _preflight_status_lines():
+        for line in _preflight_status_lines(args.market):
             print(line)
         return 0
     if args.command == "snapshot" and args.snapshot_command == "inspect":

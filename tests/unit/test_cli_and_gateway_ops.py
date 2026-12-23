@@ -30,6 +30,22 @@ def test_cli_preflight_status_is_offline_and_redacted(
     assert secret_marker not in out
 
 
+def test_cli_preflight_status_us_mode_reserves_cn(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.delenv("QUANTOS_QMT_GATEWAY_HOST", raising=False)
+    exit_code = cli_main(["preflight", "status", "--market", "us"])
+    out = capsys.readouterr().out
+    assert exit_code == 0
+    assert "SCOPE_MODE: US_ONLY_CN_RESERVED" in out
+    assert "US_TRACK_INSTRUMENTS: SPY/ARCX, QQQ/XNAS" in out
+    assert "CN_TRACK_STATUS: RESERVED_DEFERRED" in out
+    assert "QMT_CONFIGURATION_OR_VALIDATION_PENDING" not in out
+    assert "PAPER_ENABLED: NO" in out
+    assert "LIVE_ENABLED: NO" in out
+
+
 def test_cli_snapshot_inspect_empty_root(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
