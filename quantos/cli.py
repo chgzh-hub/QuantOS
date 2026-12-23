@@ -40,6 +40,10 @@ from quantos.providers.qmt.read_only_validator import (
     QmtGatewayReadOnlyValidator,
 )
 from quantos.providers.smoke import SmokeCheckState
+from quantos.services.tsla_strategy_lab import (
+    render_tsla_comparison_markdown,
+    run_tsla_strategy_comparison,
+)
 from quantos.services.us_market_observability import (
     DEFAULT_ALPACA_SMOKE_EVIDENCE_PATH,
     inspect_alpaca_smoke_evidence_file,
@@ -281,6 +285,36 @@ def _parser() -> argparse.ArgumentParser:
         "--out",
         default=None,
         help="optional path to write the Markdown comparison report",
+    )
+
+    cmp_tsla = research_commands.add_parser(
+        "compare-tsla",
+        help="compare 5 classic/custom strategies vs Buy-and-Hold on TSLA split data",
+    )
+    cmp_tsla.add_argument(
+        "--data-dir",
+        default=str(DEFAULT_US_WATCHLIST_DIR),
+        help="directory containing TSLA_1Day_split.json",
+    )
+    cmp_tsla.add_argument(
+        "--initial-cash",
+        default="100000",
+        help="initial cash per split in USD (default: 100000)",
+    )
+    cmp_tsla.add_argument(
+        "--slippage-bps",
+        default="5",
+        help="adverse slippage in basis points (default: 5)",
+    )
+    cmp_tsla.add_argument(
+        "--commission-bps",
+        default="1",
+        help="commission in basis points (default: 1)",
+    )
+    cmp_tsla.add_argument(
+        "--out",
+        default=None,
+        help="optional path to write Markdown report",
     )
     return parser
 
@@ -1013,5 +1047,32 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Backtest report written: {out_path}")
         else:
             print(report_md)
+        return 0
+    if (
+        args.command == "research"
+        and args.research_command == "compare-tsla"
+    ):
+        initial_cash = Decimal(str(args.initial_cash))
+        slippage_bps = Decimal(str(args.slippage_bps))
+        commission_bps = Decimal(str(args.commission_bps))
+        lab_results = run_tsla_strategy_comparison(
+            data_dir=Path(args.data_dir),
+            initial_cash=initial_cash,
+            slippage_bps=slippage_bps,
+            commission_bps=commission_bps,
+        )
+        lab_md = render_tsla_comparison_markdown(
+            lab_results,
+            initial_cash=initial_cash,
+            slippage_bps=slippage_bps,
+            commission_bps=commission_bps,
+        )
+        if args.out is not None:
+            out_path = Path(args.out)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(lab_md, encoding="utf-8")
+            print(f"TSLA comparison report written: {out_path}")
+        else:
+            print(lab_md)
         return 0
     return 2
