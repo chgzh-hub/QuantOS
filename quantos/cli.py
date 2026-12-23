@@ -6,7 +6,8 @@ import argparse
 import asyncio
 import json
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 from uuid import UUID
@@ -14,6 +15,9 @@ from uuid import UUID
 from quantos.data.snapshot import DatasetSnapshotStore
 from quantos.execution.paper_feed_models import FeedInstrument
 from quantos.governance.dual_market_candidate import build_m604_candidate
+from quantos.governance.dual_market_evidence_verifier import (
+    US_REQUIRED_RULE_CATEGORIES,
+)
 from quantos.governance.us_paper_readiness import (
     SanitizedAlpacaSmokeEvidence,
     build_us_paper_review_packet,
@@ -37,6 +41,12 @@ from quantos.providers.smoke import SmokeCheckState
 from quantos.services.us_market_observability import (
     DEFAULT_ALPACA_SMOKE_EVIDENCE_PATH,
     inspect_alpaca_smoke_evidence_file,
+)
+from quantos.services.us_shadow_observer import (
+    DEFAULT_US_SHADOW_OBSERVABLES_PATH,
+    UsShadowBar,
+    UsShadowSmaObserver,
+    write_shadow_observable_snapshot,
 )
 
 
@@ -104,6 +114,41 @@ def _parser() -> argparse.ArgumentParser:
         "--snapshot-id",
         default=None,
         help="Optional UUID of a single snapshot to validate in detail",
+    )
+
+    shadow = commands.add_parser(
+        "shadow", help="read-only shadow strategy observation utilities"
+    )
+    shadow_commands = shadow.add_subparsers(dest="shadow_command", required=True)
+    shadow_run = shadow_commands.add_parser(
+        "run", help="run deterministic read-only US shadow observation drill"
+    )
+    shadow_run.add_argument(
+        "--market",
+        choices=("us",),
+        default="us",
+        help="target market for read-only shadow drill",
+    )
+    shadow_run.add_argument(
+        "--write-observables",
+        default=str(DEFAULT_US_SHADOW_OBSERVABLES_PATH),
+        help="path to write read-only strategy observable snapshot JSON",
+    )
+
+    governance = commands.add_parser(
+        "governance", help="offline governance evidence helpers"
+    )
+    governance_commands = governance.add_subparsers(
+        dest="governance_command", required=True
+    )
+    us_template = governance_commands.add_parser(
+        "init-us-evidence-template",
+        help="create blank US metadata and official rule-source evidence template",
+    )
+    us_template.add_argument(
+        "--out",
+        required=True,
+        help="destination JSON path for the blank human-verified US evidence template",
     )
     return parser
 
@@ -417,6 +462,110 @@ def _snapshot_inspect(
     return (0 if all_valid else 1), tuple(lines)
 
 
+def _run_us_shadow_drill(out_path: Path) -> tuple[str, ...]:
+    observer = UsShadowSmaObserver(fast_window=2, slow_window=3)
+    base_ts = datetime(2026, 12, 23, 14, 30, tzinfo=timezone.utc)
+    sample_series: tuple[
+        tuple[Literal["SPY", "QQQ"], Literal["ARCX", "XNAS"], tuple[Decimal, ...]],
+        ...,
+    ] = (
+        ("SPY", "ARCX", (Decimal("580.10"), Decimal("581.40"), Decimal("583.20"))),
+        ("QQQ", "XNAS", (Decimal("505.00"), Decimal("504.20"), Decimal("503.80"))),
+    )
+    for symbol, exchange, prices in sample_series:
+        for idx, price in enumerate(prices):
+            observer.observe_bar(
+                UsShadowBar(
+                    symbol=symbol,
+                    exchange=exchange,
+                    timestamp=base_ts + timedelta(minutes=idx),
+                    close=price,
+                )
+            )
+    snap = observer.to_runtime_observable_snapshot(
+        updated_at=datetime.now(timezone.utc)
+    )
+    written = write_shadow_observable_snapshot(snap, path=out_path)
+    return (
+        "=== QuantOS US Read-Only Shadow Drill ===",
+        f"Strategy: {snap.strategy_name} v{snap.strategy_version}",
+        f"State: {snap.state}",
+        f"SPY direction: {snap.observables.get('spy_direction')}",
+        f"QQQ direction: {snap.observables.get('qqq_direction')}",
+        "Order submitted: NO",
+        "Trading API calls: 0",
+        f"Observables written: {written}",
+    )
+
+
+def _write_us_evidence_template(out_path: Path) -> tuple[str, ...]:
+    required_categories = sorted(c.value for c in US_REQUIRED_RULE_CATEGORIES)
+    template = {
+        "schema": "quantos.us_governance_evidence_template.v1",
+        "scope_mode": "US_ONLY_CN_RESERVED",
+        "note": (
+            "Fill in authoritative exchange rulebook document SHA-256 hashes, "
+            "effective dates, and verified catalog metadata hashes manually. "
+            "Never fabricate hashes or unsourced numeric rule facts."
+        ),
+        "paper_governance_approved": False,
+        "paper_activation_authorized": False,
+        "paper_enabled": False,
+        "live_enabled": False,
+        "instruments": [
+            {
+                "symbol": "SPY",
+                "exchange": "ARCX",
+                "market": "US",
+                "provider": "ALPACA_MARKET_DATA",
+                "metadata_evidence": {
+                    "validation_state": "PENDING",
+                    "source_identity": None,
+                    "observed_metadata_hash": None,
+                },
+                "rule_source_evidence": {
+                    "validation_state": "PENDING",
+                    "required_categories": required_categories,
+                    "source_identity": "OFFICIAL_RULE_SOURCE_NOT_CONFIGURED",
+                    "effective_date": None,
+                    "source_document_hash": None,
+                    "provider_is_rule_authority": False,
+                    "numeric_rule_facts_persisted": False,
+                },
+            },
+            {
+                "symbol": "QQQ",
+                "exchange": "XNAS",
+                "market": "US",
+                "provider": "ALPACA_MARKET_DATA",
+                "metadata_evidence": {
+                    "validation_state": "PENDING",
+                    "source_identity": None,
+                    "observed_metadata_hash": None,
+                },
+                "rule_source_evidence": {
+                    "validation_state": "PENDING",
+                    "required_categories": required_categories,
+                    "source_identity": "OFFICIAL_RULE_SOURCE_NOT_CONFIGURED",
+                    "effective_date": None,
+                    "source_document_hash": None,
+                    "provider_is_rule_authority": False,
+                    "numeric_rule_facts_persisted": False,
+                },
+            },
+        ],
+    }
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(
+        json.dumps(template, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    return (
+        f"US evidence template written: {out_path}",
+        "Validation state: PENDING (manual authoritative provenance required)",
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.command == "provider" and args.provider_command == "doctor":
@@ -464,4 +613,15 @@ def main(argv: list[str] | None = None) -> int:
         for line in lines:
             print(line)
         return exit_code
+    if args.command == "shadow" and args.shadow_command == "run":
+        for line in _run_us_shadow_drill(Path(args.write_observables)):
+            print(line)
+        return 0
+    if (
+        args.command == "governance"
+        and args.governance_command == "init-us-evidence-template"
+    ):
+        for line in _write_us_evidence_template(Path(args.out)):
+            print(line)
+        return 0
     return 2

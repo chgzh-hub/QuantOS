@@ -10,6 +10,7 @@ variables, while enforcing QuantOS safety boundaries:
 
 from __future__ import annotations
 
+import json
 import threading
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -26,6 +27,7 @@ from quantos.governance.us_paper_readiness import (
 )
 
 DEFAULT_ALPACA_SMOKE_EVIDENCE_PATH = Path("data/evidence/alpaca_smoke_sanitized.json")
+DEFAULT_SHADOW_OBSERVABLES_PATH = Path("data/evidence/us_shadow_observables.json")
 
 _FORBIDDEN_KEY_FRAGMENTS = (
     "secret",
@@ -137,12 +139,18 @@ class UsMarketObservabilityRegistry:
         self,
         *,
         alpaca_evidence_path: Path | None = None,
+        shadow_observables_path: Path | None = None,
     ) -> None:
         self._lock = threading.Lock()
         self._alpaca_evidence_path = (
             DEFAULT_ALPACA_SMOKE_EVIDENCE_PATH
             if alpaca_evidence_path is None
             else alpaca_evidence_path
+        )
+        self._shadow_observables_path = (
+            DEFAULT_SHADOW_OBSERVABLES_PATH
+            if shadow_observables_path is None
+            else shadow_observables_path
         )
         self._strategies: dict[tuple[str, str], StrategyRuntimeObservableSnapshot] = {}
 
@@ -153,9 +161,32 @@ class UsMarketObservabilityRegistry:
         with self._lock:
             self._strategies[key] = snapshot
 
+    def _load_persisted_shadow_snapshots(
+        self,
+    ) -> tuple[StrategyRuntimeObservableSnapshot, ...]:
+        if not self._shadow_observables_path.exists():
+            return ()
+        try:
+            raw = json.loads(
+                self._shadow_observables_path.read_text(encoding="utf-8")
+            )
+            if not isinstance(raw, dict):
+                return ()
+            items = raw.get("snapshots", [])
+            if not isinstance(items, list):
+                return ()
+            return tuple(
+                StrategyRuntimeObservableSnapshot.model_validate(item)
+                for item in items
+            )
+        except Exception:
+            return ()
+
     def list_strategy_snapshots(self) -> tuple[StrategyRuntimeObservableSnapshot, ...]:
         with self._lock:
             items = list(self._strategies.values())
+        if not items:
+            items = list(self._load_persisted_shadow_snapshots())
         items.sort(key=lambda item: (item.strategy_name, item.strategy_version))
         return tuple(items)
 

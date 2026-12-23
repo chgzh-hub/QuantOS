@@ -95,6 +95,38 @@ def test_cli_preflight_status_us_mode_with_evidence_and_review_packet(
     assert packet["live_enabled"] is False
 
 
+def test_cli_shadow_run_and_governance_us_template(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    obs_path = tmp_path / "us_shadow_observables.json"
+    exit_code = cli_main(
+        ["shadow", "run", "--market", "us", "--write-observables", str(obs_path)]
+    )
+    out = capsys.readouterr().out
+    assert exit_code == 0
+    assert "Order submitted: NO" in out
+    assert "Trading API calls: 0" in out
+    assert obs_path.exists()
+    obs_payload = json.loads(obs_path.read_text(encoding="utf-8"))
+    assert obs_payload["read_only"] is True
+    assert obs_payload["paper_enabled"] is False
+    assert obs_payload["live_enabled"] is False
+    assert len(obs_payload["snapshots"]) == 1
+
+    tpl_path = tmp_path / "us_evidence_template.json"
+    tpl_exit = cli_main(
+        ["governance", "init-us-evidence-template", "--out", str(tpl_path)]
+    )
+    tpl_out = capsys.readouterr().out
+    assert tpl_exit == 0
+    assert "Validation state: PENDING" in tpl_out
+    tpl_data = json.loads(tpl_path.read_text(encoding="utf-8"))
+    assert tpl_data["scope_mode"] == "US_ONLY_CN_RESERVED"
+    assert tpl_data["paper_enabled"] is False
+    assert {item["symbol"] for item in tpl_data["instruments"]} == {"SPY", "QQQ"}
+
+
 def test_cli_snapshot_inspect_empty_root(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
