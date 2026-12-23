@@ -310,7 +310,12 @@ class AlpacaMarketDataHttpClient:
         limit: int = 20,
         start: datetime | None = None,
     ) -> dict[str, tuple[AlpacaSmokeBar, ...]]:
-        """Fetch recent read-only historical bars for shadow observation."""
+        """Fetch latest read-only bars per symbol without cross-symbol starvation.
+
+        Alpaca's multi-symbol /v2/stocks/bars endpoint applies `limit` across all
+        requested symbols combined, so querying one symbol per request with
+        `sort=desc` guarantees every symbol receives its own latest `limit` bars.
+        """
         if limit < 1 or limit > 1000:
             raise ValueError("ALPACA_RECENT_BARS_LIMIT_INVALID")
         start_dt = (
@@ -318,7 +323,7 @@ class AlpacaMarketDataHttpClient:
             if start is not None
             else (
                 datetime.now(timezone.utc)
-                - timedelta(days=45 if timeframe == "1Day" else 7)
+                - timedelta(days=60 if timeframe == "1Day" else 7)
             )
         )
         params = {
@@ -328,12 +333,16 @@ class AlpacaMarketDataHttpClient:
                 "%Y-%m-%dT%H:%M:%SZ"
             ),
             "adjustment": "raw",
-            "sort": "asc",
+            "sort": "desc",
         }
-        payload = await asyncio.to_thread(
-            self._get, "/v2/stocks/bars", symbols, params
-        )
-        return self.parse_multi_bars(payload, symbols)
+        result: dict[str, tuple[AlpacaSmokeBar, ...]] = {}
+        for symbol in symbols:
+            payload = await asyncio.to_thread(
+                self._get, "/v2/stocks/bars", (symbol,), params
+            )
+            parsed = self.parse_multi_bars(payload, (symbol,))
+            result[symbol] = parsed[symbol]
+        return result
 
     @staticmethod
     def parse_bulk_quotes(

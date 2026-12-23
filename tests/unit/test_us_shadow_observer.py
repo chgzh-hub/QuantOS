@@ -161,6 +161,7 @@ def test_parse_multi_bars_and_observe_alpaca_bars() -> None:
     parsed = AlpacaMarketDataHttpClient.parse_multi_bars(payload, ("SPY", "QQQ"))
     assert len(parsed["SPY"]) == 3
     assert isinstance(parsed["SPY"][0], AlpacaSmokeBar)
+    assert parsed["SPY"][0].timestamp < parsed["SPY"][-1].timestamp
     assert len(parsed["QQQ"]) == 1
 
     snap = observe_alpaca_bars(
