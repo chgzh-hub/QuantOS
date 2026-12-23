@@ -3,10 +3,11 @@
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from typing import Any
 
 import structlog
 from fastapi import FastAPI, Request, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -18,6 +19,10 @@ from quantos.db import check_database_health, create_database_resources
 from quantos.events import EventBus
 from quantos.logging import configure_logging
 from quantos.services import ServiceManager
+from quantos.services.ops_monitor import (
+    OpsMonitorService,
+    render_ops_dashboard_html,
+)
 
 logger = structlog.get_logger(__name__)
 
@@ -126,6 +131,32 @@ def create_app(
             else status.HTTP_503_SERVICE_UNAVAILABLE
         )
         return JSONResponse(status_code=response_status, content=content)
+
+    ops_monitor = OpsMonitorService()
+
+    @application.get("/ops/overview")
+    async def ops_overview() -> dict[str, Any]:
+        return ops_monitor.overview(
+            app_name=active_settings.app_name,
+            app_version=active_settings.app_version,
+            environment=active_settings.environment.value,
+        )
+
+    @application.get("/ops/providers")
+    async def ops_providers() -> dict[str, Any]:
+        return ops_monitor.providers_snapshot()
+
+    @application.get("/ops/preflight")
+    async def ops_preflight() -> dict[str, Any]:
+        return ops_monitor.preflight_snapshot()
+
+    @application.get("/ops/kill-switch")
+    async def ops_kill_switch() -> dict[str, Any]:
+        return ops_monitor.kill_switch_snapshot()
+
+    @application.get("/ops/dashboard", response_class=HTMLResponse)
+    async def ops_dashboard() -> HTMLResponse:
+        return HTMLResponse(content=render_ops_dashboard_html())
 
     return application
 
