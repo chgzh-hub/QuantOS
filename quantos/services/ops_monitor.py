@@ -16,6 +16,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from quantos.governance.us_paper_readiness import (
+    DEFAULT_US_GOVERNANCE_EVIDENCE_PATH,
+    load_and_verify_us_governance_evidence,
+)
 from quantos.providers.configuration import (
     DualMarketEnvironmentDiscovery,
     discover_dual_market_environment,
@@ -69,12 +73,18 @@ class OpsMonitorService:
         self,
         *,
         alpaca_evidence_path: Path | None = None,
+        us_governance_evidence_path: Path | None = None,
         observability_registry: UsMarketObservabilityRegistry | None = None,
     ) -> None:
         self._alpaca_evidence_path = (
             DEFAULT_ALPACA_SMOKE_EVIDENCE_PATH
             if alpaca_evidence_path is None
             else alpaca_evidence_path
+        )
+        self._us_governance_evidence_path = (
+            DEFAULT_US_GOVERNANCE_EVIDENCE_PATH
+            if us_governance_evidence_path is None
+            else us_governance_evidence_path
         )
         self._observability_registry = (
             observability_registry
@@ -138,6 +148,12 @@ class OpsMonitorService:
     ) -> dict[str, Any]:
         discovery = self._discover(environ)
         feed_state, _ = inspect_alpaca_smoke_evidence_file(self._alpaca_evidence_path)
+        us_gov = load_and_verify_us_governance_evidence(
+            self._us_governance_evidence_path
+        )
+        us_gov_by_symbol: dict[str, Any] = {
+            str(item.symbol): item for item in us_gov.symbols
+        }
         alpaca_smoke_passed = (
             feed_state.evidence_status == "VALIDATED"
             and feed_state.outcome == "PASSED"
@@ -151,15 +167,15 @@ class OpsMonitorService:
                 us_blockers.append("ALPACA_CONFIGURATION_OR_VALIDATION_PENDING")
             else:
                 us_blockers.append("ALPACA_READ_ONLY_SMOKE_EVIDENCE_MISSING")
+        us_blockers.extend(us_gov.blockers)
         us_blockers.extend(
             (
-                "US_CANONICAL_INSTRUMENT_VALIDATION_PENDING",
-                "US_MARKET_RULE_SOURCE_VALIDATION_PENDING",
                 "HUMAN_GOVERNANCE_APPROVAL_ABSENT",
                 "PAPER_ACTIVATION_AUTHORITY_ABSENT",
                 "PAPER_ENVIRONMENT_DISABLED",
             )
         )
+        us_blockers = list(dict.fromkeys(us_blockers))
         blockers: list[str] = []
         if not discovery.qmt_configured:
             blockers.append("QMT_CONFIGURATION_OR_VALIDATION_PENDING")
@@ -172,6 +188,23 @@ class OpsMonitorService:
                 "HUMAN_GOVERNANCE_APPROVAL_ABSENT",
                 "PAPER_ACTIVATION_AUTHORITY_ABSENT",
                 "PAPER_ENVIRONMENT_DISABLED",
+            )
+        )
+        us_engineering_ready = (
+            alpaca_smoke_passed
+            and us_gov.metadata_validated
+            and us_gov.rules_validated
+        )
+        us_track_status = (
+            "BLOCKED"
+            if (
+                feed_state.evidence_status == "TAMPERED_OR_INVALID"
+                or us_gov.file_status == "INVALID_OR_CONFLICT"
+            )
+            else (
+                "READY_FOR_HUMAN_REVIEW"
+                if us_engineering_ready
+                else "ACTIVE_PREPARATION"
             )
         )
         instruments = []
@@ -193,22 +226,41 @@ class OpsMonitorService:
                     )
                 )
             )
+            gov_sym = None if is_cn else us_gov_by_symbol.get(item["symbol"])
+            meta_state = (
+                "PENDING" if gov_sym is None else gov_sym.metadata_state.value
+            )
+            rule_state = (
+                "PENDING" if gov_sym is None else gov_sym.rule_source_state.value
+            )
             instruments.append(
                 {
                     **item,
                     "track_status": (
-                        "RESERVED_DEFERRED" if is_cn else "ACTIVE_PREPARATION"
+                        "RESERVED_DEFERRED" if is_cn else us_track_status
                     ),
                     "provider_config": "CONFIGURED" if provider_ok else "PENDING",
                     "market_data_state": market_data_state,
-                    "metadata_state": "PENDING",
+                    "metadata_state": meta_state,
                     "mapping_state": (
                         "VALIDATED"
                         if (not is_cn and alpaca_smoke_passed)
                         else "VALIDATION_PENDING"
                     ),
-                    "rule_source_state": "PENDING",
-                    "readiness": "RESERVED_DEFERRED" if is_cn else "PENDING",
+                    "rule_source_state": rule_state,
+                    "readiness": (
+                        "RESERVED_DEFERRED"
+                        if is_cn
+                        else (
+                            "READY_FOR_HUMAN_REVIEW"
+                            if (
+                                market_data_state == "VALIDATED"
+                                and meta_state == "VALIDATED"
+                                and rule_state == "VALIDATED"
+                            )
+                            else "PENDING"
+                        )
+                    ),
                 }
             )
         return {
@@ -221,10 +273,15 @@ class OpsMonitorService:
             "live_enabled": False,
             "market_tracks": {
                 "us": {
-                    "status": "ACTIVE_PREPARATION",
+                    "status": us_track_status,
                     "provider": "ALPACA_MARKET_DATA",
                     "symbols": ["SPY", "QQQ"],
                     "alpaca_smoke": feed_state.model_dump(mode="json"),
+                    "governance_evidence": {
+                        "file_status": us_gov.file_status,
+                        "metadata_validated": us_gov.metadata_validated,
+                        "rules_validated": us_gov.rules_validated,
+                    },
                     "blocker_count": len(us_blockers),
                     "blockers": us_blockers,
                 },
@@ -457,10 +514,20 @@ def render_ops_dashboard_html() -> str:
       document.getElementById('inst-body').innerHTML =
         data.preflight.instruments.map(i => {
           const cfgCls = i.provider_config === 'CONFIGURED' ? 'ok' : 'pending';
-          const trackCls = i.track_status === 'RESERVED_DEFERRED' ? 'ok' : 'pending';
+          const trackCls =
+            (i.track_status === 'RESERVED_DEFERRED' ||
+             i.track_status === 'READY_FOR_HUMAN_REVIEW')
+              ? 'ok'
+              : (i.track_status === 'BLOCKED' ? 'danger' : 'pending');
           const mdCls = i.market_data_state === 'VALIDATED' ? 'ok' :
             (i.market_data_state === 'BLOCKED' ? 'danger' : 'pending');
+          const metaCls = i.metadata_state === 'VALIDATED' ? 'ok' :
+            ((i.metadata_state === 'BLOCKED' || i.metadata_state === 'CONFLICT')
+              ? 'danger' : 'pending');
           const mapCls = i.mapping_state === 'VALIDATED' ? 'ok' : 'pending';
+          const ruleCls = i.rule_source_state === 'VALIDATED' ? 'ok' :
+            ((i.rule_source_state === 'BLOCKED' || i.rule_source_state === 'CONFLICT')
+              ? 'danger' : 'pending');
           return `<tr>
             <td><strong>${i.symbol}</strong></td>
             <td>${i.exchange}</td><td>${i.market}</td>
@@ -468,9 +535,9 @@ def render_ops_dashboard_html() -> str:
             <td>${i.provider}</td><td>${i.order_types}</td>
             <td><span class="pill ${cfgCls}">${i.provider_config}</span></td>
             <td><span class="pill ${mdCls}">${i.market_data_state}</span></td>
-            <td><span class="pill pending">${i.metadata_state}</span></td>
+            <td><span class="pill ${metaCls}">${i.metadata_state}</span></td>
             <td><span class="pill ${mapCls}">${i.mapping_state}</span></td>
-            <td><span class="pill pending">${i.rule_source_state}</span></td>
+            <td><span class="pill ${ruleCls}">${i.rule_source_state}</span></td>
           </tr>`;
         }).join('');
       const strategies = data.us_observability.strategies || [];

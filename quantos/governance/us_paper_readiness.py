@@ -15,8 +15,9 @@ Safety invariants:
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Sequence
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from enum import StrEnum
 from pathlib import Path
 from typing import Literal, Self
@@ -28,6 +29,7 @@ from quantos.core.types import NonEmptyStr, UtcDateTime
 from quantos.execution.paper_feed_models import FeedSealedModel
 from quantos.governance.dual_market_configuration import M6FormalPaperInstrumentScope
 from quantos.governance.dual_market_evidence_verifier import (
+    US_REQUIRED_RULE_CATEGORIES,
     VerifiedInstrumentEvidenceResult,
     evaluate_dual_market_evidence_readiness,
 )
@@ -294,4 +296,274 @@ def build_us_paper_review_packet(
         ),
         us_ready_for_human_review=assessment.us_ready_for_human_review,
         remaining_us_blockers=assessment.us_blocker_codes,
+    )
+
+
+DEFAULT_US_GOVERNANCE_EVIDENCE_PATH = Path(
+    "data/evidence/us_governance_evidence_template.json"
+)
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_US_EXPECTED_EXCHANGES: dict[str, str] = {"SPY": "ARCX", "QQQ": "XNAS"}
+
+
+class UsSymbolGovernanceStatus(FeedSealedModel):
+    """Per-symbol metadata & official rule-source verification status."""
+
+    symbol: Literal["SPY", "QQQ"]
+    exchange: Literal["ARCX", "XNAS"]
+    metadata_state: EvidenceValidationState
+    rule_source_state: EvidenceValidationState
+    blockers: tuple[NonEmptyStr, ...] = ()
+
+
+class UsGovernanceEvidenceVerificationResult(FeedSealedModel):
+    """Fail-closed verification result for US metadata and rule-source JSON."""
+
+    evidence_path: NonEmptyStr
+    file_status: Literal["MISSING", "PENDING", "VALIDATED", "INVALID_OR_CONFLICT"]
+    metadata_validated: bool
+    rules_validated: bool
+    symbols: tuple[UsSymbolGovernanceStatus, ...]
+    blockers: tuple[NonEmptyStr, ...]
+    paper_governance_approved: Literal[False] = False
+    paper_activation_authorized: Literal[False] = False
+    paper_enabled: Literal[False] = False
+    live_enabled: Literal[False] = False
+
+
+def _is_valid_sha256(value: object) -> bool:
+    return isinstance(value, str) and bool(_SHA256_RE.match(value))
+
+
+def _is_non_placeholder_source(value: object) -> bool:
+    if not isinstance(value, str):
+        return False
+    stripped = value.strip()
+    return bool(stripped) and stripped != "OFFICIAL_RULE_SOURCE_NOT_CONFIGURED"
+
+
+def load_and_verify_us_governance_evidence(
+    path: Path | None = None,
+) -> UsGovernanceEvidenceVerificationResult:
+    """Verify human-supplied US metadata & official exchange-rule evidence JSON."""
+    target = DEFAULT_US_GOVERNANCE_EVIDENCE_PATH if path is None else path
+    if not target.exists():
+        return UsGovernanceEvidenceVerificationResult(
+            evidence_path=str(target),
+            file_status="MISSING",
+            metadata_validated=False,
+            rules_validated=False,
+            symbols=(
+                UsSymbolGovernanceStatus(
+                    symbol="SPY",
+                    exchange="ARCX",
+                    metadata_state=EvidenceValidationState.PENDING,
+                    rule_source_state=EvidenceValidationState.PENDING,
+                    blockers=(
+                        "US_CANONICAL_INSTRUMENT_VALIDATION_PENDING",
+                        "US_MARKET_RULE_SOURCE_VALIDATION_PENDING",
+                    ),
+                ),
+                UsSymbolGovernanceStatus(
+                    symbol="QQQ",
+                    exchange="XNAS",
+                    metadata_state=EvidenceValidationState.PENDING,
+                    rule_source_state=EvidenceValidationState.PENDING,
+                    blockers=(
+                        "US_CANONICAL_INSTRUMENT_VALIDATION_PENDING",
+                        "US_MARKET_RULE_SOURCE_VALIDATION_PENDING",
+                    ),
+                ),
+            ),
+            blockers=(
+                "US_CANONICAL_INSTRUMENT_VALIDATION_PENDING",
+                "US_MARKET_RULE_SOURCE_VALIDATION_PENDING",
+            ),
+        )
+
+    try:
+        raw = json.loads(target.read_text(encoding="utf-8"))
+    except Exception:
+        return UsGovernanceEvidenceVerificationResult(
+            evidence_path=str(target),
+            file_status="INVALID_OR_CONFLICT",
+            metadata_validated=False,
+            rules_validated=False,
+            symbols=(),
+            blockers=("US_GOVERNANCE_EVIDENCE_JSON_INVALID",),
+        )
+
+    if not isinstance(raw, dict) or not isinstance(raw.get("instruments"), list):
+        return UsGovernanceEvidenceVerificationResult(
+            evidence_path=str(target),
+            file_status="INVALID_OR_CONFLICT",
+            metadata_validated=False,
+            rules_validated=False,
+            symbols=(),
+            blockers=("US_GOVERNANCE_EVIDENCE_SCHEMA_INVALID",),
+        )
+
+    by_symbol: dict[str, dict[str, object]] = {}
+    for entry in raw["instruments"]:
+        if not isinstance(entry, dict) or not isinstance(entry.get("symbol"), str):
+            return UsGovernanceEvidenceVerificationResult(
+                evidence_path=str(target),
+                file_status="INVALID_OR_CONFLICT",
+                metadata_validated=False,
+                rules_validated=False,
+                symbols=(),
+                blockers=("US_GOVERNANCE_EVIDENCE_ENTRY_INVALID",),
+            )
+        sym = entry["symbol"]
+        if sym in by_symbol:
+            return UsGovernanceEvidenceVerificationResult(
+                evidence_path=str(target),
+                file_status="INVALID_OR_CONFLICT",
+                metadata_validated=False,
+                rules_validated=False,
+                symbols=(),
+                blockers=(f"US_GOVERNANCE_EVIDENCE_DUPLICATE_SYMBOL:{sym}",),
+            )
+        by_symbol[sym] = entry
+
+    if set(by_symbol.keys()) != {"SPY", "QQQ"}:
+        return UsGovernanceEvidenceVerificationResult(
+            evidence_path=str(target),
+            file_status="INVALID_OR_CONFLICT",
+            metadata_validated=False,
+            rules_validated=False,
+            symbols=(),
+            blockers=("US_GOVERNANCE_EVIDENCE_SCOPE_MISMATCH",),
+        )
+
+    required_cats = {c.value for c in US_REQUIRED_RULE_CATEGORIES}
+    symbol_statuses: list[UsSymbolGovernanceStatus] = []
+    all_blockers: list[str] = []
+    any_conflict = False
+
+    pairs: tuple[
+        tuple[Literal["SPY", "QQQ"], Literal["ARCX", "XNAS"]],
+        ...,
+    ] = (("SPY", "ARCX"), ("QQQ", "XNAS"))
+    for sym_lit, exch_lit in pairs:
+        entry = by_symbol[sym_lit]
+        sym_blockers: list[str] = []
+        if entry.get("exchange") != _US_EXPECTED_EXCHANGES[sym_lit]:
+            any_conflict = True
+            sym_blockers.append(f"US_EVIDENCE_EXCHANGE_MISMATCH:{sym_lit}")
+            symbol_statuses.append(
+                UsSymbolGovernanceStatus(
+                    symbol=sym_lit,
+                    exchange=exch_lit,
+                    metadata_state=EvidenceValidationState.CONFLICT,
+                    rule_source_state=EvidenceValidationState.CONFLICT,
+                    blockers=tuple(sym_blockers),
+                )
+            )
+            all_blockers.extend(sym_blockers)
+            continue
+
+        meta = entry.get("metadata_evidence")
+        if not isinstance(meta, dict):
+            any_conflict = True
+            meta_state = EvidenceValidationState.CONFLICT
+            sym_blockers.append(f"US_METADATA_SECTION_INVALID:{sym_lit}")
+        else:
+            raw_meta_state = meta.get("validation_state")
+            if raw_meta_state == "VALIDATED":
+                if _is_non_placeholder_source(
+                    meta.get("source_identity")
+                ) and _is_valid_sha256(meta.get("observed_metadata_hash")):
+                    meta_state = EvidenceValidationState.VALIDATED
+                else:
+                    any_conflict = True
+                    meta_state = EvidenceValidationState.BLOCKED
+                    sym_blockers.append(f"US_METADATA_PROVENANCE_INCOMPLETE:{sym_lit}")
+            elif raw_meta_state == "PENDING":
+                meta_state = EvidenceValidationState.PENDING
+                sym_blockers.append("US_CANONICAL_INSTRUMENT_VALIDATION_PENDING")
+            else:
+                any_conflict = True
+                meta_state = EvidenceValidationState.BLOCKED
+                sym_blockers.append(f"US_METADATA_STATE_INVALID:{sym_lit}")
+
+        rule = entry.get("rule_source_evidence")
+        if not isinstance(rule, dict):
+            any_conflict = True
+            rule_state = EvidenceValidationState.CONFLICT
+            sym_blockers.append(f"US_RULE_SECTION_INVALID:{sym_lit}")
+        else:
+            raw_rule_state = rule.get("validation_state")
+            if rule.get("provider_is_rule_authority") is not False:
+                any_conflict = True
+                rule_state = EvidenceValidationState.BLOCKED
+                sym_blockers.append(f"US_PROVIDER_NOT_RULE_AUTHORITY:{sym_lit}")
+            elif rule.get("numeric_rule_facts_persisted") is not False:
+                any_conflict = True
+                rule_state = EvidenceValidationState.BLOCKED
+                sym_blockers.append(f"US_UNSOURCED_NUMERIC_RULES_FORBIDDEN:{sym_lit}")
+            elif raw_rule_state == "VALIDATED":
+                cats = rule.get("required_categories")
+                eff_date = rule.get("effective_date")
+                valid_date = False
+                if isinstance(eff_date, str):
+                    try:
+                        date.fromisoformat(eff_date)
+                        valid_date = True
+                    except ValueError:
+                        valid_date = False
+                cats_ok = isinstance(cats, list) and required_cats.issubset(set(cats))
+                if (
+                    cats_ok
+                    and valid_date
+                    and _is_non_placeholder_source(rule.get("source_identity"))
+                    and _is_valid_sha256(rule.get("source_document_hash"))
+                ):
+                    rule_state = EvidenceValidationState.VALIDATED
+                else:
+                    any_conflict = True
+                    rule_state = EvidenceValidationState.BLOCKED
+                    sym_blockers.append(f"US_RULE_PROVENANCE_INCOMPLETE:{sym_lit}")
+            elif raw_rule_state == "PENDING":
+                rule_state = EvidenceValidationState.PENDING
+                sym_blockers.append("US_MARKET_RULE_SOURCE_VALIDATION_PENDING")
+            else:
+                any_conflict = True
+                rule_state = EvidenceValidationState.BLOCKED
+                sym_blockers.append(f"US_RULE_STATE_INVALID:{sym_lit}")
+
+        symbol_statuses.append(
+            UsSymbolGovernanceStatus(
+                symbol=sym_lit,
+                exchange=exch_lit,
+                metadata_state=meta_state,
+                rule_source_state=rule_state,
+                blockers=tuple(dict.fromkeys(sym_blockers)),
+            )
+        )
+        all_blockers.extend(sym_blockers)
+
+    metadata_ok = all(
+        s.metadata_state is EvidenceValidationState.VALIDATED for s in symbol_statuses
+    )
+    rules_ok = all(
+        s.rule_source_state is EvidenceValidationState.VALIDATED
+        for s in symbol_statuses
+    )
+    if any_conflict:
+        file_status: Literal[
+            "MISSING", "PENDING", "VALIDATED", "INVALID_OR_CONFLICT"
+        ] = "INVALID_OR_CONFLICT"
+    elif metadata_ok and rules_ok:
+        file_status = "VALIDATED"
+    else:
+        file_status = "PENDING"
+
+    return UsGovernanceEvidenceVerificationResult(
+        evidence_path=str(target),
+        file_status=file_status,
+        metadata_validated=metadata_ok,
+        rules_validated=rules_ok,
+        symbols=tuple(symbol_statuses),
+        blockers=tuple(dict.fromkeys(all_blockers)),
     )

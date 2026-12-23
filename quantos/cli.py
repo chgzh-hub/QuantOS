@@ -19,9 +19,11 @@ from quantos.governance.dual_market_evidence_verifier import (
     US_REQUIRED_RULE_CATEGORIES,
 )
 from quantos.governance.us_paper_readiness import (
+    DEFAULT_US_GOVERNANCE_EVIDENCE_PATH,
     SanitizedAlpacaSmokeEvidence,
     build_us_paper_review_packet,
     evaluate_us_first_paper_readiness,
+    load_and_verify_us_governance_evidence,
 )
 from quantos.providers.alpaca.adapter import AlpacaCredentials, AlpacaFeedClass
 from quantos.providers.alpaca.read_only_validator import (
@@ -92,6 +94,11 @@ def _parser() -> argparse.ArgumentParser:
         "--alpaca-evidence",
         default=str(DEFAULT_ALPACA_SMOKE_EVIDENCE_PATH),
         help="path to sanitized Alpaca smoke evidence JSON",
+    )
+    preflight_status.add_argument(
+        "--us-evidence",
+        default=str(DEFAULT_US_GOVERNANCE_EVIDENCE_PATH),
+        help="path to human-verified US metadata and official rule-source JSON",
     )
     preflight_status.add_argument(
         "--write-review-packet",
@@ -179,6 +186,15 @@ def _parser() -> argparse.ArgumentParser:
         "--out",
         required=True,
         help="destination JSON path for the blank human-verified US evidence template",
+    )
+    us_verify = governance_commands.add_parser(
+        "verify-us-evidence",
+        help="verify human-supplied US metadata and official rule-source JSON",
+    )
+    us_verify.add_argument(
+        "--file",
+        default=str(DEFAULT_US_GOVERNANCE_EVIDENCE_PATH),
+        help="path to US governance evidence JSON file to verify",
     )
     return parser
 
@@ -315,6 +331,7 @@ def _preflight_status_lines(
     market: str = "all",
     *,
     alpaca_evidence_path: Path | None = None,
+    us_evidence_path: Path | None = None,
     write_review_packet: Path | None = None,
 ) -> tuple[str, ...]:
     selection = ProviderSelection.ALPACA if market == "us" else ProviderSelection.ALL
@@ -322,6 +339,7 @@ def _preflight_status_lines(
     evidence_state, loaded_evidence = inspect_alpaca_smoke_evidence_file(
         alpaca_evidence_path
     )
+    us_gov = load_and_verify_us_governance_evidence(us_evidence_path)
     smoke_passed = (
         evidence_state.evidence_status == "VALIDATED"
         and evidence_state.outcome == "PASSED"
@@ -335,15 +353,15 @@ def _preflight_status_lines(
                 blockers.append("ALPACA_CONFIGURATION_OR_VALIDATION_PENDING")
             else:
                 blockers.append("ALPACA_READ_ONLY_SMOKE_EVIDENCE_MISSING")
+        blockers.extend(us_gov.blockers)
         blockers.extend(
             (
-                "US_CANONICAL_INSTRUMENT_VALIDATION_PENDING",
-                "US_MARKET_RULE_SOURCE_VALIDATION_PENDING",
                 "HUMAN_GOVERNANCE_APPROVAL_ABSENT",
                 "PAPER_ACTIVATION_AUTHORITY_ABSENT",
                 "PAPER_ENVIRONMENT_DISABLED",
             )
         )
+        deduped_blockers = tuple(dict.fromkeys(blockers))
         if smoke_passed:
             evidence_line = (
                 f"ALPACA_SMOKE_EVIDENCE: PASSED "
@@ -359,6 +377,11 @@ def _preflight_status_lines(
         else:
             evidence_line = "ALPACA_SMOKE_EVIDENCE: MISSING"
 
+        us_gov_line = (
+            f"US_GOVERNANCE_EVIDENCE: {us_gov.file_status} "
+            f"(metadata={'VALIDATED' if us_gov.metadata_validated else 'PENDING'}, "
+            f"rules={'VALIDATED' if us_gov.rules_validated else 'PENDING'})"
+        )
         lines = [
             "=== QuantOS Paper Preflight Status (US-First / CN-Reserved, Offline) ===",
             "SCOPE_MODE: US_ONLY_CN_RESERVED",
@@ -366,14 +389,15 @@ def _preflight_status_lines(
             "CN_TRACK_STATUS: RESERVED_DEFERRED (510300/SSE, 159915/SZSE; "
             "Windows QMT unavailable)",
             evidence_line,
+            us_gov_line,
             "PAPER_GOVERNANCE_APPROVED: NO",
             "PAPER_ACTIVATION_AUTHORIZED: NO",
             "PAPER_ENABLED: NO",
             "LIVE_ENABLED: NO",
             "--- US Provider Configuration (Sanitized) ---",
             *doctor_lines,
-            f"--- Active US Blockers ({len(blockers)}) ---",
-            *(f"- {code}" for code in blockers),
+            f"--- Active US Blockers ({len(deduped_blockers)}) ---",
+            *(f"- {code}" for code in deduped_blockers),
         ]
         if write_review_packet is not None:
             from uuid import uuid5
@@ -681,6 +705,30 @@ def _write_us_evidence_template(out_path: Path) -> tuple[str, ...]:
     )
 
 
+def _verify_us_evidence_file(path: Path) -> tuple[int, tuple[str, ...]]:
+    result = load_and_verify_us_governance_evidence(path)
+    lines = [
+        "=== QuantOS US Governance Evidence Verification ===",
+        f"File: {result.evidence_path}",
+        f"Status: {result.file_status}",
+        f"Metadata Validated: {'YES' if result.metadata_validated else 'NO'}",
+        f"Rules Validated: {'YES' if result.rules_validated else 'NO'}",
+        "PAPER_GOVERNANCE_APPROVED: NO",
+        "PAPER_ENABLED: NO",
+        "LIVE_ENABLED: NO",
+    ]
+    for sym in result.symbols:
+        lines.append(
+            f"- {sym.symbol}/{sym.exchange}: metadata={sym.metadata_state.value}, "
+            f"rules={sym.rule_source_state.value}"
+        )
+    if result.blockers:
+        lines.append(f"--- Blockers ({len(result.blockers)}) ---")
+        lines.extend(f"- {code}" for code in result.blockers)
+    exit_code = 1 if result.file_status == "INVALID_OR_CONFLICT" else 0
+    return exit_code, tuple(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.command == "provider" and args.provider_command == "doctor":
@@ -712,6 +760,7 @@ def main(argv: list[str] | None = None) -> int:
         for line in _preflight_status_lines(
             args.market,
             alpaca_evidence_path=Path(args.alpaca_evidence),
+            us_evidence_path=Path(args.us_evidence),
             write_review_packet=packet_path,
         ):
             print(line)
@@ -763,4 +812,12 @@ def main(argv: list[str] | None = None) -> int:
         for line in _write_us_evidence_template(Path(args.out)):
             print(line)
         return 0
+    if (
+        args.command == "governance"
+        and args.governance_command == "verify-us-evidence"
+    ):
+        exit_code, verify_lines = _verify_us_evidence_file(Path(args.file))
+        for line in verify_lines:
+            print(line)
+        return exit_code
     return 2

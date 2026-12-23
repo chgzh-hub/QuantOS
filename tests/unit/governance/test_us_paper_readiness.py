@@ -25,6 +25,7 @@ from quantos.governance.us_paper_readiness import (
     SanitizedAlpacaSmokeEvidence,
     build_us_paper_review_packet,
     evaluate_us_first_paper_readiness,
+    load_and_verify_us_governance_evidence,
     load_sanitized_alpaca_smoke_evidence,
 )
 from quantos.providers.alpaca.adapter import AlpacaFeedClass
@@ -195,3 +196,74 @@ def test_build_us_paper_review_packet_preserves_governance_gates() -> None:
     assert packet.paper_activation_authorized is False
     assert packet.paper_enabled is False
     assert packet.live_enabled is False
+
+
+def test_load_and_verify_us_governance_evidence_lifecycle(tmp_path: Path) -> None:
+    missing = load_and_verify_us_governance_evidence(tmp_path / "missing.json")
+    assert missing.file_status == "MISSING"
+    assert missing.metadata_validated is False
+    assert missing.rules_validated is False
+
+    required_cats = sorted(c.value for c in US_REQUIRED_RULE_CATEGORIES)
+    valid_payload = {
+        "schema": "quantos.us_governance_evidence_template.v1",
+        "instruments": [
+            {
+                "symbol": "SPY",
+                "exchange": "ARCX",
+                "metadata_evidence": {
+                    "validation_state": "VALIDATED",
+                    "source_identity": "NYSE_ARCA_CATALOG_2026",
+                    "observed_metadata_hash": SHA,
+                },
+                "rule_source_evidence": {
+                    "validation_state": "VALIDATED",
+                    "required_categories": required_cats,
+                    "source_identity": "NYSE_ARCA_RULEBOOK_2026",
+                    "effective_date": "2026-01-01",
+                    "source_document_hash": SHA,
+                    "provider_is_rule_authority": False,
+                    "numeric_rule_facts_persisted": False,
+                },
+            },
+            {
+                "symbol": "QQQ",
+                "exchange": "XNAS",
+                "metadata_evidence": {
+                    "validation_state": "VALIDATED",
+                    "source_identity": "NASDAQ_CATALOG_2026",
+                    "observed_metadata_hash": SHA,
+                },
+                "rule_source_evidence": {
+                    "validation_state": "VALIDATED",
+                    "required_categories": required_cats,
+                    "source_identity": "NASDAQ_RULEBOOK_2026",
+                    "effective_date": "2026-01-01",
+                    "source_document_hash": SHA,
+                    "provider_is_rule_authority": False,
+                    "numeric_rule_facts_persisted": False,
+                },
+            },
+        ],
+    }
+    valid_file = tmp_path / "valid_us.json"
+    valid_file.write_text(json.dumps(valid_payload), encoding="utf-8")
+    ok = load_and_verify_us_governance_evidence(valid_file)
+    assert ok.file_status == "VALIDATED"
+    assert ok.metadata_validated is True
+    assert ok.rules_validated is True
+    assert ok.blockers == ()
+    assert ok.paper_governance_approved is False
+    assert ok.paper_enabled is False
+    assert ok.live_enabled is False
+
+    bad_payload = json.loads(json.dumps(valid_payload))
+    bad_payload["instruments"][0]["rule_source_evidence"][
+        "provider_is_rule_authority"
+    ] = True
+    bad_file = tmp_path / "bad_us.json"
+    bad_file.write_text(json.dumps(bad_payload), encoding="utf-8")
+    bad = load_and_verify_us_governance_evidence(bad_file)
+    assert bad.file_status == "INVALID_OR_CONFLICT"
+    assert bad.rules_validated is False
+    assert "US_PROVIDER_NOT_RULE_AUTHORITY:SPY" in bad.blockers

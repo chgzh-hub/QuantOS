@@ -126,6 +126,14 @@ def test_cli_shadow_run_and_governance_us_template(
     assert tpl_data["paper_enabled"] is False
     assert {item["symbol"] for item in tpl_data["instruments"]} == {"SPY", "QQQ"}
 
+    verify_exit = cli_main(
+        ["governance", "verify-us-evidence", "--file", str(tpl_path)]
+    )
+    verify_out = capsys.readouterr().out
+    assert verify_exit == 0
+    assert "Status: PENDING" in verify_out
+    assert "PAPER_ENABLED: NO" in verify_out
+
 
 def test_cli_snapshot_inspect_empty_root(
     tmp_path: Path,
